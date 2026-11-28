@@ -34,15 +34,15 @@ test("admin: login, TOTP, dashboard overview, menu fase 1, kelola akun", async (
   ).toContainText("1");
   await expect(page.getByText("Aktivitas admin terbaru")).toBeVisible();
 
-  await expect(page.locator("[data-menu-id]")).toHaveCount(7);
+  await expect(page.locator("[data-menu-id]")).toHaveCount(8);
   const id = await page
     .locator("[data-menu-id]")
     .evaluateAll((els) => els.map((e) => e.getAttribute("data-menu-id")));
-  expect(id).toEqual(["ADM-10", "ADM-12", "ADM-15", "ADM-16", "ADM-18", "ADM-01", "ADM-03"]);
+  expect(id).toEqual(["ADM-10", "ADM-12", "ADM-15", "ADM-16", "ADM-18", "ADM-17", "ADM-01", "ADM-03"]);
 
   // Fitur yang belum ada ditandai "Segera" dan bukan tautan.
   await expect(page.getByRole("navigation", { name: "Menu dashboard" }).getByText("Pesanan")).toBeVisible();
-  await expect(page.getByText("Segera")).toHaveCount(5);
+  await expect(page.getByText("Segera")).toHaveCount(4);
 
   await page.goto("/dashboard/akun");
   await page.getByLabel("Nama lengkap").fill("Kasir Baru");

@@ -288,10 +288,33 @@ Setelah COMMIT, API katalog langsung menghitung `qty_on_hand − qty_reserved` d
 | Kasir (POS) | `GET /kasir/varian/`, `GET /kasir/varian/{qr_token}/`, `POST /kasir/shift/`, `POST /kasir/transaksi/`, `POST /kasir/transaksi/{nomor}/batal/`, `POST /kasir/retur/` | kasir, admin | rencana |
 | Stok | `GET /stok/`, `GET /stok/menipis/`, `GET /stok/mutasi/`; `POST /stok/penyesuaian/`, `GET/POST /stok/opname/`; `GET /stok/opname/{id}/`, `POST /stok/opname/{id}/terapkan/`; `PATCH /stok/{varian_id}/minimum/` | kasir (stok & menipis), admin (+2FA) | sudah ada |
 | Pengadaan | `/pengadaan/pemasok/`, `/pengadaan/pesanan/`, `/pengadaan/penerimaan/` | admin | rencana |
-| Keuangan & laporan | `/keuangan/rekening/`, `/keuangan/pengeluaran/`, `/keuangan/hutang/`; `/laporan/penjualan/`, `/laporan/laba-rugi/`, `/laporan/nilai-stok/`, `/laporan/{nama}/ekspor/` | admin | rencana |
+| Keuangan | `/keuangan/rekening/`, `/keuangan/pengeluaran/`, `/keuangan/hutang/`, `/laporan/laba-rugi/` | admin | rencana |
+| Laporan | `GET /laporan/penjualan/`, `/laporan/produk-terlaris/`, `/laporan/nilai-stok/`, `/laporan/stok-menipis/`, `/laporan/{nama}/ekspor/` (CSV) | admin (+2FA) | sudah ada |
 | Ringkasan dashboard | `GET /laporan/ringkasan/` (KPI hari ini, stok menipis/habis, aktivitas admin) | admin (+2FA) | sudah ada |
 | Pelanggan (CRM) | `GET/POST /pelanggan/`, `GET/PUT/PATCH/DELETE /pelanggan/{id}/`, `GET /pelanggan/ringkasan/`, `GET /pelanggan/{id}/pesanan/` | admin; kasir (cari/daftar) | sudah ada (tanpa member) |
 | Audit | `GET /audit/` | admin | sudah ada |
+
+### 7.1 Laporan admin (read-only, fase 4)
+
+Semua endpoint laporan hanya `GET` dengan `IsAdmin` (role admin + 2FA). Tidak ada
+`POST/PUT/PATCH/DELETE`, tidak mengubah stok, pesanan, harga, atau pelanggan.
+Ekspor CSV memakai filter yang sama dengan API dan tidak dibatasi paginasi.
+
+| Laporan | Definisi |
+|---|---|
+| Penjualan | Omzet = `SUM(orders_pesanan.total)` untuk status `dibayar`, `diproses`, `dikirim`, `selesai`. `menunggu_pembayaran` dan `dibatalkan` tidak dihitung. Rata-rata = omzet ÷ jumlah transaksi (pembagian bulat). Item terjual = `SUM(item.jumlah)` dari pesanan yang sama. Grafik harian untuk rentang < 92 hari, bulanan untuk rentang lebih panjang. |
+| Produk terlaris | Satu baris per varian (SKU), dihitung dari snapshot `ItemPesanan` (`harga × jumlah`) pada pesanan berstatus sama. Kontribusi = omzet item ÷ total omzet item periode. Produk batal tidak ikut. |
+| Nilai stok | `qty_on_hand × harga_beli` varian saat ini. `qty_reserved` tidak mengurangi nilai; `stok_tersedia = qty_on_hand − qty_reserved` ditampilkan terpisah. Varian dengan `harga_beli = 0` dinilai 0 dan dihitung di `varian_tanpa_harga_modal`; harga jual tidak dipakai sebagai pengganti. |
+| Stok menipis | `tersedia <= min_stock` per varian. `menipis` = 1..min_stock, `kritis` = fisik masih ada tetapi seluruhnya terpesan (`tersedia <= 0`), `habis` = `qty_on_hand = 0`. Urut tersedia terendah. |
+
+Tanggal periode memakai zona waktu `Asia/Jakarta`; batas tanggal dikonversi menjadi
+rentang datetime `[awal 00:00, akhir+1 hari 00:00)` agar tidak bergeser akibat UTC.
+
+Keterbatasan v1: belum ada snapshot HPP per item, sehingga valuasi memakai harga beli
+varian saat ini dan laba kotor belum dihitung; belum ada refund (status batal bukan
+refund); diskon/ongkir tidak dialokasikan per item pada laporan produk terlaris.
+Laporan dijalankan langsung tanpa cache/tabel ringkasan harian; tambahkan
+`daily_sales_summary` bila volume transaksi sudah besar.
 
 ---
 
@@ -328,7 +351,7 @@ Setelah COMMIT, API katalog langsung menghitung `qty_on_hand − qty_reserved` d
 | `/403` | halaman galat | sudah ada |
 | `/kasir/*` | `kasir`, `admin` | belum dibangun |
 | `/dashboard` | `admin` saja | ringkasan operasional dari database (tanpa HPP), aktivitas admin, navigasi cepat |
-| `/dashboard/akun`, `/dashboard/audit`, `/dashboard/produk`, `/dashboard/inventaris`, `/dashboard/ulasan`, `/dashboard/panduan-ukuran` | `admin` saja | sudah ada |
+| `/dashboard/akun`, `/dashboard/audit`, `/dashboard/produk`, `/dashboard/inventaris`, `/dashboard/ulasan`, `/dashboard/panduan-ukuran`, `/dashboard/pelanggan`, `/dashboard/laporan` | `admin` saja | sudah ada |
 | `/q/[token]` | publik (konten bertingkat) | rencana |
 
 Inventaris menggabungkan stok, mutasi, opname, stok menipis, dan label QR sebagai tab. Rute lama (`/dashboard/stok`, `/dashboard/stok-menipis`, `/dashboard/opname`, `/dashboard/label`) dialihkan ke tab terkait agar tautan lama tetap berfungsi.

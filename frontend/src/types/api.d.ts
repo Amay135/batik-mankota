@@ -651,6 +651,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/laporan/{nama}/ekspor/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_laporan_ekspor_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/laporan/nilai-stok/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_laporan_nilai_stok_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/laporan/penjualan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_laporan_penjualan_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/laporan/produk-terlaris/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_laporan_produk_terlaris_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/laporan/ringkasan/": {
         parameters: {
             query?: never;
@@ -659,6 +723,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["v1_laporan_ringkasan_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/laporan/stok-menipis/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_laporan_stok_menipis_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1001,7 +1081,6 @@ export interface components {
             readonly id: number;
             jenis?: components["schemas"]["JenisEnum"];
             alt?: string;
-            /** Format: int64 */
             urutan?: number;
             readonly url: string | null;
         };
@@ -1012,12 +1091,36 @@ export interface components {
         GalatVerifikasi: {
             readonly code: string[];
         };
+        GrafikPenjualan: {
+            /** Format: date */
+            tanggal: string;
+            omzet: number;
+            jumlah_transaksi: number;
+        };
+        HalamanNilaiStok: {
+            count: number;
+            next: string | null;
+            previous: string | null;
+            results: components["schemas"]["NilaiStok"][];
+            ringkasan: components["schemas"]["RingkasanNilaiStok"];
+        };
+        HalamanProdukTerlaris: {
+            count: number;
+            next: string | null;
+            previous: string | null;
+            results: components["schemas"]["ProdukTerlaris"][];
+        };
+        HalamanStokMenipis: {
+            count: number;
+            next: string | null;
+            previous: string | null;
+            results: components["schemas"]["StokMenipis"][];
+        };
         HasilVerifikasi2fa: {
             readonly otp_enabled: boolean;
         };
         ItemKeranjang: {
             readonly id: number;
-            /** Format: int64 */
             jumlah?: number;
             readonly varian: string;
             readonly produk: string;
@@ -1032,9 +1135,7 @@ export interface components {
             warna: string;
             ukuran: string;
             sku: string;
-            /** Format: int64 */
             harga: number;
-            /** Format: int64 */
             jumlah: number;
             readonly subtotal: number;
         };
@@ -1059,7 +1160,6 @@ export interface components {
             slug: string;
             /** @description Dipakai di kartu produk, mis. Pria */
             label_pendek: string;
-            /** Format: int64 */
             urutan?: number;
         };
         Keranjang: {
@@ -1087,6 +1187,19 @@ export interface components {
             id: number;
             /** @default 1 */
             salinan: number;
+        };
+        LaporanPenjualan: {
+            periode: string;
+            /** Format: date */
+            dari: string;
+            /** Format: date */
+            sampai: string;
+            omzet: number;
+            jumlah_transaksi: number;
+            rata_rata_transaksi: number;
+            total_item: number;
+            granularitas: string;
+            grafik: components["schemas"]["GrafikPenjualan"][];
         };
         Login: {
             /** Format: email */
@@ -1126,6 +1239,18 @@ export interface components {
             /** Format: date-time */
             readonly dibuat: string;
         };
+        NilaiStok: {
+            varian: number;
+            produk: string;
+            sku: string;
+            ukuran: string;
+            warna: string;
+            stok_fisik: number;
+            stok_terpesan: number;
+            stok_tersedia: number;
+            harga_beli: number;
+            nilai_stok: number;
+        };
         Opname: {
             readonly id: number;
             status?: components["schemas"]["Status41dEnum"];
@@ -1145,9 +1270,7 @@ export interface components {
             readonly produk: string;
             readonly ukuran: string;
             readonly warna: string;
-            /** Format: int64 */
             system_qty: number;
-            /** Format: int64 */
             counted_qty: number;
             readonly selisih: number;
         };
@@ -1284,7 +1407,6 @@ export interface components {
             slug?: string;
             /** @description Dipakai di kartu produk, mis. Pria */
             label_pendek?: string;
-            /** Format: int64 */
             urutan?: number;
         };
         PatchedMinimumStok: {
@@ -1339,10 +1461,7 @@ export interface components {
             perawatan?: string;
             cerita_judul?: string;
             cerita_isi?: string;
-            /**
-             * Format: int64
-             * @description Rupiah, tanpa desimal
-             */
+            /** @description Rupiah, tanpa desimal */
             harga?: number;
             /** Format: decimal */
             readonly rating?: string;
@@ -1400,10 +1519,7 @@ export interface components {
             warna?: components["schemas"]["WarnaEnum"];
             ukuran?: components["schemas"]["VarianAdminUkuranEnum"];
             sku?: string;
-            /**
-             * Format: int64
-             * @description Harga beli/HPP, Rupiah tanpa desimal; hanya untuk admin
-             */
+            /** @description Harga beli/HPP, Rupiah tanpa desimal; hanya untuk admin */
             harga_beli?: number;
             readonly qr_token?: string;
             aktif?: boolean;
@@ -1465,15 +1581,10 @@ export interface components {
             kode_pos: string;
             kurir?: string;
             voucher_kode?: string;
-            /** Format: int64 */
             subtotal: number;
-            /** Format: int64 */
             ongkir: number;
-            /** Format: int64 */
             promo_ongkir?: number;
-            /** Format: int64 */
             diskon?: number;
-            /** Format: int64 */
             total: number;
             metode_bayar: components["schemas"]["MetodeBayarEnum"];
             readonly metode_label: string;
@@ -1491,7 +1602,6 @@ export interface components {
             readonly status_label: string;
             /** Format: date-time */
             readonly dibuat: string;
-            /** Format: int64 */
             total: number;
             metode_bayar: components["schemas"]["MetodeBayarEnum"];
             readonly metode_label: string;
@@ -1515,10 +1625,7 @@ export interface components {
             perawatan?: string;
             cerita_judul?: string;
             cerita_isi?: string;
-            /**
-             * Format: int64
-             * @description Rupiah, tanpa desimal
-             */
+            /** @description Rupiah, tanpa desimal */
             harga: number;
             /** Format: decimal */
             readonly rating: string;
@@ -1541,10 +1648,7 @@ export interface components {
             readonly teknik_label: string;
             readonly label: string;
             readonly deskripsi_singkat: string;
-            /**
-             * Format: int64
-             * @description Rupiah, tanpa desimal
-             */
+            /** @description Rupiah, tanpa desimal */
             harga: number;
             /** @description Tampil dengan lencana Pilihan Mankota */
             unggulan?: boolean;
@@ -1565,10 +1669,7 @@ export interface components {
             readonly teknik_label: string;
             readonly label: string;
             readonly deskripsi_singkat: string;
-            /**
-             * Format: int64
-             * @description Rupiah, tanpa desimal
-             */
+            /** @description Rupiah, tanpa desimal */
             harga: number;
             /** @description Tampil dengan lencana Pilihan Mankota */
             unggulan?: boolean;
@@ -1577,6 +1678,17 @@ export interface components {
             bentuk: string;
             warna_utama: components["schemas"]["WarnaUtamaEnum"];
             readonly foto_utama: string;
+        };
+        ProdukTerlaris: {
+            varian: number;
+            produk: string;
+            sku: string;
+            ukuran: string;
+            warna: string;
+            readonly gambar: string | null;
+            jumlah_terjual: number;
+            omzet: number;
+            kontribusi_persen: number;
         };
         Register: {
             /** Format: email */
@@ -1610,6 +1722,12 @@ export interface components {
             varian_stok_menipis: number;
             varian_stok_habis: number;
             aktivitas: components["schemas"]["AktivitasDasbor"][];
+        };
+        RingkasanNilaiStok: {
+            jumlah_sku: number;
+            total_unit: number;
+            total_nilai: number;
+            varian_tanpa_harga_modal: number;
         };
         RingkasanPelanggan: {
             total_pelanggan: number;
@@ -1670,6 +1788,18 @@ export interface components {
             readonly stok_minimum: number;
             readonly status_stok: string;
         };
+        StokMenipis: {
+            varian: number;
+            produk: string;
+            sku: string;
+            ukuran: string;
+            warna: string;
+            stok_fisik: number;
+            stok_terpesan: number;
+            stok_tersedia: number;
+            stok_minimum: number;
+            status: string;
+        };
         TambahItem: {
             varian_id: number;
             /** @default 1 */
@@ -1685,7 +1815,6 @@ export interface components {
         Ulasan: {
             readonly id: number;
             readonly nama: string;
-            /** Format: int64 */
             rating: number;
             teks?: string;
             /** Format: date-time */
@@ -1732,10 +1861,7 @@ export interface components {
             warna: components["schemas"]["WarnaEnum"];
             ukuran: components["schemas"]["VarianAdminUkuranEnum"];
             sku: string;
-            /**
-             * Format: int64
-             * @description Harga beli/HPP, Rupiah tanpa desimal; hanya untuk admin
-             */
+            /** @description Harga beli/HPP, Rupiah tanpa desimal; hanya untuk admin */
             harga_beli?: number;
             readonly qr_token: string;
             aktif?: boolean;
@@ -3430,6 +3556,124 @@ export interface operations {
             };
         };
     };
+    v1_laporan_ekspor_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                nama: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    v1_laporan_nilai_stok_retrieve: {
+        parameters: {
+            query?: {
+                kategori?: string;
+                q?: string;
+                /**
+                 * @description * `nilai` - nilai
+                 *     * `stok` - stok
+                 */
+                urut?: "nilai" | "stok";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HalamanNilaiStok"];
+                };
+            };
+        };
+    };
+    v1_laporan_penjualan_retrieve: {
+        parameters: {
+            query?: {
+                dari?: string;
+                /**
+                 * @description * `hari-ini` - Hari ini
+                 *     * `7-hari` - 7 hari terakhir
+                 *     * `30-hari` - 30 hari terakhir
+                 *     * `bulan-ini` - Bulan ini
+                 *     * `bulan-lalu` - Bulan sebelumnya
+                 *     * `tahun-ini` - Tahun ini
+                 *     * `custom` - Rentang tanggal
+                 */
+                periode?: "hari-ini" | "7-hari" | "30-hari" | "bulan-ini" | "bulan-lalu" | "tahun-ini" | "custom";
+                sampai?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LaporanPenjualan"];
+                };
+            };
+        };
+    };
+    v1_laporan_produk_terlaris_retrieve: {
+        parameters: {
+            query?: {
+                dari?: string;
+                kategori?: string;
+                /**
+                 * @description * `hari-ini` - Hari ini
+                 *     * `7-hari` - 7 hari terakhir
+                 *     * `30-hari` - 30 hari terakhir
+                 *     * `bulan-ini` - Bulan ini
+                 *     * `bulan-lalu` - Bulan sebelumnya
+                 *     * `tahun-ini` - Tahun ini
+                 *     * `custom` - Rentang tanggal
+                 */
+                periode?: "hari-ini" | "7-hari" | "30-hari" | "bulan-ini" | "bulan-lalu" | "tahun-ini" | "custom";
+                sampai?: string;
+                /**
+                 * @description * `jumlah` - jumlah
+                 *     * `omzet` - omzet
+                 */
+                urut?: "jumlah" | "omzet";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HalamanProdukTerlaris"];
+                };
+            };
+        };
+    };
     v1_laporan_ringkasan_retrieve: {
         parameters: {
             query?: never;
@@ -3445,6 +3689,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RingkasanDasbor"];
+                };
+            };
+        };
+    };
+    v1_laporan_stok_menipis_retrieve: {
+        parameters: {
+            query?: {
+                q?: string;
+                /**
+                 * @description * `menipis` - menipis
+                 *     * `kritis` - kritis
+                 *     * `habis` - habis
+                 */
+                status?: "menipis" | "kritis" | "habis";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HalamanStokMenipis"];
                 };
             };
         };

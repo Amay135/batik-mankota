@@ -1083,6 +1083,100 @@ const server = createServer(async (req, res) => {
     return;
   }
 
+  // ---- Fase 4: laporan admin (read-only) ----
+
+  const stokLaporan = () =>
+    state.stok.map((s) => {
+      const tersedia = s.stok_fisik - s.stok_terpesan;
+      // Satu varian sengaja tanpa harga modal untuk menguji keterbatasan valuasi.
+      const hargaBeli = s.sku === "PARANG-L" ? 0 : 200000;
+      return {
+        varian: s.varian,
+        produk: s.produk,
+        sku: s.sku,
+        ukuran: s.ukuran,
+        warna: s.warna,
+        stok_fisik: s.stok_fisik,
+        stok_terpesan: s.stok_terpesan,
+        stok_tersedia: tersedia,
+        stok_minimum: s.stok_minimum,
+        harga_beli: hargaBeli,
+        nilai_stok: s.stok_fisik * hargaBeli,
+        status: s.stok_fisik === 0 ? "habis" : tersedia <= 0 ? "kritis" : "menipis",
+      };
+    });
+
+  if (path === "/api/v1/laporan/penjualan" && method === "GET") {
+    if (!butuhAdmin(req, res)) return;
+    const kosong = url.searchParams.get("periode") === "bulan-lalu";
+    kirim(res, 200, {
+      periode: url.searchParams.get("periode") ?? "30-hari",
+      dari: "2026-10-01",
+      sampai: "2026-10-20",
+      omzet: kosong ? 0 : 365000,
+      jumlah_transaksi: kosong ? 0 : 1,
+      rata_rata_transaksi: kosong ? 0 : 365000,
+      total_item: kosong ? 0 : 1,
+      granularitas: "harian",
+      grafik: kosong
+        ? []
+        : [{ tanggal: "2026-10-20", omzet: 365000, jumlah_transaksi: 1 }],
+    });
+    return;
+  }
+
+  if (path === "/api/v1/laporan/produk-terlaris" && method === "GET") {
+    if (!butuhAdmin(req, res)) return;
+    const data = [
+      { varian: 1, produk: "Batik Parang", sku: "PARANG-M", ukuran: "M", warna: "soga", gambar: null, jumlah_terjual: 2, omzet: 700000, kontribusi_persen: 70 },
+      { varian: 2, produk: "Batik Parang", sku: "PARANG-L", ukuran: "L", warna: "soga", gambar: null, jumlah_terjual: 1, omzet: 300000, kontribusi_persen: 30 },
+    ];
+    kirim(res, 200, halaman(data, url, 25));
+    return;
+  }
+
+  if (path === "/api/v1/laporan/nilai-stok" && method === "GET") {
+    if (!butuhAdmin(req, res)) return;
+    const q = (url.searchParams.get("q") ?? "").toLowerCase();
+    const baris = stokLaporan().filter(
+      (b) => !q || b.sku.toLowerCase().includes(q) || b.produk.toLowerCase().includes(q),
+    );
+    kirim(res, 200, {
+      ...halaman(baris, url, 25),
+      ringkasan: {
+        jumlah_sku: baris.length,
+        total_unit: baris.reduce((n, b) => n + b.stok_fisik, 0),
+        total_nilai: baris.reduce((n, b) => n + b.nilai_stok, 0),
+        varian_tanpa_harga_modal: baris.filter((b) => b.harga_beli === 0).length,
+      },
+    });
+    return;
+  }
+
+  if (path === "/api/v1/laporan/stok-menipis" && method === "GET") {
+    if (!butuhAdmin(req, res)) return;
+    const q = (url.searchParams.get("q") ?? "").toLowerCase();
+    const status = url.searchParams.get("status");
+    const baris = stokLaporan().filter(
+      (b) =>
+        b.stok_tersedia <= b.stok_minimum &&
+        (!status || b.status === status) &&
+        (!q || b.sku.toLowerCase().includes(q) || b.produk.toLowerCase().includes(q)),
+    );
+    kirim(res, 200, halaman(baris, url, 25));
+    return;
+  }
+
+  const ekspor = path.match(
+    /^\/api\/v1\/laporan\/(penjualan|produk-terlaris|nilai-stok|stok-menipis)\/ekspor$/,
+  );
+  if (ekspor && method === "GET") {
+    if (!butuhAdmin(req, res)) return;
+    res.writeHead(200, { "content-type": "text/csv; charset=utf-8" });
+    res.end(`﻿Laporan ${ekspor[1]}\nPARANG-M,365000\n`);
+    return;
+  }
+
   kirim(res, 404, { detail: `Tidak ada rute mock: ${method} ${path}` });
 });
 
