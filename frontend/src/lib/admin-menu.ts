@@ -23,7 +23,13 @@ export const ADMIN_MENU: GrupMenu[] = [
       { id: "ADM-18", label: "Pelanggan", href: "/dashboard/pelanggan" },
     ],
   },
-  { judul: "Bisnis", item: [{ label: "Keuangan" }, { label: "Laporan" }] },
+  {
+    judul: "Bisnis",
+    item: [
+      { label: "Keuangan" },
+      { id: "ADM-17", label: "Laporan", href: "/dashboard/laporan" },
+    ],
+  },
   {
     judul: "Administrasi",
     item: [

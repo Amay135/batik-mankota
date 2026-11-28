@@ -264,6 +264,29 @@ ADMIN_CAPABILITIES += [
 ]
 
 
+def _laporan(path, rujukan):
+    # ADM-17 = laporan bisnis F-FIN-05 (penjualan, produk terlaris, nilai stok,
+    # stok menipis). Read-only, hanya GET.
+    return {
+        "id": "ADM-17",
+        "rujukan": rujukan,
+        "fase": 4,
+        "method": "GET",
+        "path": f"/api/v1/laporan/{path}",
+        "roles": ("admin",),
+        "requires_2fa": True,
+    }
+
+
+ADMIN_CAPABILITIES += [
+    _laporan("penjualan/", "PRD F-FIN-05 (laporan penjualan)"),
+    _laporan("produk-terlaris/", "PRD F-FIN-05 (produk terlaris)"),
+    _laporan("nilai-stok/", "PRD F-FIN-05 (nilai persediaan)"),
+    _laporan("stok-menipis/", "PRD F-FIN-05 (stok menipis)"),
+    _laporan("<str:nama>/ekspor/", "PRD F-FIN-06 (ekspor laporan)"),
+]
+
+
 def _pelanggan(path, methods, *, roles):
     # ADM-18 = kelola pelanggan & riwayat pembelian (PRD F-CRM-01; F-CRM-04),
     # tahap 3 dan belum termasuk member/poin.

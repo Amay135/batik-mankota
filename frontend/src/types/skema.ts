@@ -52,4 +52,15 @@ export type RiwayatPesananPelanggan = Skema["PesananPelanggan"];
 export type HalamanRiwayatPesanan = Skema["PaginatedPesananPelangganList"];
 export type RingkasanPelanggan = Skema["RingkasanPelanggan"];
 
+// Fase 4: laporan admin (read-only).
+export type LaporanPenjualan = Skema["LaporanPenjualan"];
+export type TitikGrafikPenjualan = Skema["GrafikPenjualan"];
+export type ProdukTerlaris = Skema["ProdukTerlaris"];
+export type HalamanProdukTerlaris = Skema["HalamanProdukTerlaris"];
+export type NilaiStok = Skema["NilaiStok"];
+export type RingkasanNilaiStok = Skema["RingkasanNilaiStok"];
+export type HalamanNilaiStok = Skema["HalamanNilaiStok"];
+export type StokMenipis = Skema["StokMenipis"];
+export type HalamanStokMenipis = Skema["HalamanStokMenipis"];
+
 export type Galat = Skema["Galat"];

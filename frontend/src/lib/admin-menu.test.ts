@@ -22,6 +22,7 @@ const FASE_MENU: Record<string, number> = {
   ...Object.fromEntries(HARAPAN_FASE_1.map((id) => [id, 1])),
   "ADM-01": 0,
   "ADM-03": 0,
+  "ADM-17": 4,
   "ADM-18": 3,
 };
 
@@ -66,7 +67,6 @@ describe("ADMIN_MENU", () => {
       "Pesanan",
       "Pengadaan",
       "Keuangan",
-      "Laporan",
       "Pengaturan",
     ]);
   });
