@@ -50,6 +50,7 @@ Hanya **3 role**. Pengunjung yang belum login bukan role, hanya status "tamu".
 | Keuangan & laporan | ✘ | ✘ | ✘ | ✔ |
 | Kelola pelanggan/member | ✘ | ✘ | lihat & daftar | ✔ |
 | Kelola akun & role | ✘ | ✘ | ✘ | ✔ |
+| Pengaturan toko (profil & operasional) | ✘ | ✘ | ✘ | ✔ |
 
 ---
 
@@ -138,7 +139,7 @@ Hanya **3 role**. Pengunjung yang belum login bukan role, hanya status "tamu".
 
 ### 4.8 Administrasi
 - **F-ADM-01** Kelola akun Kasir dan Admin; reset password; nonaktifkan akun.
-- **F-ADM-02** Pengaturan toko (nama, alamat, logo, pajak, format struk, batas reservasi, aturan poin).
+- **F-ADM-02** Pengaturan toko (nama, alamat, logo, pajak, format struk, batas reservasi, aturan poin). Fase 5 baru mencakup profil toko (termasuk logo), jam/hari operasional, dan pemberitahuan toko. Pajak, format struk, batas reservasi, aturan poin, serta kredensial pembayaran belum termasuk; biaya pengiriman dan metode pembayaran ditampilkan read-only dari konfigurasi yang sudah dipakai.
 - **F-ADM-03** Audit log tindakan sensitif (ubah harga, penyesuaian stok, void/retur, ubah role).
 
 > Registry ID admin: `ADM-xx` memetakan kemampuan PRD (F-ADM-xx → ADM-xx), `SEC-xx` untuk kendali keamanan lintas fitur tanpa fitur PRD. `ADM-02` sengaja tidak dipakai; F-ADM-02 (Pengaturan toko) memakai **ADM-31**, F-INV-01 (Kelola katalog) memakai **ADM-10**. 2FA = **SEC-01**, reset 2FA = **SEC-02**. Ringkasan dashboard admin memakai **ADM-17** (F-FIN-05: penjualan harian dan stok menipis).

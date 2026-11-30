@@ -18,6 +18,7 @@ urlpatterns = [
     path("api/v1/pelanggan/", include("apps.crm.urls")),
     path("api/v1/kasir/", include("apps.pos.urls")),
     path("api/v1/laporan/", include("apps.reports.urls")),
+    path("api/v1/pengaturan/", include("apps.store.urls")),
     path("api/v1/", include("apps.orders.urls")),
 ]
 if settings.DEBUG:
