@@ -103,33 +103,38 @@ def catat_panduan_ukuran(*, actor, entity_id, before=None, after=None, ip=None):
     )
 
 
-def simpan_foto(*, produk, berkas, jenis=FotoProduk.Jenis.DEPAN, alt="", urutan=0):
-    """Validasi jenis/ukuran, proses ulang dengan Pillow, simpan dengan nama acak."""
+def proses_gambar(berkas, *, sisi_maks, folder, kunci="gambar"):
+    """Validasi jenis/ukuran, proses ulang dengan Pillow; kembalikan ContentFile bernama acak."""
     if berkas.size > BATAS_FOTO_BYTE:
-        raise ValidationError({"gambar": ["Ukuran foto maksimal 5 MB."]})
+        raise ValidationError({kunci: ["Ukuran foto maksimal 5 MB."]})
     try:
         with Image.open(berkas) as gambar:
             format_ = gambar.format
             gambar.verify()
     except (UnidentifiedImageError, OSError):
-        raise ValidationError({"gambar": ["Berkas bukan gambar yang valid."]})
+        raise ValidationError({kunci: ["Berkas bukan gambar yang valid."]})
     if format_ not in FORMAT_FOTO:
-        raise ValidationError({"gambar": ["Format foto harus JPEG, PNG, atau WEBP."]})
+        raise ValidationError({kunci: ["Format foto harus JPEG, PNG, atau WEBP."]})
 
     berkas.seek(0)
     with Image.open(berkas) as gambar:
         gambar.load()
-        gambar.thumbnail((SISI_MAKS_FOTO, SISI_MAKS_FOTO))
+        gambar.thumbnail((sisi_maks, sisi_maks))
         if format_ == "JPEG" and gambar.mode != "RGB":
             gambar = gambar.convert("RGB")
         buffer = BytesIO()
         gambar.save(buffer, format=format_)
 
-    nama = f"produk/{uuid4().hex}{FORMAT_FOTO[format_]}"
+    nama = f"{folder}/{uuid4().hex}{FORMAT_FOTO[format_]}"
+    return ContentFile(buffer.getvalue(), name=nama)
+
+
+def simpan_foto(*, produk, berkas, jenis=FotoProduk.Jenis.DEPAN, alt="", urutan=0):
+    gambar = proses_gambar(berkas, sisi_maks=SISI_MAKS_FOTO, folder="produk")
     return FotoProduk.objects.create(
         produk=produk,
         jenis=jenis,
         alt=alt,
         urutan=urutan,
-        gambar=ContentFile(buffer.getvalue(), name=nama),
+        gambar=gambar,
     )

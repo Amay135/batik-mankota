@@ -35,7 +35,7 @@ export const ADMIN_MENU: GrupMenu[] = [
     item: [
       { id: "ADM-01", label: "Akun", href: "/dashboard/akun" },
       { id: "ADM-03", label: "Log Audit", href: "/dashboard/audit" },
-      { label: "Pengaturan" },
+      { id: "ADM-31", label: "Pengaturan", href: "/dashboard/pengaturan" },
     ],
   },
 ];

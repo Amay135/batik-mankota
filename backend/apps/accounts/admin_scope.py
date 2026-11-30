@@ -94,7 +94,7 @@ ADMIN_CAPABILITIES = [
 
 
 def _katalog(path, methods):
-    # ADM-10 = kelola katalog (PRD F-INV-01). Nomor 31 dipakai rencana pengaturan toko.
+    # ADM-10 = kelola katalog (PRD F-INV-01). ADM-31 = pengaturan toko (lihat bawah).
     return [
         {
             "id": "ADM-10",
@@ -310,4 +310,25 @@ ADMIN_CAPABILITIES += [
     *_pelanggan("ringkasan/", ("GET",), roles=("admin",)),
     *_pelanggan("<int:pk>/", ("GET", "PUT", "PATCH", "DELETE"), roles=("admin",)),
     *_pelanggan("<int:pk>/pesanan/", ("GET",), roles=("admin",)),
+]
+
+
+def _pengaturan(method, path=""):
+    # ADM-31 = pengaturan toko (PRD F-ADM-02). Public read-only /publik/ tidak
+    # masuk registry karena bukan route admin.
+    return {
+        "id": "ADM-31",
+        "rujukan": "PRD F-ADM-02",
+        "fase": 5,
+        "method": method,
+        "path": f"/api/v1/pengaturan/{path}",
+        "roles": ("admin",),
+        "requires_2fa": True,
+    }
+
+
+ADMIN_CAPABILITIES += [
+    _pengaturan("GET"),
+    _pengaturan("PATCH"),
+    _pengaturan("DELETE", "logo/"),
 ]

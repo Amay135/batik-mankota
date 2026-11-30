@@ -63,4 +63,9 @@ export type HalamanNilaiStok = Skema["HalamanNilaiStok"];
 export type StokMenipis = Skema["StokMenipis"];
 export type HalamanStokMenipis = Skema["HalamanStokMenipis"];
 
+// Fase 5: pengaturan toko (profil, operasional, info read-only).
+export type Pengaturan = Skema["Pengaturan"];
+export type PengaturanPublik = Skema["PengaturanPublik"];
+export type HariOperasional = Skema["HariOperasionalEnum"];
+
 export type Galat = Skema["Galat"];

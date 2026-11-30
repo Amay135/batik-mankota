@@ -192,6 +192,7 @@ erDiagram
 | `procurement_*` | supplier, purchaseorder, poitem, goodsreceipt (PO → terima → ledger stok + hutang) |
 | `finance_*` | account, transaction, expense, payable |
 | `crm_customer` | id, user_id (nullable), name, phone (unik), email, tier, points_balance |
+| `store_storesettings` | id (selalu 1), nama_toko, logo, deskripsi, alamat, kota, provinsi, kode_pos, telepon, email, jam_buka, jam_tutup, hari_operasional, pengumuman, diperbarui |
 | `crm_pointledger` | customer_id, delta, reason, order_id, created_at |
 | `audit_log` | actor_id, action, entity, entity_id, before, after, ip, created_at |
 
@@ -293,6 +294,7 @@ Setelah COMMIT, API katalog langsung menghitung `qty_on_hand − qty_reserved` d
 | Ringkasan dashboard | `GET /laporan/ringkasan/` (KPI hari ini, stok menipis/habis, aktivitas admin) | admin (+2FA) | sudah ada |
 | Pelanggan (CRM) | `GET/POST /pelanggan/`, `GET/PUT/PATCH/DELETE /pelanggan/{id}/`, `GET /pelanggan/ringkasan/`, `GET /pelanggan/{id}/pesanan/` | admin; kasir (cari/daftar) | sudah ada (tanpa member) |
 | Audit | `GET /audit/` | admin | sudah ada |
+| Pengaturan toko | `GET/PATCH /pengaturan/`, `DELETE /pengaturan/logo/`; `GET /pengaturan/publik/` | admin (+2FA); publik (profil) | sudah ada |
 
 ### 7.1 Laporan admin (read-only, fase 4)
 
@@ -315,6 +317,22 @@ varian saat ini dan laba kotor belum dihitung; belum ada refund (status batal bu
 refund); diskon/ongkir tidak dialokasikan per item pada laporan produk terlaris.
 Laporan dijalankan langsung tanpa cache/tabel ringkasan harian; tambahkan
 `daily_sales_summary` bila volume transaksi sudah besar.
+
+### 7.2 Pengaturan toko (fase 5, ADM-31)
+
+- Satu baris `store_storesettings` (pk selalu 1) dimuat lewat `apps/store/services.pengaturan_toko()`
+  dan dibuat otomatis saat pertama dibaca, jadi default selalu tersedia.
+- `GET/PATCH /pengaturan/` hanya untuk admin dengan 2FA. `PATCH` parsial; logo diproses ulang
+  dengan Pillow (JPEG/PNG/WEBP, maksimal 5 MB) dan dihapus lewat `DELETE /pengaturan/logo/`.
+  Perubahan disimpan di database dan tidak menyentuh pesanan, stok, atau pembayaran.
+- Zona waktu **tidak** disimpan per toko: sistem tetap memakai `TIME_ZONE = Asia/Jakarta`.
+  Jam/hari operasional dan pemberitahuan bersifat informatif, belum membatasi transaksi.
+- Biaya pengiriman dan metode pembayaran ditampilkan **read-only** dari sumber yang sudah
+  dipakai (`ONGKIR_FLAT`, `GRATIS_ONGKIR_MIN`, `Pesanan.Metode`). Tidak ada konfigurasi ganda
+  dan tidak ada toggle metode yang tidak berefek. Kredensial gateway tetap di environment.
+- `GET /pengaturan/publik/` (AllowAny) hanya mengembalikan profil toko yang aman untuk
+  storefront: nama, logo, deskripsi, alamat, kontak, jam/hari operasional, pemberitahuan.
+  Tidak ada nilai admin, pengiriman, pembayaran, atau kredensial.
 
 ---
 
@@ -351,7 +369,7 @@ Laporan dijalankan langsung tanpa cache/tabel ringkasan harian; tambahkan
 | `/403` | halaman galat | sudah ada |
 | `/kasir/*` | `kasir`, `admin` | belum dibangun |
 | `/dashboard` | `admin` saja | ringkasan operasional dari database (tanpa HPP), aktivitas admin, navigasi cepat |
-| `/dashboard/akun`, `/dashboard/audit`, `/dashboard/produk`, `/dashboard/inventaris`, `/dashboard/ulasan`, `/dashboard/panduan-ukuran`, `/dashboard/pelanggan`, `/dashboard/laporan` | `admin` saja | sudah ada |
+| `/dashboard/akun`, `/dashboard/audit`, `/dashboard/produk`, `/dashboard/inventaris`, `/dashboard/ulasan`, `/dashboard/panduan-ukuran`, `/dashboard/pelanggan`, `/dashboard/laporan`, `/dashboard/pengaturan` | `admin` saja | sudah ada |
 | `/q/[token]` | publik (konten bertingkat) | rencana |
 
 Inventaris menggabungkan stok, mutasi, opname, stok menipis, dan label QR sebagai tab. Rute lama (`/dashboard/stok`, `/dashboard/stok-menipis`, `/dashboard/opname`, `/dashboard/label`) dialihkan ke tab terkait agar tautan lama tetap berfungsi.

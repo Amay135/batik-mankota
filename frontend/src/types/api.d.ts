@@ -811,6 +811,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pengaturan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_pengaturan_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["v1_pengaturan_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/pengaturan/logo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["v1_pengaturan_logo_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pengaturan/publik/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_pengaturan_publik_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pesanan/": {
         parameters: {
             query?: never;
@@ -1116,6 +1164,17 @@ export interface components {
             previous: string | null;
             results: components["schemas"]["StokMenipis"][];
         };
+        /**
+         * @description * `senin` - senin
+         *     * `selasa` - selasa
+         *     * `rabu` - rabu
+         *     * `kamis` - kamis
+         *     * `jumat` - jumat
+         *     * `sabtu` - sabtu
+         *     * `minggu` - minggu
+         * @enum {string}
+         */
+        HariOperasionalEnum: "senin" | "selasa" | "rabu" | "kamis" | "jumat" | "sabtu" | "minggu";
         HasilVerifikasi2fa: {
             readonly otp_enabled: boolean;
         };
@@ -1213,6 +1272,10 @@ export interface components {
          * @enum {string}
          */
         MetodeBayarEnum: "transfer_bank" | "qris" | "dompet_digital";
+        MetodePembayaran: {
+            readonly kode: string;
+            readonly label: string;
+        };
         Motif: {
             slug: string;
             nama: string;
@@ -1444,6 +1507,30 @@ export interface components {
             readonly terakhir_belanja?: string | null;
             readonly statistik?: components["schemas"]["StatistikPelanggan"];
         };
+        PatchedPengaturan: {
+            nama_toko?: string;
+            /** Format: uri */
+            logo?: string | null;
+            readonly logo_url?: string | null;
+            deskripsi?: string;
+            alamat?: string;
+            kota?: string;
+            provinsi?: string;
+            kode_pos?: string;
+            telepon?: string;
+            email?: string;
+            /** Format: time */
+            jam_buka?: string | null;
+            /** Format: time */
+            jam_tutup?: string | null;
+            hari_operasional?: components["schemas"]["HariOperasionalEnum"][];
+            pengumuman?: string;
+            readonly zona_waktu?: string;
+            readonly pengiriman?: components["schemas"]["Pengiriman"];
+            readonly pembayaran?: components["schemas"]["MetodePembayaran"][];
+            /** Format: date-time */
+            readonly diperbarui?: string;
+        };
         PatchedProdukAdmin: {
             readonly id?: number;
             nama?: string;
@@ -1560,6 +1647,52 @@ export interface components {
             /** Format: date-time */
             readonly terakhir_belanja: string | null;
             readonly statistik: components["schemas"]["StatistikPelanggan"];
+        };
+        Pengaturan: {
+            nama_toko?: string;
+            /** Format: uri */
+            logo?: string | null;
+            readonly logo_url: string | null;
+            deskripsi?: string;
+            alamat?: string;
+            kota?: string;
+            provinsi?: string;
+            kode_pos?: string;
+            telepon?: string;
+            email?: string;
+            /** Format: time */
+            jam_buka?: string | null;
+            /** Format: time */
+            jam_tutup?: string | null;
+            hari_operasional?: components["schemas"]["HariOperasionalEnum"][];
+            pengumuman?: string;
+            readonly zona_waktu: string;
+            readonly pengiriman: components["schemas"]["Pengiriman"];
+            readonly pembayaran: components["schemas"]["MetodePembayaran"][];
+            /** Format: date-time */
+            readonly diperbarui: string;
+        };
+        /** @description Hanya data profil toko yang aman tampil publik (tanpa nilai admin). */
+        PengaturanPublik: {
+            nama_toko?: string;
+            readonly logo_url: string | null;
+            deskripsi?: string;
+            alamat?: string;
+            kota?: string;
+            provinsi?: string;
+            kode_pos?: string;
+            telepon?: string;
+            email?: string;
+            /** Format: time */
+            jam_buka?: string | null;
+            /** Format: time */
+            jam_tutup?: string | null;
+            readonly hari_operasional: components["schemas"]["HariOperasionalEnum"][];
+            pengumuman?: string;
+        };
+        Pengiriman: {
+            readonly biaya_flat: number;
+            readonly gratis_ongkir_min: number;
         };
         Penyesuaian: {
             varian_id: number;
@@ -3934,6 +4067,87 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RingkasanPelanggan"];
+                };
+            };
+        };
+    };
+    v1_pengaturan_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pengaturan"];
+                };
+            };
+        };
+    };
+    v1_pengaturan_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedPengaturan"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedPengaturan"];
+                "multipart/form-data": components["schemas"]["PatchedPengaturan"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pengaturan"];
+                };
+            };
+        };
+    };
+    v1_pengaturan_logo_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    v1_pengaturan_publik_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PengaturanPublik"];
                 };
             };
         };

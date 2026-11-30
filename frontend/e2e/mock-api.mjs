@@ -120,6 +120,29 @@ function reset() {
         { nomor: "MK-261015-00002", status: "dibatalkan", status_label: "Dibatalkan", dibuat: "2026-10-15T03:00:00.000Z", total: 730000, metode_bayar: "qris", metode_label: "QRIS", produk: ["Batik Parang", "Batik Kosong"], jumlah_item: 2 },
       ],
     },
+    pengaturan: {
+      nama_toko: "Batik Mankota",
+      logo_url: null,
+      deskripsi: "Batik tulis dan cap dari Yogyakarta.",
+      alamat: "Jl. Malioboro No. 1",
+      kota: "Yogyakarta",
+      provinsi: "DI Yogyakarta",
+      kode_pos: "55271",
+      telepon: "081234567890",
+      email: "toko@mankota.id",
+      jam_buka: "08:00:00",
+      jam_tutup: "20:00:00",
+      hari_operasional: ["senin", "selasa", "rabu", "kamis", "jumat", "sabtu"],
+      pengumuman: "",
+      zona_waktu: "Asia/Jakarta",
+      pengiriman: { biaya_flat: 25000, gratis_ongkir_min: 750000 },
+      pembayaran: [
+        { kode: "transfer_bank", label: "Transfer Bank" },
+        { kode: "qris", label: "QRIS" },
+        { kode: "dompet_digital", label: "Dompet Digital" },
+      ],
+      diperbarui: sekarang,
+    },
     urut: { kategori: 3, motif: 3, produk: 3, varian: 3, foto: 1, ulasan: 1, panduan: 2, opname: 1, mutasi: 2, pelanggan: 3 },
   };
 }
@@ -155,6 +178,19 @@ function bacaBody(req) {
     });
   });
 }
+
+function bacaMentah(req) {
+  return new Promise((resolve) => {
+    let data = "";
+    req.setEncoding("utf8");
+    req.on("data", (c) => (data += c));
+    req.on("end", () => resolve(data));
+  });
+}
+
+// PNG 1x1 untuk logo mock (bukan aset produksi).
+const PNG_1PX =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=";
 
 function setCookie(res, nilai) {
   res.setHeader("Set-Cookie", nilai);
@@ -262,6 +298,12 @@ const server = createServer(async (req, res) => {
   if (path === "/__reset") {
     if (method === "POST") reset();
     kirim(res, 200, { ok: true });
+    return;
+  }
+
+  if (path === "/media/toko/logo-mock.png" && method === "GET") {
+    res.writeHead(200, { "content-type": "image/png" });
+    res.end(Buffer.from(PNG_1PX, "base64"));
     return;
   }
 
@@ -937,6 +979,40 @@ const server = createServer(async (req, res) => {
           created_at: a.created_at,
         })),
     });
+    return;
+  }
+
+  // ---- Fase 5: pengaturan toko ----
+  if (path === "/api/v1/pengaturan" && method === "GET") {
+    if (!butuhAdmin(req, res)) return;
+    kirim(res, 200, state.pengaturan);
+    return;
+  }
+
+  if (path === "/api/v1/pengaturan" && method === "PATCH") {
+    if (!butuhAdmin(req, res)) return;
+    if (String(req.headers["content-type"]).startsWith("multipart/form-data")) {
+      const mentah = await bacaMentah(req);
+      if (mentah.includes('name="logo"')) {
+        state.pengaturan.logo_url = "/media/toko/logo-mock.png";
+      }
+      kirim(res, 200, state.pengaturan);
+      return;
+    }
+    const body = await bacaBody(req);
+    if (body.nama_toko !== undefined && !String(body.nama_toko).trim()) {
+      kirim(res, 400, { nama_toko: ["Nama toko wajib diisi."] });
+      return;
+    }
+    Object.assign(state.pengaturan, body, { diperbarui: new Date().toISOString() });
+    kirim(res, 200, state.pengaturan);
+    return;
+  }
+
+  if (path === "/api/v1/pengaturan/logo" && method === "DELETE") {
+    if (!butuhAdmin(req, res)) return;
+    state.pengaturan.logo_url = null;
+    kirim(res, 204);
     return;
   }
 

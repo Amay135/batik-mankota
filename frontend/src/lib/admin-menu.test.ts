@@ -24,6 +24,7 @@ const FASE_MENU: Record<string, number> = {
   "ADM-03": 0,
   "ADM-17": 4,
   "ADM-18": 3,
+  "ADM-31": 5,
 };
 
 const scope = readFileSync(
@@ -67,7 +68,6 @@ describe("ADMIN_MENU", () => {
       "Pesanan",
       "Pengadaan",
       "Keuangan",
-      "Pengaturan",
     ]);
   });
 
