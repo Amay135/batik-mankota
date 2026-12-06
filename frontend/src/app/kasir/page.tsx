@@ -1,14 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
+import KartuSaldoAwal from "@/components/kasir/kartu-saldo-awal";
 import PanelKeranjang from "@/components/kasir/panel-keranjang";
 import PanelProduk from "@/components/kasir/panel-produk";
-import { namaTampil, usePengguna } from "@/components/kasir/pengguna-context";
 import type { CartLine } from "@/components/kasir/data";
 
 export default function KasirPage() {
-  const status = usePengguna();
   const [cart, setCart] = useState<CartLine[]>([
     { id: 1, qty: 1 },
     { id: 2, qty: 1 },
@@ -33,18 +31,7 @@ export default function KasirPage() {
         Transaksi cepat, perayaan hangat. Semua penjualan tercatat di satu tempat.
       </p>
 
-      <div className="mb-[18px] flex items-center justify-between border-y border-garis px-1 py-2.5 text-[11px] text-tinta-lembut">
-        <span>
-          Shift aktif{" "}
-          <b className="ml-2.5 font-medium text-tinta">
-            Kasir: {namaTampil(status)} · Dibuka 09.00 WIB · Saldo awal Rp500.000
-          </b>
-        </span>
-        <span className="flex gap-[22px] text-tinta">
-          <Link href="/kasir/riwayat">Riwayat transaksi</Link>
-          <span className="font-medium text-marun">Tutup shift →</span>
-        </span>
-      </div>
+      <KartuSaldoAwal />
 
       <div className="grid grid-cols-1 items-start gap-[22px] min-[1101px]:grid-cols-[minmax(0,1fr)_320px]">
         <PanelProduk onAdd={addItem} />

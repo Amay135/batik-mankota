@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     "apps.catalog",
     "apps.crm",
     "apps.orders",
+    "apps.pos",
     "apps.inventory",
     "apps.reports",
     "apps.store",
