@@ -12,8 +12,9 @@ from apps.orders.models import ItemKeranjang, ItemPesanan, Pesanan
 
 ALAMAT = {
     "nama_lengkap": "Rina Wulandari", "whatsapp": "0812 8690 1234", "email": "rina@email.com",
-    "alamat": "Jl. Komang Raya No. 18", "provinsi": "DKI Jakarta", "kota": "Jakarta Selatan",
-    "kecamatan": "Mampang Prapatan", "kode_pos": "12730", "metode_bayar": "transfer_bank", "bank": "bca",
+    "alamat": "Jl. Slamet Riyadi No. 18", "provinsi": "Jawa Tengah", "kota": "Kota Surakarta",
+    "kecamatan": "Laweyan", "kode_pos": "57148",
+    "kurir_kode": "jne", "layanan_kode": "reg",
 }
 
 
@@ -112,7 +113,10 @@ def test_ambang_status_stok():
 
 def test_keranjang_demo_sama_dengan_desain(client_login):
     r = client_login.get("/api/v1/keranjang/").json()
-    assert r["ringkasan"]["subtotal"] == 790000 and r["ringkasan"]["promo_ongkir"] == 25000
+    assert r["ringkasan"]["subtotal"] == 790000
+    # Seed hanya mengisi kode pos; kurir belum dipilih => ongkir belum dihitung.
+    assert r["ringkasan"]["ongkir"] == 0 and r["ringkasan"]["status_ongkir"] == "belum_dipilih"
+    assert r["tujuan"] == {"kode_pos": "57126", "kurir_kode": "", "layanan_kode": ""}
     assert r["ringkasan"]["jumlah_produk"] == 2
     assert all("stok" not in item["varian"] for item in r["item"])
 
@@ -123,7 +127,9 @@ def test_checkout_mengurangi_stok_dan_kosongkan_keranjang(client_login):
     r = client_login.post("/api/v1/pesanan/", ALAMAT, format="json")
     assert r.status_code == 201, r.content
     d = r.json()
-    assert d["status"] == "menunggu_pembayaran" and d["nomor_va"] and len(d["item"]) == 2
+    assert d["status"] == "menunggu_pembayaran" and len(d["item"]) == 2
+    # Nomor VA/metode baru terisi setelah pelanggan bayar lewat Midtrans.
+    assert d["nomor_va"] == "" and d["kurir"] == "JNE Reguler" and d["ongkir"] == 10000
     assert Stock.objects.get(variant=v).qty_on_hand == stok - 1
     assert (
         StockMovement.objects.filter(

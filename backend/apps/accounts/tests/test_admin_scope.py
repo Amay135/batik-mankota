@@ -514,6 +514,25 @@ def test_customer_endpoints_reject_admin_kasir(admin, kasir):
         assert client.get("/api/v1/pesanan/").status_code == 403
         assert client.post("/api/v1/pesanan/", {}, format="json").status_code == 403
         assert client.get("/api/v1/pesanan/MK-XXX/").status_code == 403
+        # Profil, alamat tersimpan, ongkir, dan pembayaran = hanya pelanggan.
+        assert client.get("/api/v1/auth/profil/").status_code == 403
+        assert (
+            client.patch("/api/v1/auth/profil/", {}, format="json").status_code == 403
+        )
+        assert client.get("/api/v1/auth/alamat/").status_code == 403
+        assert client.post("/api/v1/auth/alamat/", {}, format="json").status_code == 403
+        assert (
+            client.patch("/api/v1/auth/alamat/1/", {}, format="json").status_code == 403
+        )
+        assert client.delete("/api/v1/auth/alamat/1/").status_code == 403
+        assert (
+            client.put("/api/v1/keranjang/tujuan/", {}, format="json").status_code
+            == 403
+        )
+        assert client.get("/api/v1/ongkir/opsi/?kode_pos=57148").status_code == 403
+        assert client.get("/api/v1/pesanan/MK-XXX/lacak/").status_code == 403
+        assert client.post("/api/v1/pembayaran/MK-XXX/snap/").status_code == 403
+        assert client.post("/api/v1/pembayaran/MK-XXX/sinkron/").status_code == 403
         assert (
             client.post(
                 "/api/v1/katalog/produk/kemeja/ulasan/", {}, format="json"

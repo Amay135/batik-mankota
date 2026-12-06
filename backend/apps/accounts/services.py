@@ -4,6 +4,7 @@ from django.contrib.auth import login
 from django.contrib.sessions.models import Session
 from django.core.cache import cache
 from django.db import transaction
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.exceptions import APIException, ValidationError
 
@@ -11,7 +12,7 @@ from apps.audit.models import AuditLog
 from apps.audit.services import catat
 
 from . import totp
-from .models import User
+from .models import AlamatTersimpan, User
 from .permissions import ADMIN_2FA_AT_SESSION_KEY, ADMIN_2FA_SESSION_KEY
 
 BATAS_GAGAL_2FA = 5
@@ -159,3 +160,48 @@ def verifikasi_2fa(request):
     user.save(update_fields=["otp_enabled"])
     request.session[ADMIN_2FA_SESSION_KEY] = user.pk
     request.session[ADMIN_2FA_AT_SESSION_KEY] = int(time.time())
+
+
+@transaction.atomic
+def simpan_alamat(user, data: dict, *, pk: int | None = None) -> AlamatTersimpan:
+    """Buat atau perbarui alamat. Jika `utama=True`, alamat utama lama diturunkan."""
+    # Kunci baris user agar dua request bersamaan tidak membuat dua alamat utama.
+    User.objects.select_for_update().get(pk=user.pk)
+    milik = AlamatTersimpan.objects.filter(user=user)
+
+    if pk is not None:
+        alamat = get_object_or_404(milik, pk=pk)
+        for k, v in data.items():
+            setattr(alamat, k, v)
+    else:
+        if milik.count() >= AlamatTersimpan.MAKS_PER_USER:
+            raise ValidationError(
+                {
+                    "detail": f"Maksimal {AlamatTersimpan.MAKS_PER_USER} alamat tersimpan."
+                }
+            )
+        alamat = AlamatTersimpan(user=user, **data)
+        if not milik.exists():
+            alamat.utama = True  # alamat pertama otomatis jadi utama
+
+    if alamat.utama:
+        milik.filter(utama=True).exclude(pk=alamat.pk).update(utama=False)
+    elif pk is not None and not milik.filter(utama=True).exclude(pk=pk).exists():
+        # Tidak boleh melepas status utama jika tidak ada penggantinya.
+        alamat.utama = True
+    alamat.save()
+    return alamat
+
+
+@transaction.atomic
+def hapus_alamat(user, pk: int) -> None:
+    """Hapus alamat; bila alamat utama dihapus, yang terbaru berikutnya jadi utama."""
+    User.objects.select_for_update().get(pk=user.pk)
+    alamat = get_object_or_404(AlamatTersimpan, pk=pk, user=user)
+    was_utama = alamat.utama
+    alamat.delete()
+    if was_utama:
+        berikut = AlamatTersimpan.objects.filter(user=user).first()
+        if berikut:
+            berikut.utama = True
+            berikut.save(update_fields=["utama", "diperbarui"])

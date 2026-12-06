@@ -1,8 +1,10 @@
+import re
+
 from django.contrib.auth import authenticate, password_validation
 from rest_framework import serializers
 
 from . import services
-from .models import User
+from .models import AlamatTersimpan, User
 from .permissions import ADMIN_2FA_SESSION_KEY
 
 
@@ -146,3 +148,53 @@ class LoginSerializer(serializers.Serializer):
             raise serializers.ValidationError("Email atau kata sandi salah.")
         attrs["user"] = user
         return attrs
+
+
+REGEX_WA = re.compile(r"[0-9+\s-]{9,20}")
+
+
+def _cek_whatsapp(value):
+    if value and not REGEX_WA.fullmatch(value):
+        raise serializers.ValidationError("Nomor WhatsApp tidak valid.")
+    return value
+
+
+class ProfilSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ["nama_lengkap", "whatsapp", "email"]
+
+    def validate_email(self, value):
+        value = value.lower()
+        taken = User.objects.filter(email__iexact=value).exclude(pk=self.instance.pk)
+        if taken.exists():
+            raise serializers.ValidationError("Email ini sudah terdaftar.")
+        return value
+
+    def validate_whatsapp(self, value):
+        return _cek_whatsapp(value)
+
+
+class AlamatTersimpanSerializer(serializers.ModelSerializer):
+    kode_pos = serializers.RegexField(
+        r"^\d{5}$", error_messages={"invalid": "Kode pos harus 5 digit."}
+    )
+
+    class Meta:
+        model = AlamatTersimpan
+        fields = [
+            "id",
+            "label",
+            "nama_penerima",
+            "whatsapp",
+            "alamat",
+            "provinsi",
+            "kota",
+            "kecamatan",
+            "kode_pos",
+            "utama",
+        ]
+        read_only_fields = ["id"]
+
+    def validate_whatsapp(self, value):
+        return _cek_whatsapp(value)

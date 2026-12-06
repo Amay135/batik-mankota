@@ -9,10 +9,11 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from . import services, totp
-from .models import User
-from .permissions import IsAdmin, IsAdminBootstrap
+from .models import AlamatTersimpan, User
+from .permissions import IsAdmin, IsAdminBootstrap, IsUser
 from .serializers import (
     AkunAdminSerializer,
+    AlamatTersimpanSerializer,
     BuatAkunSerializer,
     CsrfSerializer,
     GalatSerializer,
@@ -20,6 +21,7 @@ from .serializers import (
     HasilVerifikasi2faSerializer,
     LoginSerializer,
     OtpVerifySerializer,
+    ProfilSerializer,
     RegisterSerializer,
     ResetPasswordSerializer,
     Setup2faSerializer,
@@ -208,3 +210,59 @@ class OtpVerifyView(APIView):
         s.is_valid(raise_exception=True)
         services.verifikasi_2fa(request)
         return Response({"otp_enabled": True})
+
+
+class ProfilView(APIView):
+    """Pelanggan membaca/mengubah profilnya sendiri (nama, WhatsApp, email)."""
+
+    permission_classes = [IsUser]
+
+    @extend_schema(responses=UserSerializer)
+    def get(self, request):
+        return Response(UserSerializer(request.user, context={"request": request}).data)
+
+    @extend_schema(request=ProfilSerializer, responses=UserSerializer)
+    def patch(self, request):
+        s = ProfilSerializer(request.user, data=request.data, partial=True)
+        s.is_valid(raise_exception=True)
+        s.save()
+        return Response(UserSerializer(request.user, context={"request": request}).data)
+
+
+class AlamatListView(APIView):
+    permission_classes = [IsUser]
+
+    @extend_schema(responses=AlamatTersimpanSerializer(many=True))
+    def get(self, request):
+        qs = AlamatTersimpan.objects.filter(user=request.user)
+        return Response(AlamatTersimpanSerializer(qs, many=True).data)
+
+    @extend_schema(
+        request=AlamatTersimpanSerializer, responses={201: AlamatTersimpanSerializer}
+    )
+    def post(self, request):
+        s = AlamatTersimpanSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        alamat = services.simpan_alamat(request.user, s.validated_data)
+        return Response(
+            AlamatTersimpanSerializer(alamat).data, status=status.HTTP_201_CREATED
+        )
+
+
+class AlamatDetailView(APIView):
+    permission_classes = [IsUser]
+
+    @extend_schema(
+        request=AlamatTersimpanSerializer, responses=AlamatTersimpanSerializer
+    )
+    def patch(self, request, pk):
+        alamat = get_object_or_404(AlamatTersimpan, pk=pk, user=request.user)
+        s = AlamatTersimpanSerializer(alamat, data=request.data, partial=True)
+        s.is_valid(raise_exception=True)
+        alamat = services.simpan_alamat(request.user, s.validated_data, pk=pk)
+        return Response(AlamatTersimpanSerializer(alamat).data)
+
+    @extend_schema(request=None, responses={204: None})
+    def delete(self, request, pk):
+        services.hapus_alamat(request.user, pk)
+        return Response(status=status.HTTP_204_NO_CONTENT)

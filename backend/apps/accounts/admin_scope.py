@@ -241,3 +241,17 @@ ADMIN_CAPABILITIES += [
     _label_qr("/api/v1/katalog/label/", "POST", roles=("admin",)),
     _label_qr("/api/v1/kasir/varian/<str:token>/", "GET", roles=("admin", "kasir")),
 ]
+
+
+ADMIN_CAPABILITIES += [
+    {
+        # Kasir/admin membuat order kurir Biteship (resi otomatis) untuk pesanan yang sudah dibayar.
+        "id": "ADM-31",
+        "rujukan": "PRD F-ADM-02 (pengiriman pesanan via Biteship)",
+        "fase": 1,
+        "method": "POST",
+        "path": "/api/v1/pesanan/<str:nomor>/pengiriman/",
+        "roles": ("admin", "kasir"),
+        "requires_2fa": True,
+    }
+]

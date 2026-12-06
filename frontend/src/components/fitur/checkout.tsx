@@ -1,60 +1,91 @@
 "use client";
 
-import { ChevronDown, Lock, Minus, PackageCheck, Plus, RefreshCw, ShieldCheck, Trash2, Truck } from "lucide-react";
+import { Lock, MapPin, Minus, PackageCheck, Plus, RefreshCw, ShieldCheck, Trash2, Truck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { SeniProduk } from "@/components/ui/seni-produk";
 import { ApiError, api, galatPerField } from "@/lib/api";
 import { NAMA_WARNA, rupiah } from "@/lib/format";
 import { SITUS } from "@/lib/situs";
 import { batasJumlah } from "@/lib/stok";
-import { BANK, PROVINSI } from "@/lib/wilayah";
-import type { Pengguna, Pesanan } from "@/types/pesanan";
+import { bukaSnap } from "@/lib/midtrans";
+import type { Keranjang, Pengguna, Pesanan } from "@/types/pesanan";
+import type { AlamatTersimpan, OpsiPengiriman, Snap } from "@/types/skema";
 
+import { ALAMAT_KOSONG, IsianAlamatForm, type IsianAlamat } from "./form-alamat";
 import { useKeranjang } from "./keranjang-konteks";
+import { Medan } from "./medan";
 
 const kartu = "rounded-md border border-garis bg-white p-[18px]";
 const judulKartu = "text-[13px] font-semibold";
 
-function Medan({ label, galat, children }: { label: string; galat?: string; children: React.ReactNode }) {
-  return (
-    <label className="block">
-      <span className="label-mk">{label}</span>
-      {children}
-      {galat && <span role="alert" className="mt-1 block text-[10.5px] text-marun">{galat}</span>}
-    </label>
-  );
-}
-
-function Pilihan({ children, ...rest }: React.SelectHTMLAttributes<HTMLSelectElement>) {
-  return (
-    <span className="relative block">
-      <select {...rest} className="input-mk appearance-none pr-8">{children}</select>
-      <ChevronDown size={13} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-tinta-lembut" />
-    </span>
-  );
-}
-
 export function Checkout({ pengguna }: { pengguna: Pengguna }) {
   const router = useRouter();
-  const { keranjang, muat, ubahJumlah, hapus, pakaiVoucher, lepasVoucher, segarkan } = useKeranjang();
+  const { keranjang, muat, ubahJumlah, hapus, pakaiVoucher, lepasVoucher, segarkan, setKeranjang } = useKeranjang();
 
-  const [f, setF] = useState({
-    nama_lengkap: pengguna.nama_lengkap, whatsapp: pengguna.whatsapp, email: pengguna.email,
-    alamat: "", provinsi: "", kota: "", kecamatan: "", kode_pos: "",
+  const [tersimpan, setTersimpan] = useState<AlamatTersimpan[] | null>(null);
+  const [pilih, setPilih] = useState<number | "baru">("baru");
+  const [isian, setIsian] = useState<IsianAlamat>({
+    ...ALAMAT_KOSONG, nama_penerima: pengguna.nama_lengkap ?? "", whatsapp: pengguna.whatsapp ?? "",
   });
-  const [metode, setMetode] = useState<"transfer_bank" | "qris" | "dompet_digital">("transfer_bank");
-  const [bank, setBank] = useState("bca");
+  const [email, setEmail] = useState(pengguna.email);
+  const [simpanAlamat, setSimpanAlamat] = useState(true);
   const [kodeVoucher, setKodeVoucher] = useState("");
   const [galatVoucher, setGalatVoucher] = useState("");
   const [galat, setGalat] = useState<Record<string, string>>({});
   const [galatUmum, setGalatUmum] = useState("");
   const [kirim, setKirim] = useState(false);
 
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-    setF((s) => ({ ...s, [k]: e.target.value }));
+  // Muat alamat tersimpan; pilih yang utama (atau yang pertama) otomatis.
+  useEffect(() => {
+    let batal = false;
+    api<AlamatTersimpan[]>("/auth/alamat/").then((d) => {
+      if (batal) return;
+      setTersimpan(d);
+      if (d.length) setPilih((d.find((a) => a.utama) ?? d[0]).id);
+    }).catch(() => { if (!batal) setTersimpan([]); });
+    return () => { batal = true; };
+  }, []);
+
+  const dipilih = pilih === "baru" ? null : tersimpan?.find((a) => a.id === pilih) ?? null;
+  const kodePos = dipilih ? dipilih.kode_pos : isian.kode_pos;
+  const kodePosValid = /^\d{5}$/.test(kodePos);
+
+  // Opsi kurir dari Biteship untuk kode pos tujuan. Harga akhir tetap dihitung ulang server saat pesanan dibuat.
+  const [opsi, setOpsi] = useState<OpsiPengiriman[] | null>(null);
+  const [galatOpsi, setGalatOpsi] = useState("");
+  const [kurirPilihan, setKurirPilihan] = useState("");
+  const tujuanKeranjang = keranjang?.tujuan;
+
+  async function pilihKurir(o: OpsiPengiriman) {
+    setKurirPilihan(`${o.kurir_kode}|${o.layanan_kode}`);
+    try {
+      setKeranjang(await api<Keranjang>("/keranjang/tujuan/", {
+        method: "PUT", body: { kode_pos: kodePos, kurir_kode: o.kurir_kode, layanan_kode: o.layanan_kode },
+      }));
+    } catch { /* pratinjau saja; checkout menghitung ulang */ }
+  }
+
+  useEffect(() => {
+    setOpsi(null); setGalatOpsi(""); setKurirPilihan("");
+    if (!kodePosValid || tersimpan === null) return;
+    let batal = false;
+    api<OpsiPengiriman[]>(`/ongkir/opsi/?kode_pos=${kodePos}`)
+      .then(async (d) => {
+        if (batal) return;
+        setOpsi(d);
+        if (!d.length) { setGalatOpsi("Tidak ada kurir yang melayani kode pos ini."); return; }
+        const t = tujuanKeranjang;
+        const lama = t && t.kode_pos === kodePos ? d.find((o) => o.kurir_kode === t.kurir_kode && o.layanan_kode === t.layanan_kode) : undefined;
+        const termurah = [...d].sort((x, y) => x.harga - y.harga)[0];
+        await pilihKurir(lama ?? termurah);
+      })
+      .catch((e) => { if (!batal) setGalatOpsi(e instanceof ApiError ? e.message : "Ongkos kirim belum bisa dihitung."); });
+    return () => { batal = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kodePos, kodePosValid, tersimpan]);
 
   async function aksi(fn: () => Promise<unknown>) {
     setGalatUmum("");
@@ -69,20 +100,45 @@ export function Checkout({ pengguna }: { pengguna: Pengguna }) {
   }
 
   async function buatPesanan() {
-    setKirim(true); setGalat({}); setGalatUmum("");
+    setGalat({}); setGalatUmum("");
+    if (r?.status_ongkir !== "ok") {
+      setGalatUmum("Pilih kurir pengiriman terlebih dahulu.");
+      return;
+    }
+    const a = dipilih ?? isian;
+    const [kurir_kode, layanan_kode] = kurirPilihan.split("|");
+    setKirim(true);
+    let nomor: string;
     try {
       const p = await api<Pesanan>("/pesanan/", {
         method: "POST",
-        body: { ...f, metode_bayar: metode, bank: metode === "transfer_bank" ? bank : "" },
+        body: {
+          nama_lengkap: a.nama_penerima, whatsapp: a.whatsapp, email, alamat: a.alamat,
+          provinsi: a.provinsi, kota: a.kota, kecamatan: a.kecamatan, kode_pos: a.kode_pos,
+          kurir_kode, layanan_kode,
+        },
       });
-      await segarkan(); // keranjang sudah dikosongkan server; segarkan badge header
-      router.push(`/pesanan/${p.nomor}`);
+      nomor = p.nomor;
     } catch (e) {
       setGalat(galatPerField(e));
       if (e instanceof ApiError && typeof e.data.detail === "string") setGalatUmum(e.data.detail);
       else if (e instanceof ApiError && Object.keys(galatPerField(e)).length) setGalatUmum("Periksa kembali isian yang ditandai.");
+      else setGalatUmum("Terjadi kesalahan.");
       setKirim(false);
+      return;
     }
+    // Pesanan sudah tercatat (stok terpotong); apa pun yang terjadi sesudahnya, arahkan ke halaman pesanan.
+    if (!dipilih && simpanAlamat) {
+      await api("/auth/alamat/", { method: "POST", body: { label: "Alamat checkout", ...isian } }).catch(() => {});
+    }
+    await segarkan(); // keranjang sudah dikosongkan server; segarkan badge header
+    try {
+      const snap = await api<Snap>(`/pembayaran/${nomor}/snap/`, { method: "POST" });
+      await bukaSnap(snap);
+    } catch {
+      // Gagal membuka Snap: pelanggan bisa menekan "Lanjutkan pembayaran" di halaman pesanan.
+    }
+    router.push(`/pesanan/${nomor}?cek=1`);
   }
 
   if (muat) return <div className="wadah py-32 text-center text-[12px] text-tinta-lembut">Memuat keranjang...</div>;
@@ -152,72 +208,88 @@ export function Checkout({ pengguna }: { pengguna: Pengguna }) {
             </ul>
           </section>
 
-          {/* Identitas */}
-          <section className={kartu}>
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className={judulKartu + " font-sans"}>1. Identitas Pembeli</h2>
-              <span className="text-[10.5px] text-tinta-lembut">Masuk sebagai {pengguna.email}</span>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <Medan label="Nama lengkap" galat={galat.nama_lengkap}><input className="input-mk" value={f.nama_lengkap} onChange={set("nama_lengkap")} autoComplete="name" /></Medan>
-              <Medan label="Nomor WhatsApp" galat={galat.whatsapp}><input className="input-mk" value={f.whatsapp} onChange={set("whatsapp")} inputMode="tel" autoComplete="tel" placeholder="0812 3456 7890" /></Medan>
-            </div>
-            <div className="mt-3"><Medan label="Email" galat={galat.email}><input className="input-mk" type="email" value={f.email} onChange={set("email")} autoComplete="email" /></Medan></div>
-          </section>
-
           {/* Alamat */}
           <section className={kartu}>
-            <h2 className={judulKartu + " mb-3 font-sans"}>2. Alamat &amp; Pengiriman</h2>
-            <Medan label="Alamat lengkap" galat={galat.alamat}><input className="input-mk" value={f.alamat} onChange={set("alamat")} autoComplete="street-address" placeholder="Jl. Komang Raya No. 18, RT 003 / RW 002" /></Medan>
-            <div className="mt-3 grid grid-cols-2 gap-3">
-              <Medan label="Provinsi" galat={galat.provinsi}>
-                <Pilihan value={f.provinsi} onChange={set("provinsi")}>
-                  <option value="">Pilih provinsi</option>
-                  {PROVINSI.map((p) => <option key={p}>{p}</option>)}
-                </Pilihan>
-              </Medan>
-              <Medan label="Kota / Kabupaten" galat={galat.kota}><input className="input-mk" value={f.kota} onChange={set("kota")} placeholder="Jakarta Selatan" /></Medan>
-              <Medan label="Kecamatan" galat={galat.kecamatan}><input className="input-mk" value={f.kecamatan} onChange={set("kecamatan")} placeholder="Mampang Prapatan" /></Medan>
-              <Medan label="Kode pos" galat={galat.kode_pos}><input className="input-mk" value={f.kode_pos} onChange={set("kode_pos")} inputMode="numeric" maxLength={5} placeholder="12730" /></Medan>
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className={judulKartu + " font-sans"}>1. Alamat &amp; Pengiriman</h2>
+              <span className="text-[10.5px] text-tinta-lembut">Masuk sebagai {pengguna.email}</span>
             </div>
-            <div className="mt-4 flex items-center gap-3 rounded-md border border-marun/40 bg-[#F6EAE3] px-3.5 py-3">
-              <Truck size={16} className="text-marun" />
-              <div className="flex-1">
-                <p className="text-[12px] font-semibold">JNE REG · 2–3 hari kerja</p>
-                <p className="text-[10.5px] text-tinta-lembut">Dikirim dari Laweyan, Surakarta</p>
-              </div>
-              <div className="text-right">
-                <p className="text-[12px] font-semibold">{r.promo_ongkir ? "Gratis" : rupiah(r.ongkir)}</p>
-                {r.promo_ongkir > 0 && <p className="text-[10px] text-tinta-lembut">Hemat {rupiah(r.promo_ongkir)}</p>}
-              </div>
+
+            {!!tersimpan?.length && (
+              <ul className="mb-3 space-y-2" role="radiogroup" aria-label="Alamat tersimpan">
+                {tersimpan.map((a) => (
+                  <li key={a.id}>
+                    <label className={`flex cursor-pointer items-start gap-3 rounded-md border px-3.5 py-3 text-[11.5px] ${pilih === a.id ? "border-tinta/70 bg-krem" : "border-garis bg-white hover:border-marun"}`}>
+                      <input type="radio" name="alamat" className="bulat mt-1" checked={pilih === a.id} onChange={() => setPilih(a.id)} />
+                      <MapPin size={14} className="mt-0.5 shrink-0 text-marun" />
+                      <span className="min-w-0 flex-1">
+                        <b>{a.label}</b>{a.utama && <span className="ml-2 text-[10px] text-marun">Utama</span>}<br />
+                        <span className="text-tinta-lembut">{a.nama_penerima} · {a.whatsapp}<br />{a.alamat}, {a.kecamatan}, {a.kota}, {a.provinsi} {a.kode_pos}</span>
+                      </span>
+                    </label>
+                  </li>
+                ))}
+                <li>
+                  <label className={`flex cursor-pointer items-center gap-3 rounded-md border px-3.5 py-3 text-[11.5px] ${pilih === "baru" ? "border-tinta/70 bg-krem" : "border-garis bg-white hover:border-marun"}`}>
+                    <input type="radio" name="alamat" className="bulat" checked={pilih === "baru"} onChange={() => setPilih("baru")} />
+                    <Plus size={13} /> Kirim ke alamat baru
+                  </label>
+                </li>
+              </ul>
+            )}
+
+            {pilih === "baru" && (
+              <>
+                <IsianAlamatForm nilai={isian} ubah={setIsian} galat={galat} />
+                <label className="mt-3 flex items-center gap-2 text-[11.5px]">
+                  <input type="checkbox" checked={simpanAlamat} onChange={(e) => setSimpanAlamat(e.target.checked)} /> Simpan alamat ini untuk pesanan berikutnya
+                </label>
+              </>
+            )}
+
+            <div className="mt-3"><Medan label="Email untuk bukti pesanan" galat={galat.email}>
+              <input className="input-mk" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+            </Medan></div>
+
+            <div className="mt-4" aria-live="polite">
+              <p className="mb-2 flex items-center gap-2 text-[12px] font-semibold"><Truck size={15} className="text-marun" /> Pilih kurir</p>
+              {!kodePosValid ? (
+                <p className="rounded-md border border-garis bg-krem px-3.5 py-3 text-[11.5px] text-tinta-lembut">Isi kode pos 5 digit untuk melihat ongkos kirim.</p>
+              ) : galatOpsi ? (
+                <p className="rounded-md border border-marun bg-[#F6EAE3] px-3.5 py-3 text-[11.5px] text-marun">{galatOpsi}</p>
+              ) : opsi === null ? (
+                <p className="rounded-md border border-garis bg-krem px-3.5 py-3 text-[11.5px] text-tinta-lembut">Menghitung ongkos kirim...</p>
+              ) : (
+                <ul className="space-y-2" role="radiogroup" aria-label="Pilihan kurir">
+                  {opsi.map((o) => {
+                    const id = `${o.kurir_kode}|${o.layanan_kode}`;
+                    return (
+                      <li key={id}>
+                        <label className={`flex cursor-pointer items-center gap-3 rounded-md border px-3.5 py-3 text-[11.5px] ${kurirPilihan === id ? "border-tinta/70 bg-krem" : "border-garis bg-white hover:border-marun"}`}>
+                          <input type="radio" name="kurir" className="bulat" checked={kurirPilihan === id} onChange={() => pilihKurir(o)} />
+                          <span className="flex-1"><b>{o.kurir_nama} {o.layanan_nama}</b>{o.estimasi && <span className="text-tinta-lembut"> · {o.estimasi}</span>}</span>
+                          <span className="font-semibold">{rupiah(o.harga)}</span>
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {r.status_ongkir === "ok" && r.promo_ongkir > 0 && (
+                <p className="mt-2 text-[10.5px] text-tinta-lembut">Promo gratis ongkir berlaku: hemat {rupiah(r.promo_ongkir)}.</p>
+              )}
             </div>
           </section>
 
           {/* Pembayaran */}
           <section className={kartu}>
             <div className="mb-3 flex items-center justify-between">
-              <h2 className={judulKartu + " font-sans"}>3. Pembayaran</h2>
-              <span className="text-[10.5px] text-tinta-lembut">Terenkripsi &amp; aman</span>
+              <h2 className={judulKartu + " font-sans"}>2. Pembayaran</h2>
+              <span className="text-[10.5px] text-tinta-lembut">Diproses oleh Midtrans</span>
             </div>
-            <div className="grid grid-cols-3 gap-2.5" role="radiogroup" aria-label="Metode pembayaran">
-              {([["transfer_bank", "Transfer Bank"], ["qris", "QRIS"], ["dompet_digital", "Dompet Digital"]] as const).map(([v, l]) => (
-                <label key={v} className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-3 text-[12px] ${metode === v ? "border-tinta/70 bg-krem" : "border-garis bg-white hover:border-marun"}`}>
-                  <input type="radio" name="metode" className="bulat" checked={metode === v} onChange={() => setMetode(v)} />
-                  {l}
-                </label>
-              ))}
-            </div>
-            {metode === "transfer_bank" && (
-              <div className="mt-3">
-                <Medan label="Bank tujuan" galat={galat.bank}>
-                  <Pilihan value={bank} onChange={(e) => setBank(e.target.value)}>
-                    {BANK.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                  </Pilihan>
-                </Medan>
-              </div>
-            )}
-            <p className="mt-3 text-[10.5px] text-tinta-lembut">
-              {metode === "transfer_bank" ? "Nomor virtual account akan tampil setelah pesanan dibuat. Bayar dalam 24 jam." : "Kode pembayaran akan tampil setelah pesanan dibuat. Bayar dalam 24 jam."}
+            <p className="text-[11.5px] leading-relaxed text-tinta-lembut">
+              Setelah menekan tombol bayar, jendela pembayaran aman Midtrans akan terbuka. Pilih transfer bank (virtual account),
+              QRIS, atau dompet digital di sana. Bayar dalam 24 jam; jika terputus, Anda bisa melanjutkan dari halaman pesanan.
             </p>
           </section>
         </div>
@@ -243,7 +315,7 @@ export function Checkout({ pengguna }: { pengguna: Pengguna }) {
 
             <dl className="mt-4 space-y-2 border-t border-garis pt-4 text-[11.5px]">
               <div className="flex justify-between"><dt className="text-tinta-lembut">Subtotal ({r.jumlah_produk} produk)</dt><dd>{rupiah(r.subtotal)}</dd></div>
-              <div className="flex justify-between"><dt className="text-tinta-lembut">Pengiriman</dt><dd>{rupiah(r.ongkir)}</dd></div>
+              <div className="flex justify-between"><dt className="text-tinta-lembut">Pengiriman</dt><dd>{r.status_ongkir === "ok" ? rupiah(r.ongkir) : "—"}</dd></div>
               {r.promo_ongkir > 0 && <div className="flex justify-between"><dt className="text-tinta-lembut">Promo gratis ongkir</dt><dd>−{rupiah(r.promo_ongkir)}</dd></div>}
               {r.diskon_voucher > 0 && <div className="flex justify-between"><dt className="text-tinta-lembut">Voucher</dt><dd>−{rupiah(r.diskon_voucher)}</dd></div>}
             </dl>
@@ -253,7 +325,7 @@ export function Checkout({ pengguna }: { pengguna: Pengguna }) {
             </div>
             <p className="mt-1 text-right text-[10px] text-tinta-lembut">Harga sudah termasuk PPN</p>
 
-            <button onClick={buatPesanan} disabled={kirim} className="tombol-marun mt-4 w-full">
+            <button onClick={buatPesanan} disabled={kirim || r.status_ongkir !== "ok"} className="tombol-marun mt-4 w-full">
               <Lock size={13} /> {kirim ? "Memproses..." : "Buat Pesanan & Bayar"}
             </button>
             {galatUmum && <p role="alert" className="mt-2 text-[11px] text-marun">{galatUmum}</p>}

@@ -249,6 +249,7 @@ class ProdukDetailSerializer(ProdukListSerializer):
         )
         return ProdukListSerializer(qs, many=True, context=self.context).data
 
+
 class ProdukDetailTamuSerializer(ProdukListSerializer):
     foto = FotoSerializer(many=True, read_only=True)
 
@@ -258,6 +259,7 @@ class ProdukDetailTamuSerializer(ProdukListSerializer):
             "deskripsi",
             "foto",
         ]
+
 
 # --- Serializer admin: hanya dipakai endpoint IsAdmin, boleh memuat harga_beli. ---
 
@@ -340,6 +342,7 @@ class ProdukAdminSerializer(serializers.ModelSerializer):
             "cerita_judul",
             "cerita_isi",
             "harga",
+            "berat_gram",
             "rating",
             "jumlah_ulasan",
             "terjual",

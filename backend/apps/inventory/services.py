@@ -187,6 +187,7 @@ def add_stock(
     ref_type: str = "",
     ref_id="",
     note: str = "",
+    movement_type: str = StockMovement.Type.PURCHASE_IN,
 ) -> StockMovement:
     _validasi_qty(qty)
     vid = int(variant_id)
@@ -196,7 +197,7 @@ def add_stock(
     stock.save(update_fields=["qty_on_hand", "version"])
     return StockMovement.objects.create(
         variant_id=vid,
-        type=StockMovement.Type.PURCHASE_IN,
+        type=movement_type,
         qty_delta=qty,
         ref_type=ref_type,
         ref_id=ref_id,

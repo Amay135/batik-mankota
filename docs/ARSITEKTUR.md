@@ -60,7 +60,7 @@ Versi: 1.1 (rencana B: backend dan frontend terpisah) · Pendamping `docs/PRD.md
 | Edge | Cloudflare (DNS, WAF, anti-DDoS) |
 | Foto produk | Storage S3-compatible (mis. Cloudflare R2), lokal saat dev |
 | Pembayaran | Midtrans atau Xendit (webhook) |
-| Ongkir/resi | Biteship atau RajaOngkir |
+| Ongkir/resi | Biteship (dipilih) |
 | Pemantauan | Sentry (backend + frontend), log terstruktur |
 | CI | GitHub Actions |
 

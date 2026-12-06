@@ -3,6 +3,7 @@ from rest_framework import serializers
 from apps.catalog.serializers import boleh_stok_angka, status_stok, url_foto
 from apps.inventory.selectors import available_for_variant
 
+from . import services
 from .models import ItemKeranjang, ItemPesanan, Pesanan
 
 
@@ -30,9 +31,14 @@ class ItemKeranjangSerializer(serializers.ModelSerializer):
         p = o.varian.produk
         fotos = list(p.foto.all())
         return {
-            "slug": p.slug, "nama": p.nama, "motif": p.motif.slug, "bentuk": p.bentuk,
+            "slug": p.slug,
+            "nama": p.nama,
+            "motif": p.motif.slug,
+            "bentuk": p.bentuk,
             "warna_utama": p.warna_utama,
-            "foto_utama": url_foto(fotos[0], self.context.get("request")) if fotos else None,
+            "foto_utama": url_foto(fotos[0], self.context.get("request"))
+            if fotos
+            else None,
         }
 
     def get_harga(self, o):
@@ -53,11 +59,62 @@ class RingkasanSerializer(serializers.Serializer):
     voucher_galat = serializers.CharField(allow_null=True)
     total = serializers.IntegerField()
     gratis_ongkir_min = serializers.IntegerField()
+    status_ongkir = serializers.ChoiceField(
+        choices=[
+            services.STATUS_ONGKIR_BELUM,
+            services.STATUS_ONGKIR_OK,
+            services.STATUS_ONGKIR_TIDAK_TERSEDIA,
+        ]
+    )
+    estimasi_kirim = serializers.CharField(allow_blank=True)
+    kurir = serializers.CharField()
+
+
+class TujuanKeranjangSerializer(serializers.Serializer):
+    kode_pos = serializers.RegexField(
+        r"^\d{5}$",
+        allow_blank=True,
+        error_messages={"invalid": "Kode pos harus 5 digit."},
+    )
+    kurir_kode = serializers.CharField(
+        max_length=20, allow_blank=True, required=False, default=""
+    )
+    layanan_kode = serializers.CharField(
+        max_length=30, allow_blank=True, required=False, default=""
+    )
 
 
 class KeranjangSerializer(serializers.Serializer):
     item = ItemKeranjangSerializer(many=True)
     ringkasan = RingkasanSerializer()
+    tujuan = TujuanKeranjangSerializer()
+
+
+class OpsiPengirimanSerializer(serializers.Serializer):
+    kurir_kode = serializers.CharField()
+    kurir_nama = serializers.CharField()
+    layanan_kode = serializers.CharField()
+    layanan_nama = serializers.CharField()
+    harga = serializers.IntegerField()
+    estimasi = serializers.CharField(allow_blank=True)
+
+
+class RiwayatLacakSerializer(serializers.Serializer):
+    waktu = serializers.CharField(allow_blank=True)
+    status = serializers.CharField(allow_blank=True)
+    keterangan = serializers.CharField(allow_blank=True)
+
+
+class LacakSerializer(serializers.Serializer):
+    resi = serializers.CharField(allow_blank=True)
+    status = serializers.CharField(allow_blank=True)
+    riwayat = RiwayatLacakSerializer(many=True)
+
+
+class SnapSerializer(serializers.Serializer):
+    snap_token = serializers.CharField()
+    client_key = serializers.CharField()
+    snap_js_url = serializers.CharField()
 
 
 class TambahItemSerializer(serializers.Serializer):
@@ -78,36 +135,81 @@ class ItemPesananSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ItemPesanan
-        fields = ["nama", "slug", "motif", "bentuk", "warna", "ukuran", "sku", "harga", "jumlah", "subtotal"]
+        fields = [
+            "nama",
+            "slug",
+            "motif",
+            "bentuk",
+            "warna",
+            "ukuran",
+            "sku",
+            "harga",
+            "jumlah",
+            "subtotal",
+        ]
 
 
 class PesananSerializer(serializers.ModelSerializer):
     item = ItemPesananSerializer(many=True, read_only=True)
     status_label = serializers.CharField(source="get_status_display", read_only=True)
-    metode_label = serializers.CharField(source="get_metode_bayar_display", read_only=True)
+    metode_label = serializers.CharField(
+        source="get_metode_bayar_display", read_only=True
+    )
+    bisa_dibayar = serializers.SerializerMethodField()
+
+    def get_bisa_dibayar(self, o) -> bool:
+        return services.bisa_dibayar(o)
 
     class Meta:
         model = Pesanan
         fields = [
-            "nomor", "status", "status_label", "nama_lengkap", "whatsapp", "email", "alamat", "provinsi",
-            "kota", "kecamatan", "kode_pos", "kurir", "voucher_kode", "subtotal", "ongkir", "promo_ongkir",
-            "diskon", "total", "metode_bayar", "metode_label", "bank", "nomor_va", "batas_bayar", "dibuat", "item",
+            "nomor",
+            "status",
+            "status_label",
+            "nama_lengkap",
+            "whatsapp",
+            "email",
+            "alamat",
+            "provinsi",
+            "kota",
+            "kecamatan",
+            "kode_pos",
+            "kurir",
+            "voucher_kode",
+            "subtotal",
+            "ongkir",
+            "promo_ongkir",
+            "diskon",
+            "total",
+            "metode_bayar",
+            "metode_label",
+            "bank",
+            "nomor_va",
+            "batas_bayar",
+            "dibuat",
+            "item",
+            "estimasi_kirim",
+            "status_gateway",
+            "dibayar_pada",
+            "bisa_dibayar",
+            "resi",
+            "status_kirim",
+            "link_lacak",
         ]
 
 
 class BuatPesananSerializer(serializers.Serializer):
     nama_lengkap = serializers.CharField(max_length=120)
-    whatsapp = serializers.RegexField(r"^[0-9+\s-]{9,20}$", error_messages={"invalid": "Nomor WhatsApp tidak valid."})
+    whatsapp = serializers.RegexField(
+        r"^[0-9+\s-]{9,20}$", error_messages={"invalid": "Nomor WhatsApp tidak valid."}
+    )
     email = serializers.EmailField()
     alamat = serializers.CharField(max_length=255)
     provinsi = serializers.CharField(max_length=60)
     kota = serializers.CharField(max_length=80)
     kecamatan = serializers.CharField(max_length=80)
-    kode_pos = serializers.RegexField(r"^\d{5}$", error_messages={"invalid": "Kode pos harus 5 digit."})
-    metode_bayar = serializers.ChoiceField(choices=Pesanan.Metode.choices)
-    bank = serializers.ChoiceField(choices=["bca", "bni", "mandiri", "bri"], required=False, allow_blank=True)
-
-    def validate(self, attrs):
-        if attrs["metode_bayar"] == Pesanan.Metode.TRANSFER and not attrs.get("bank"):
-            raise serializers.ValidationError({"bank": "Pilih bank tujuan."})
-        return attrs
+    kode_pos = serializers.RegexField(
+        r"^\d{5}$", error_messages={"invalid": "Kode pos harus 5 digit."}
+    )
+    kurir_kode = serializers.CharField(max_length=20)
+    layanan_kode = serializers.CharField(max_length=30)

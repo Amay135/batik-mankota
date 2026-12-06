@@ -141,7 +141,25 @@ SPECTACULAR_SETTINGS = {
 }
 
 # Aturan bisnis marketplace
-ONGKIR_FLAT = 25000
 GRATIS_ONGKIR_MIN = 750000
 BATAS_BAYAR_JAM = 24
 BATAS_RESERVASI_MENIT = 60
+
+# Midtrans (Snap). Kunci hanya dari env: jangan pernah di repo atau NEXT_PUBLIC_*.
+# Client key memang publik (dipakai snap.js) tetapi tetap disajikan lewat API, bukan env frontend.
+MIDTRANS_SERVER_KEY = os.environ.get("MIDTRANS_SERVER_KEY", "")
+MIDTRANS_CLIENT_KEY = os.environ.get("MIDTRANS_CLIENT_KEY", "")
+MIDTRANS_IS_PRODUCTION = os.environ.get("MIDTRANS_IS_PRODUCTION", "False").lower() in ("1", "true", "yes")
+
+# Biteship (tarif + order pengiriman kurir JNE/J&T/dll). Kunci hanya dari env, jangan di repo.
+BITESHIP_API_KEY = os.environ.get("BITESHIP_API_KEY", "")
+BITESHIP_BASE_URL = os.environ.get("BITESHIP_BASE_URL", "https://api.biteship.com/v1")
+BITESHIP_COURIERS = os.environ.get("BITESHIP_COURIERS", "jne,jnt,sicepat,anteraja")
+# Webhook Biteship: isi "signature key/secret" di dashboard Biteship sama persis dengan dua nilai ini.
+BITESHIP_WEBHOOK_HEADER = os.environ.get("BITESHIP_WEBHOOK_HEADER", "X-Mankota-Webhook")
+BITESHIP_WEBHOOK_SECRET = os.environ.get("BITESHIP_WEBHOOK_SECRET", "")
+# Titik jemput paket (alamat toko).
+TOKO_NAMA = os.environ.get("TOKO_NAMA", "Batik Mankota")
+TOKO_TELEPON = os.environ.get("TOKO_TELEPON", "")
+TOKO_ALAMAT = os.environ.get("TOKO_ALAMAT", "Laweyan, Surakarta")
+TOKO_KODE_POS = os.environ.get("TOKO_KODE_POS", "57148")

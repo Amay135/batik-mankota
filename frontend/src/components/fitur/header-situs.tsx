@@ -71,7 +71,12 @@ export function HeaderSitus({ pengguna }: { pengguna: Pengguna }) {
               <div className="absolute right-0 top-8 z-30 w-52 rounded-md border border-garis bg-white p-3 shadow-lg">
                 <p className="truncate text-[12.5px] font-semibold">{pengguna.nama_lengkap || "Akun saya"}</p>
                 <p className="truncate text-[11px] text-tinta-lembut">{pengguna.email}</p>
-                <button onClick={keluar} className="mt-3 w-full rounded border border-garis py-1.5 text-[12px] hover:border-marun hover:text-marun">
+                {pengguna.role === "user" && (
+                  <Link href="/profil" onClick={() => setBuka(false)} className="mt-3 block rounded border border-garis py-1.5 text-center text-[12px] hover:border-marun hover:text-marun">
+                    Profil &amp; alamat
+                  </Link>
+                )}
+                <button onClick={keluar} className="mt-2 w-full rounded border border-garis py-1.5 text-[12px] hover:border-marun hover:text-marun">
                   Keluar
                 </button>
               </div>

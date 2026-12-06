@@ -189,7 +189,7 @@ Hanya **3 role**. Pengunjung yang belum login bukan role, hanya status "tamu".
 | Kebutuhan | Opsi |
 |---|---|
 | Payment gateway | Midtrans atau Xendit |
-| Ongkos kirim & resi | Biteship atau RajaOngkir |
+| Ongkos kirim & resi | Biteship (dipilih; JNE, J&T, SiCepat, AnterAja) |
 | Email transaksional | SMTP / layanan email |
 | WhatsApp (opsional) | WhatsApp Business API / penyedia lokal |
 | Printer struk | ESC/POS thermal via browser (WebUSB/print dialog) atau PDF |

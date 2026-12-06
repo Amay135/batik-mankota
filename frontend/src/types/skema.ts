@@ -13,3 +13,10 @@ export type AkunBaru = Skema["BuatAkun"];
 export type UbahAkun = Skema["PatchedUbahAkun"];
 export type Setup2fa = Skema["Setup2fa"];
 export type HasilVerifikasi2fa = Skema["HasilVerifikasi2fa"];
+
+export type AlamatTersimpan = Skema["AlamatTersimpan"];
+export type AlamatBaru = Omit<AlamatTersimpan, "id" | "utama"> & { utama?: boolean };
+export type OpsiPengiriman = Skema["OpsiPengiriman"];
+export type Lacak = Skema["Lacak"];
+export type Snap = Skema["Snap"];
+export type TujuanKeranjang = Skema["TujuanKeranjang"];

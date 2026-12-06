@@ -1,6 +1,7 @@
 import secrets
 
 from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 
@@ -69,6 +70,11 @@ class Produk(models.Model):
     cerita_judul = models.CharField(max_length=120, blank=True)
     cerita_isi = models.TextField(blank=True)
     harga = models.PositiveIntegerField(help_text="Rupiah, tanpa desimal")
+    berat_gram = models.PositiveIntegerField(
+        default=500,
+        validators=[MinValueValidator(1), MaxValueValidator(30000)],
+        help_text="Berat satu barang dalam gram (untuk tarif kurir)",
+    )
     rating = models.DecimalField(max_digits=2, decimal_places=1, default=0)
     jumlah_ulasan = models.PositiveIntegerField(default=0)
     terjual = models.PositiveIntegerField(default=0)
