@@ -69,3 +69,8 @@ export type PengaturanPublik = Skema["PengaturanPublik"];
 export type HariOperasional = Skema["HariOperasionalEnum"];
 
 export type Galat = Skema["Galat"];
+
+// Kasir: karyawan dan absensi.
+export type Karyawan = Skema["Karyawan"];
+export type Absensi = Skema["Absensi"];
+export type ShiftApi = Skema["Shift"];

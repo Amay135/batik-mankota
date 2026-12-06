@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { rupiah } from "@/lib/format";
+import { usePembukuan } from "@/lib/pembukuan";
 import { DISCOUNTS, PAYMENTS, PRODUCTS, type CartLine } from "./data";
 import { Chevron, PrinterIcon, UserIcon } from "./icons";
 import ModalPembayaran from "./modal-pembayaran";
-import { namaTampil, usePengguna } from "./pengguna-context";
 import { useRiwayat, type Transaksi } from "./riwayat-context";
 
 type Props = {
@@ -22,8 +22,8 @@ const fieldCls =
 
 export default function PanelKeranjang({ cart, onChangeQty, onRemove, onClear }: Props) {
   const router = useRouter();
-  const status = usePengguna();
   const { nomorBerikut, tambah } = useRiwayat();
+  const { aktif: shiftAktif } = usePembukuan();
 
   const [discountPct, setDiscountPct] = useState(5);
   const [payment, setPayment] = useState("Tunai");
@@ -43,14 +43,16 @@ export default function PanelKeranjang({ cart, onChangeQty, onRemove, onClear }:
   const change = Math.max(0, cash - total);
 
   const cashKurang = payment === "Tunai" && cash < total;
-  const canPay = items.length > 0 && !cashKurang;
+  // Tanpa shift aktif, penjualan tidak akan tercatat di Pembukuan.
+  const canPay = !!shiftAktif && items.length > 0 && !cashKurang;
 
   function bayar() {
-    if (trx) return;
+    if (trx || !shiftAktif) return;
     const baru: Transaksi = {
       nomor: nomorBerikut,
+      shiftId: shiftAktif.id,
       waktu: new Date().toISOString(),
-      kasir: namaTampil(status),
+      kasir: shiftAktif.pemegang, // nama pemegang shift, bukan akun yang login
       metode: payment,
       items: items.map(({ id, name, qty, price }) => ({ id, name, qty, price })),
       subtotal,
@@ -61,15 +63,10 @@ export default function PanelKeranjang({ cart, onChangeQty, onRemove, onClear }:
       change: payment === "Tunai" ? change : 0,
     };
     setTrx(baru);
-    if (payment === "QRIS") {
-      setDibayar(false); // tunggu konfirmasi QRIS
-    } else {
-      tambah(baru); // Tunai dan Debit langsung tercatat
-      setDibayar(true);
-    }
+    setDibayar(false); // semua metode dicatat setelah dikonfirmasi, sehingga masih bisa dibatalkan
   }
 
-  function konfirmasiQris() {
+  function konfirmasi() {
     if (!trx) return;
     const final = { ...trx, waktu: new Date().toISOString() };
     tambah(final);
@@ -194,6 +191,9 @@ export default function PanelKeranjang({ cart, onChangeQty, onRemove, onClear }:
         <b className="text-[13px]">{rupiah(change)}</b>
       </div>
 
+      {!shiftAktif && (
+        <div className="mb-2 text-[10px] text-[#6b2430]">Buka shift dulu sebelum menerima pembayaran.</div>
+      )}
       <button
         disabled={!canPay}
         onClick={bayar}
@@ -210,7 +210,7 @@ export default function PanelKeranjang({ cart, onChangeQty, onRemove, onClear }:
         <ModalPembayaran
           trx={trx}
           dibayar={dibayar}
-          onKonfirmasiQris={konfirmasiQris}
+          onKonfirmasi={konfirmasi}
           onClose={() => setTrx(null)}
           onSelesai={selesai}
         />

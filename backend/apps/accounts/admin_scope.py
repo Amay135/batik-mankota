@@ -332,3 +332,48 @@ ADMIN_CAPABILITIES += [
     _pengaturan("PATCH"),
     _pengaturan("DELETE", "logo/"),
 ]
+
+
+def _karyawan(path, method, *, roles):
+    # ADM-19 = data karyawan dan absensi di layar kasir.
+    return {
+        "id": "ADM-19",
+        "rujukan": "PRD F-ADM-19 (karyawan dan absensi)",
+        "fase": 2,
+        "method": method,
+        "path": f"/api/v1/kasir/{path}",
+        "roles": roles,
+        "requires_2fa": True,
+    }
+
+
+ADMIN_CAPABILITIES += [
+    _karyawan("karyawan/", "GET", roles=("admin", "kasir")),
+    _karyawan("karyawan/", "POST", roles=("admin",)),
+    _karyawan("karyawan/<int:pk>/", "PATCH", roles=("admin",)),
+    _karyawan("absensi/", "GET", roles=("admin", "kasir")),
+    _karyawan("absensi/masuk/", "POST", roles=("admin", "kasir")),
+    _karyawan("absensi/pulang/", "POST", roles=("admin", "kasir")),
+]
+
+
+def _shift(path, method):
+    # ADM-20 = shift kasir (PRD F-POS-04) dan pengeluaran dari laci kas.
+    return {
+        "id": "ADM-20",
+        "rujukan": "PRD F-POS-04",
+        "fase": 2,
+        "method": method,
+        "path": f"/api/v1/kasir/{path}",
+        "roles": ("admin", "kasir"),
+        "requires_2fa": True,
+    }
+
+
+ADMIN_CAPABILITIES += [
+    _shift("shift/", "GET"),
+    _shift("shift/", "POST"),
+    _shift("shift/<int:pk>/", "PATCH"),
+    _shift("shift/<int:pk>/tutup/", "POST"),
+    _shift("shift/<int:pk>/pengeluaran/", "POST"),
+]

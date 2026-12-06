@@ -100,7 +100,7 @@ Hanya **3 role**. Pengunjung yang belum login bukan role, hanya status "tamu".
 - **F-POS-01** Layar kasir cepat: scan QR/barcode, cari manual, ubah qty, diskon item/total (batas diskon sesuai izin).
 - **F-POS-02** Metode bayar: tunai (hitung kembalian), QRIS, transfer, kartu debit; bayar campuran.
 - **F-POS-03** Struk (cetak thermal 58/80 mm atau PDF/WhatsApp).
-- **F-POS-04** Shift kasir: buka shift (modal awal), tutup shift (rekonsiliasi kas, selisih tercatat).
+- **F-POS-04** Shift kasir: buka shift (modal awal), tutup shift (rekonsiliasi kas, selisih tercatat). Hanya satu shift terbuka; pengeluaran dari laci dicatat per shift.
 - **F-POS-05** Tahan transaksi (hold), batalkan, retur/refund (butuh persetujuan admin).
 - **F-POS-06** **Stok berkurang otomatis dan atomik saat transaksi POS disimpan**; transaksi ditolak jika stok tersedia tidak cukup.
 - **F-POS-07** Cari/daftarkan member di kasir; poin otomatis bertambah.
@@ -141,6 +141,7 @@ Hanya **3 role**. Pengunjung yang belum login bukan role, hanya status "tamu".
 - **F-ADM-01** Kelola akun Kasir dan Admin; reset password; nonaktifkan akun.
 - **F-ADM-02** Pengaturan toko (nama, alamat, logo, pajak, format struk, batas reservasi, aturan poin). Fase 5 baru mencakup profil toko (termasuk logo), jam/hari operasional, dan pemberitahuan toko. Pajak, format struk, batas reservasi, aturan poin, serta kredensial pembayaran belum termasuk; biaya pengiriman dan metode pembayaran ditampilkan read-only dari konfigurasi yang sudah dipakai.
 - **F-ADM-03** Audit log tindakan sensitif (ubah harga, penyesuaian stok, void/retur, ubah role).
+- **F-ADM-19** Data karyawan toko (admin menambah/mengubah; kasir hanya melihat nama) dan absensi masuk/pulang dengan jam server. Karyawan tidak harus punya akun login.
 
 > Registry ID admin: `ADM-xx` memetakan kemampuan PRD (F-ADM-xx → ADM-xx), `SEC-xx` untuk kendali keamanan lintas fitur tanpa fitur PRD. `ADM-02` sengaja tidak dipakai; F-ADM-02 (Pengaturan toko) memakai **ADM-31**, F-INV-01 (Kelola katalog) memakai **ADM-10**. 2FA = **SEC-01**, reset 2FA = **SEC-02**. Ringkasan dashboard admin memakai **ADM-17** (F-FIN-05: penjualan harian dan stok menipis).
 

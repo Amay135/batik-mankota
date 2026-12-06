@@ -7,7 +7,7 @@ import { formatWaktu, type Transaksi } from "./riwayat-context";
 type Props = {
   trx: Transaksi;
   dibayar: boolean;
-  onKonfirmasiQris: () => void;
+  onKonfirmasi: () => void;
   onClose: () => void;
   onSelesai: () => void;
 };
@@ -21,7 +21,7 @@ function Baris({ label, nilai, tebal = false }: { label: string; nilai: string; 
   );
 }
 
-export default function ModalPembayaran({ trx, dibayar, onKonfirmasiQris, onClose, onSelesai }: Props) {
+export default function ModalPembayaran({ trx, dibayar, onKonfirmasi, onClose, onSelesai }: Props) {
   return createPortal(
     <>
       {/* Saat mencetak, sembunyikan semua elemen halaman kecuali struk. */}
@@ -48,8 +48,7 @@ export default function ModalPembayaran({ trx, dibayar, onKonfirmasiQris, onClos
               {/* ===== STRUK ===== */}
               <div className="font-mono text-[11px] leading-[1.45]">
                 <div className="text-center">
-                  <div className="text-[14px] font-bold">Batik Mankota</div>
-                  <div>Cabang Laweyan</div>
+                  <div className="text-[14px] font-bold">Batik Mahkota</div>
                 </div>
 
                 <div className="my-2 border-t border-dashed border-[#c9beab]" />
@@ -107,18 +106,32 @@ export default function ModalPembayaran({ trx, dibayar, onKonfirmasiQris, onClos
             </>
           ) : (
             <div className="text-center">
-              <div className="text-lg font-medium">Pembayaran QRIS</div>
-              <p className="mb-3 mt-1 text-[11px] text-[#8a7f73]">Minta pelanggan memindai kode di bawah</p>
-              <div className="mx-auto mb-3 w-fit rounded-lg border border-[#e8dfcf] p-3">
-                {/* Placeholder. Nanti diganti QRIS asli dari backend lewat payment gateway. */}
-                <img src="/qris-placeholder.svg" alt="Kode QRIS" width={180} height={180} />
-              </div>
+              <div className="text-lg font-medium">Pembayaran {trx.metode}</div>
+              <p className="mb-3 mt-1 text-[11px] text-[#8a7f73]">
+                {trx.metode === "QRIS"
+                  ? "Minta pelanggan memindai kode di bawah"
+                  : trx.metode === "Debit"
+                    ? "Proses kartu di mesin EDC, lalu konfirmasi"
+                    : "Terima uang dari pelanggan, lalu konfirmasi"}
+              </p>
+              {trx.metode === "QRIS" && (
+                <div className="mx-auto mb-3 w-fit rounded-lg border border-[#e8dfcf] p-3">
+                  {/* Placeholder. Nanti diganti QRIS asli dari backend lewat payment gateway. */}
+                  <img src="/qris-placeholder.svg" alt="Kode QRIS" width={180} height={180} />
+                </div>
+              )}
               <div className="mb-4 text-[22px] font-bold">{rupiah(trx.total)}</div>
+              {trx.metode === "Tunai" && (
+                <div className="mb-4 text-[11px]">
+                  <Baris label="Uang diterima" nilai={rupiah(trx.cash)} />
+                  <Baris label="Kembalian" nilai={rupiah(trx.change)} tebal />
+                </div>
+              )}
               <button
                 className="mb-2 h-10 w-full rounded-md bg-[#6b2430] text-[12.5px] font-semibold text-white hover:bg-[#5a1d28]"
-                onClick={onKonfirmasiQris}
+                onClick={onKonfirmasi}
               >
-                Simulasi pembayaran berhasil
+                {trx.metode === "QRIS" ? "Simulasi pembayaran berhasil" : "Konfirmasi pembayaran"}
               </button>
               <button
                 className="h-9 w-full rounded-md border border-[#e8dfcf] bg-white text-[11px]"
