@@ -3,6 +3,7 @@ import secrets
 from django.conf import settings
 from django.core.validators import RegexValidator
 from django.db import models
+from django.db.models.functions import Lower
 
 BARCODE_PANJANG = 10
 BARCODE_RE = rf"^\d{{{BARCODE_PANJANG}}}$"
@@ -96,6 +97,11 @@ class Produk(models.Model):
     class Meta:
         ordering = ["-terjual", "id"]
         verbose_name_plural = "produk"
+        constraints = [
+            # Unique biasa peka kapitalisasi; index fungsional menutup celah itu.
+            models.UniqueConstraint(Lower("nama"), name="produk_nama_ci_unik"),
+            models.UniqueConstraint(Lower("slug"), name="produk_slug_ci_unik"),
+        ]
 
     def __str__(self):
         return self.nama
@@ -150,6 +156,7 @@ class Varian(models.Model):
             models.UniqueConstraint(
                 fields=["produk", "warna", "ukuran"], name="varian_unik"
             ),
+            models.UniqueConstraint(Lower("sku"), name="varian_sku_ci_unik"),
         ]
         verbose_name_plural = "varian"
 

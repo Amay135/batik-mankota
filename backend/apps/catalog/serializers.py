@@ -1,3 +1,5 @@
+from django.db import IntegrityError, transaction
+from django.db.models import F
 from django.utils.html import strip_tags
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
@@ -5,6 +7,7 @@ from rest_framework import serializers
 from apps.accounts.permissions import admin_verified
 from apps.inventory.selectors import available_for_variant
 
+from . import services
 from .barcode import BATAS_HALAMAN, UKURAN_LABEL
 from .models import FotoProduk, Kategori, Motif, PanduanUkuran, Produk, Ulasan, Varian
 
@@ -27,12 +30,47 @@ def boleh_stok_angka(request):
     return user.role == "admin" and admin_verified(request)
 
 
-def url_foto(foto, request):
+def url_foto(foto, request=None):
+    """URL relatif: browser memintanya ke origin frontend, lalu Next mem-proxy /media."""
     if foto and foto.gambar:
-        return (
-            request.build_absolute_uri(foto.gambar.url) if request else foto.gambar.url
-        )
+        return foto.gambar.url
     return None
+
+
+# Nama constraint/index eksplisit; jangan mencocokkan kata umum seperti "nama".
+_NAMA_CONSTRAINT = (
+    "produk_nama_ci_unik",
+    "produk_slug_ci_unik",
+    "catalog_produk_slug_key",
+    "varian_sku_ci_unik",
+    "catalog_varian_sku_key",
+    "varian_unik",
+)
+_GALAT_CONSTRAINT_PRODUK = {
+    "produk_nama_ci_unik": {"nama": ["Produk dengan nama ini sudah ada."]},
+    "produk_slug_ci_unik": {"slug": ["Slug ini sudah digunakan produk lain."]},
+    "catalog_produk_slug_key": {"slug": ["Slug ini sudah digunakan produk lain."]},
+}
+_GALAT_CONSTRAINT_VARIAN = {
+    "varian_sku_ci_unik": {"sku": ["SKU sudah digunakan varian lain."]},
+    "catalog_varian_sku_key": {"sku": ["SKU sudah digunakan varian lain."]},
+    "varian_unik": {"ukuran": ["Kombinasi warna dan ukuran ini sudah ada."]},
+}
+# Retry generator hanya untuk bentrok SKU, bukan constraint lain.
+_CONSTRAINT_SKU = {"varian_sku_ci_unik", "catalog_varian_sku_key"}
+
+
+def _nama_constraint(err) -> str:
+    """Nama constraint dari psycopg bila ada, atau nama eksplisit di pesan error."""
+    nama = getattr(getattr(err, "diag", None), "constraint_name", None)
+    if nama:
+        return nama
+    teks = str(err)
+    return next((nama for nama in _NAMA_CONSTRAINT if nama in teks), "")
+
+
+def _pesan_constraint(err, peta):
+    return peta.get(_nama_constraint(err))
 
 
 class KategoriSerializer(serializers.ModelSerializer):
@@ -264,13 +302,32 @@ class ProdukDetailTamuSerializer(ProdukListSerializer):
 # --- Serializer admin: hanya dipakai endpoint IsAdmin, boleh memuat harga_beli. ---
 
 
-class KategoriAdminSerializer(serializers.ModelSerializer):
+class _MasterAdminSerializer(serializers.ModelSerializer):
+    """Nama dirapikan dan slug dinormalisasi agar duplikat huruf besar/kecil tertangkap."""
+
+    slug = serializers.SlugField(validators=[])
+
+    def validate_nama(self, value):
+        return " ".join(value.split())
+
+    def validate_slug(self, value):
+        value = value.strip().lower()
+        model = self.Meta.model
+        qs = model.objects.filter(slug__iexact=value)
+        if self.instance:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError("Slug ini sudah digunakan.")
+        return value
+
+
+class KategoriAdminSerializer(_MasterAdminSerializer):
     class Meta:
         model = Kategori
         fields = ["id", "nama", "slug", "label_pendek", "urutan"]
 
 
-class MotifAdminSerializer(serializers.ModelSerializer):
+class MotifAdminSerializer(_MasterAdminSerializer):
     class Meta:
         model = Motif
         fields = ["id", "nama", "slug", "deskripsi"]
@@ -278,18 +335,37 @@ class MotifAdminSerializer(serializers.ModelSerializer):
 
 class FotoAdminSerializer(serializers.ModelSerializer):
     url = serializers.SerializerMethodField()
+    # Foto urutan terkecil = foto utama. `utama` memindahkannya ke depan.
+    utama = serializers.BooleanField(write_only=True, required=False)
 
     class Meta:
         model = FotoProduk
-        fields = ["id", "jenis", "alt", "urutan", "url"]
+        fields = ["id", "jenis", "alt", "urutan", "url", "utama"]
+        read_only_fields = ["id", "url"]
 
     def get_url(self, obj) -> str | None:
         return url_foto(obj, self.context.get("request"))
+
+    def update(self, instance, validated_data):
+        if validated_data.pop("utama", False):
+            pertama = (
+                FotoProduk.objects.filter(produk_id=instance.produk_id)
+                .order_by("urutan", "id")
+                .first()
+            )
+            if pertama is None or pertama.pk != instance.pk:
+                FotoProduk.objects.filter(produk_id=instance.produk_id).exclude(
+                    pk=instance.pk
+                ).update(urutan=F("urutan") + 1)
+                instance.urutan = 0
+        return super().update(instance, validated_data)
 
 
 class VarianAdminSerializer(serializers.ModelSerializer):
     stok = serializers.SerializerMethodField()
     status_stok = serializers.SerializerMethodField()
+    # String kosong saat create = SKU dibuat otomatis oleh service.
+    sku = serializers.CharField(max_length=40, allow_blank=True)
 
     class Meta:
         model = Varian
@@ -316,13 +392,134 @@ class VarianAdminSerializer(serializers.ModelSerializer):
     def get_status_stok(self, obj) -> str:
         return status_stok(available_for_variant(obj))
 
+    def validate(self, attrs):
+        produk = (
+            attrs.get("produk")
+            or self.context.get("produk")
+            or getattr(self.instance, "produk", None)
+        )
+        warna = attrs.get("warna", getattr(self.instance, "warna", None))
+        ukuran = attrs.get("ukuran", getattr(self.instance, "ukuran", None))
+        if produk and warna and ukuran:
+            qs = Varian.objects.filter(produk=produk, warna=warna, ukuran=ukuran)
+            if self.instance:
+                qs = qs.exclude(pk=self.instance.pk)
+            if qs.exists():
+                raise serializers.ValidationError(
+                    {"ukuran": "Kombinasi warna dan ukuran ini sudah ada."}
+                )
+
+        if "sku" in attrs:
+            sku = services.normalisasi_sku(attrs["sku"])
+            if not sku:
+                # SKU lama tidak boleh berubah hanya karena form edit dikosongkan.
+                attrs.pop("sku")
+            else:
+                qs = Varian.objects.filter(sku__iexact=sku)
+                if self.instance:
+                    qs = qs.exclude(pk=self.instance.pk)
+                if qs.exists():
+                    raise serializers.ValidationError(
+                        {"sku": "SKU sudah digunakan varian lain."}
+                    )
+                attrs["sku"] = sku
+        return attrs
+
+    def create(self, validated_data):
+        produk = validated_data.pop("produk", None) or self.context.get("produk")
+        sku = validated_data.pop("sku", "")
+        if not sku:
+            for _ in range(5):
+                kandidat = services.buat_sku(
+                    produk, validated_data["warna"], validated_data["ukuran"]
+                )
+                try:
+                    # Savepoint: race SKU antar request tidak merusak transaksi luar.
+                    with transaction.atomic():
+                        return Varian.objects.create(
+                            produk=produk, sku=kandidat, **validated_data
+                        )
+                except IntegrityError as err:
+                    nama = _nama_constraint(err)
+                    # Kombinasi varian bentrok bukan urusan SKU; jangan di-retry.
+                    if nama == "varian_unik":
+                        raise serializers.ValidationError(
+                            _GALAT_CONSTRAINT_VARIAN[nama]
+                        ) from err
+                    if nama not in _CONSTRAINT_SKU:
+                        raise
+                    continue
+            raise serializers.ValidationError(
+                {"sku": ["Gagal membuat SKU unik. Isi SKU manual."]}
+            )
+        try:
+            with transaction.atomic():
+                return Varian.objects.create(produk=produk, sku=sku, **validated_data)
+        except IntegrityError as err:
+            pesan = _pesan_constraint(err, _GALAT_CONSTRAINT_VARIAN)
+            if pesan is None:
+                raise
+            raise serializers.ValidationError(pesan) from err
+
+    def update(self, instance, validated_data):
+        try:
+            with transaction.atomic():
+                return super().update(instance, validated_data)
+        except IntegrityError as err:
+            pesan = _pesan_constraint(err, _GALAT_CONSTRAINT_VARIAN)
+            if pesan is None:
+                raise
+            raise serializers.ValidationError(pesan) from err
+
 
 class ProdukAdminSerializer(serializers.ModelSerializer):
     motif = serializers.SlugRelatedField(
         slug_field="slug", queryset=Motif.objects.all()
     )
+    # Validator unik bawaan diganti agar pesannya Indonesia dan tidak peka huruf besar.
+    slug = serializers.SlugField(max_length=160, validators=[])
     varian = VarianAdminSerializer(many=True, read_only=True)
     foto = FotoAdminSerializer(many=True, read_only=True)
+
+    def validate_nama(self, value):
+        value = " ".join(value.split())
+        qs = Produk.objects.filter(nama__iexact=value)
+        if self.instance:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError(
+                "Produk dengan nama ini sudah ada. Periksa daftar produk sebelum menambah."
+            )
+        return value
+
+    def validate_slug(self, value):
+        value = value.strip().lower()
+        qs = Produk.objects.filter(slug__iexact=value)
+        if self.instance:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError("Slug ini sudah digunakan produk lain.")
+        return value
+
+    def create(self, validated_data):
+        try:
+            with transaction.atomic():
+                return super().create(validated_data)
+        except IntegrityError as err:
+            pesan = _pesan_constraint(err, _GALAT_CONSTRAINT_PRODUK)
+            if pesan is None:
+                raise
+            raise serializers.ValidationError(pesan) from err
+
+    def update(self, instance, validated_data):
+        try:
+            with transaction.atomic():
+                return super().update(instance, validated_data)
+        except IntegrityError as err:
+            pesan = _pesan_constraint(err, _GALAT_CONSTRAINT_PRODUK)
+            if pesan is None:
+                raise
+            raise serializers.ValidationError(pesan) from err
 
     class Meta:
         model = Produk

@@ -402,13 +402,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put?: never;
+        get: operations["v1_katalog_kelola_foto_retrieve"];
+        put: operations["v1_katalog_kelola_foto_update"];
         post?: never;
         delete: operations["v1_katalog_kelola_foto_destroy"];
         options?: never;
         head?: never;
-        patch?: never;
+        patch: operations["v1_katalog_kelola_foto_partial_update"];
         trace?: never;
     };
     "/api/v1/katalog/kelola/kategori/": {
@@ -1308,6 +1308,7 @@ export interface components {
             alt?: string;
             urutan?: number;
             readonly url: string | null;
+            utama?: boolean;
         };
         Galat: {
             readonly code: string;
@@ -1402,6 +1403,7 @@ export interface components {
             label_pendek: string;
             readonly jumlah: number;
         };
+        /** @description Nama dirapikan dan slug dinormalisasi agar duplikat huruf besar/kecil tertangkap. */
         KategoriAdmin: {
             readonly id: number;
             nama: string;
@@ -1470,6 +1472,7 @@ export interface components {
             nama: string;
             readonly jumlah: number;
         };
+        /** @description Nama dirapikan dan slug dinormalisasi agar duplikat huruf besar/kecil tertangkap. */
         MotifAdmin: {
             readonly id: number;
             nama: string;
@@ -1653,6 +1656,14 @@ export interface components {
             /** Format: date-time */
             readonly diperbarui: string;
         };
+        PatchedFotoAdmin: {
+            readonly id?: number;
+            jenis?: components["schemas"]["JenisEnum"];
+            alt?: string;
+            urutan?: number;
+            readonly url?: string | null;
+            utama?: boolean;
+        };
         PatchedKaryawanAdmin: {
             readonly id?: number;
             nama?: string;
@@ -1660,6 +1671,7 @@ export interface components {
             /** @default true */
             aktif: boolean;
         };
+        /** @description Nama dirapikan dan slug dinormalisasi agar duplikat huruf besar/kecil tertangkap. */
         PatchedKategoriAdmin: {
             readonly id?: number;
             nama?: string;
@@ -1672,6 +1684,7 @@ export interface components {
             min_stock?: number;
             alasan?: string;
         };
+        /** @description Nama dirapikan dan slug dinormalisasi agar duplikat huruf besar/kecil tertangkap. */
         PatchedMotifAdmin: {
             readonly id?: number;
             nama?: string;
@@ -3068,6 +3081,54 @@ export interface operations {
             };
         };
     };
+    v1_katalog_kelola_foto_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FotoAdmin"];
+                };
+            };
+        };
+    };
+    v1_katalog_kelola_foto_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FotoAdmin"];
+                "application/x-www-form-urlencoded": components["schemas"]["FotoAdmin"];
+                "multipart/form-data": components["schemas"]["FotoAdmin"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FotoAdmin"];
+                };
+            };
+        };
+    };
     v1_katalog_kelola_foto_destroy: {
         parameters: {
             query?: never;
@@ -3085,6 +3146,33 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    v1_katalog_kelola_foto_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedFotoAdmin"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedFotoAdmin"];
+                "multipart/form-data": components["schemas"]["PatchedFotoAdmin"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FotoAdmin"];
+                };
             };
         };
     };

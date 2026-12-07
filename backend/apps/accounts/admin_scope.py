@@ -151,7 +151,7 @@ ADMIN_CAPABILITIES += [
     *_katalog("produk/<int:pk>/varian/", ("GET", "POST")),
     *_katalog("produk/<int:pk>/foto/", ("POST",)),
     *_katalog("varian/<int:pk>/", ("GET", "PUT", "PATCH", "DELETE")),
-    *_katalog("foto/<int:pk>/", ("DELETE",)),
+    *_katalog("foto/<int:pk>/", ("GET", "PUT", "PATCH", "DELETE")),
 ]
 
 

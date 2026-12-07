@@ -1,3 +1,5 @@
+import json
+
 from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Exists, Max, Min, OuterRef, Prefetch, Q
@@ -7,8 +9,8 @@ from django.shortcuts import get_object_or_404
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
+from rest_framework.exceptions import ValidationError
 from rest_framework.generics import (
-    DestroyAPIView,
     ListAPIView,
     ListCreateAPIView,
     RetrieveAPIView,
@@ -348,10 +350,81 @@ def _produk_admin():
     )
 
 
+def _baca_varian(nilai):
+    """FormData mengirim `varian` sebagai string JSON; JSON body mengirim list."""
+    if nilai in (None, ""):
+        return []
+    if isinstance(nilai, str):
+        try:
+            nilai = json.loads(nilai)
+        except json.JSONDecodeError:
+            raise ValidationError({"varian": ["Format varian tidak valid."]})
+    if not isinstance(nilai, list):
+        raise ValidationError({"varian": ["Varian harus berupa daftar."]})
+    return nilai
+
+
 class ProdukAdminListCreateView(ListCreateAPIView):
     permission_classes = [IsAdmin]
     queryset = _produk_admin()
     serializer_class = ProdukAdminSerializer
+
+    def create(self, request, *args, **kwargs):
+        """Create produk + varian + foto dalam satu request multipart.
+
+        Request JSON biasa tetap dilayani seperti sebelumnya.
+        """
+        foto_files = request.FILES.getlist("foto")
+        varian_rows = _baca_varian(request.data.get("varian"))
+        if not foto_files and not varian_rows:
+            return super().create(request, *args, **kwargs)
+
+        if len(foto_files) > services.BATAS_FOTO_PRODUK:
+            raise ValidationError(
+                {"foto": [f"Maksimal {services.BATAS_FOTO_PRODUK} foto per produk."]}
+            )
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        tersimpan = []
+        try:
+            with transaction.atomic():
+                produk = serializer.save()
+                for i, row in enumerate(varian_rows, start=1):
+                    data = VarianAdminSerializer(
+                        data=row, context={"request": request, "produk": produk}
+                    )
+                    try:
+                        data.is_valid(raise_exception=True)
+                        data.save(produk=produk)
+                    except ValidationError as galat:
+                        pesan = "; ".join(
+                            str(item)
+                            for nilai in galat.detail.values()
+                            for item in (nilai if isinstance(nilai, list) else [nilai])
+                        )
+                        raise ValidationError(
+                            {"varian": [f"Varian {i}: {pesan}"]}
+                        ) from galat
+                for i, berkas in enumerate(foto_files):
+                    tersimpan.append(
+                        services.simpan_foto(
+                            produk=produk,
+                            berkas=berkas,
+                            alt=produk.nama,
+                            urutan=i,
+                            kunci="foto",
+                        )
+                    )
+        except Exception:
+            # Transaksi DB sudah rollback, tetapi berkas yang sudah ditulis tidak.
+            for foto in tersimpan:
+                foto.gambar.delete(save=False)
+            raise
+
+        hasil = _produk_admin().get(pk=produk.pk)
+        return Response(self.get_serializer(hasil).data, status=status.HTTP_201_CREATED)
 
 
 class ProdukAdminDetailView(RetrieveUpdateDestroyAPIView):
@@ -386,6 +459,12 @@ class VarianAdminListCreateView(ListCreateAPIView):
             .order_by("id")
         )
 
+    def get_serializer_context(self):
+        return {
+            **super().get_serializer_context(),
+            "produk": get_object_or_404(Produk, pk=self.kwargs["pk"]),
+        }
+
     def perform_create(self, serializer):
         serializer.save(produk=get_object_or_404(Produk, pk=self.kwargs["pk"]))
 
@@ -416,6 +495,10 @@ class FotoAdminCreateView(APIView):
     @extend_schema(request=UnggahFotoSerializer, responses={201: FotoAdminSerializer})
     def post(self, request, pk):
         produk = get_object_or_404(Produk, pk=pk)
+        if produk.foto.count() >= services.BATAS_FOTO_PRODUK:
+            raise ValidationError(
+                {"foto": [f"Maksimal {services.BATAS_FOTO_PRODUK} foto per produk."]}
+            )
         data = UnggahFotoSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         foto = services.simpan_foto(
@@ -431,9 +514,9 @@ class FotoAdminCreateView(APIView):
         )
 
 
-class FotoAdminDetailView(DestroyAPIView):
+class FotoAdminDetailView(RetrieveUpdateDestroyAPIView):
     permission_classes = [IsAdmin]
-    queryset = FotoProduk.objects.all()
+    queryset = FotoProduk.objects.select_related("produk")
     serializer_class = FotoAdminSerializer
 
 

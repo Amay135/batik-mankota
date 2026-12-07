@@ -1,5 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
+const PNG_1PX = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=",
+  "base64",
+);
+
 test.beforeEach(async ({ request }) => {
   await request.post("http://127.0.0.1:8010/__reset");
 });
@@ -39,12 +44,61 @@ test("ADM-10 produk: daftar, tambah produk + varian, galat SKU duplikat", async 
   await baris.getByRole("button", { name: "Ubah" }).click();
   const ubah = page.getByRole("dialog");
   await ubah.getByRole("button", { name: "Tambah varian" }).click();
+  // Beda ukuran agar yang diuji benar-benar SKU duplikat, bukan kombinasi varian.
+  await ubah.getByLabel("Ukuran").nth(1).selectOption("L");
   await ubah.getByLabel("SKU").nth(1).fill("PARANG-M");
   await ubah.getByRole("button", { name: "Simpan produk" }).click();
   await expect(ubah.getByText("SKU sudah dipakai.").first()).toBeVisible();
   await ubah.getByRole("button", { name: "Tutup" }).click();
 
   await page.screenshot({ path: "e2e/screenshots/adm-10.png", fullPage: true });
+});
+
+test("ADM-10b produk: SKU otomatis, banyak foto, dan foto utama sebelum simpan", async ({
+  page,
+}) => {
+  await masukAdmin(page);
+  await page.goto("/dashboard/produk");
+
+  await page.getByRole("button", { name: "Tambah produk" }).click();
+  const d = page.getByRole("dialog");
+  await d.getByLabel("Nama", { exact: true }).fill("Kemeja Batik Jawa");
+  await d.getByLabel("Slug").fill("kemeja-batik-jawa");
+  await d.getByLabel("Kategori").selectOption("1");
+  await d.getByLabel("Motif").selectOption("kawung");
+  await d.getByLabel("Harga jual (Rupiah)").fill("250000");
+
+  await d.getByRole("button", { name: "Tambah varian" }).click();
+  const sku = d.getByLabel("SKU");
+  await expect(sku).toHaveValue("KBJ-IND-M");
+  await d.getByLabel("Warna", { exact: true }).selectOption("soga");
+  await expect(sku).toHaveValue("KBJ-SGA-M");
+  await sku.fill("KUSTOM-1");
+  await expect(sku).toHaveValue("KUSTOM-1");
+
+  await d.getByLabel("Pilih foto").setInputFiles([
+    { name: "depan.png", mimeType: "image/png", buffer: PNG_1PX },
+    { name: "detail.png", mimeType: "image/png", buffer: PNG_1PX },
+  ]);
+  await expect(d.getByText("2 dari 10 foto")).toBeVisible();
+  await expect(d.getByAltText("Pratinjau depan.png")).toBeVisible();
+  await expect(d.getByAltText("Pratinjau detail.png")).toBeVisible();
+
+  // Foto kedua dijadikan utama sebelum produk disimpan.
+  await d.getByRole("button", { name: "Jadikan utama" }).click();
+  await expect(d.getByText("Utama", { exact: true })).toBeVisible();
+
+  await d.getByRole("button", { name: "Simpan produk" }).click();
+  await expect(page.getByRole("row", { name: /Kemeja Batik Jawa/ })).toBeVisible();
+
+  // Edit menampilkan foto yang sudah tersimpan.
+  const baris = page.getByRole("row", { name: /Kemeja Batik Jawa/ });
+  await baris.getByRole("button", { name: "Ubah" }).click();
+  const ubah = page.getByRole("dialog");
+  await expect(ubah.getByAltText("Foto produk").first()).toBeVisible();
+  await expect(ubah.getByText("2 dari 10 foto")).toBeVisible();
+
+  await page.screenshot({ path: "e2e/screenshots/adm-10b.png", fullPage: true });
 });
 
 test("ADM-11 label barcode: pratinjau, unduh PDF, galat produk tanpa varian", async ({ page }) => {

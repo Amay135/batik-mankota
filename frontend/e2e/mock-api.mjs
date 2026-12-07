@@ -216,6 +216,34 @@ function bacaMentah(req) {
   });
 }
 
+/** Cukup untuk e2e: ambil field teks dan hitung berkas foto, tanpa simpan biner. */
+function bacaMultipart(req) {
+  return new Promise((resolve) => {
+    const chunks = [];
+    req.on("data", (c) => chunks.push(c));
+    req.on("end", () => {
+      const contentType = String(req.headers["content-type"] ?? "");
+      const cocok = /boundary=(?:"([^"]+)"|([^;]+))/.exec(contentType);
+      const boundary = cocok ? cocok[1] || cocok[2] : "";
+      const bagian = Buffer.concat(chunks).toString("latin1").split(`--${boundary}`);
+      const fields = {};
+      let foto = 0;
+      for (const b of bagian) {
+        const nama = /name="([^"]+)"/.exec(b)?.[1];
+        if (!nama) continue;
+        if (nama === "foto") {
+          foto += 1;
+          continue;
+        }
+        if (!/filename="/.test(b)) {
+          fields[nama] = (b.split("\r\n\r\n")[1] ?? "").replace(/\r\n$/, "");
+        }
+      }
+      resolve({ fields, foto });
+    });
+  });
+}
+
 // PNG 1x1 untuk logo mock (bukan aset produksi).
 const PNG_1PX =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=";
@@ -616,7 +644,25 @@ const server = createServer(async (req, res) => {
       return;
     }
     if (method === "POST") {
-      const data = await bacaBody(req);
+      let data;
+      let jumlahFoto = 0;
+      if (String(req.headers["content-type"] ?? "").startsWith("multipart/form-data")) {
+        const hasil = await bacaMultipart(req);
+        data = hasil.fields;
+        jumlahFoto = hasil.foto;
+        data.kategori = Number(data.kategori);
+        data.harga = Number(data.harga);
+        data.unggulan = data.unggulan === "true";
+        data.aktif = data.aktif === "true";
+      } else {
+        data = await bacaBody(req);
+      }
+      let daftarVarian = [];
+      try {
+        if (data.varian) daftarVarian = JSON.parse(data.varian);
+      } catch {
+        daftarVarian = [];
+      }
       const produk = {
         id: state.urut.produk++,
         ...data,
@@ -627,6 +673,31 @@ const server = createServer(async (req, res) => {
         varian: [],
         foto: [],
       };
+      for (const v of daftarVarian) {
+        const varianId = state.urut.varian++;
+        produk.varian.push({
+          id: varianId,
+          produk: produk.id,
+          warna: v.warna,
+          ukuran: v.ukuran,
+          sku: v.sku || `AUTO-${varianId}`,
+          harga_beli: Number(v.harga_beli ?? 0),
+          qr_token: `tok-auto-${varianId}`,
+          barcode: `900000000${varianId}`,
+          aktif: v.aktif ?? true,
+          stok: 0,
+          status_stok: "Habis",
+        });
+      }
+      for (let i = 0; i < jumlahFoto; i += 1) {
+        produk.foto.push({
+          id: state.urut.foto++,
+          jenis: "depan",
+          alt: "",
+          urutan: i,
+          url: "/media/toko/logo-mock.png",
+        });
+      }
       state.produk.push(produk);
       kirim(res, 201, produk);
       return;
@@ -735,6 +806,24 @@ const server = createServer(async (req, res) => {
   }
 
   const fotoHapus = path.match(/^\/api\/v1\/katalog\/kelola\/foto\/(\d+)$/);
+  if (fotoHapus && method === "PATCH") {
+    if (!butuhAdmin(req, res)) return;
+    const data = await bacaBody(req);
+    for (const p of state.produk) {
+      const foto = p.foto.find((f) => f.id === Number(fotoHapus[1]));
+      if (!foto) continue;
+      if (data.utama === true) {
+        for (const lain of p.foto) if (lain.id !== foto.id) lain.urutan += 1;
+        foto.urutan = 0;
+        p.foto.sort((a, b) => a.urutan - b.urutan || a.id - b.id);
+      }
+      if (data.alt !== undefined) foto.alt = data.alt;
+      kirim(res, 200, foto);
+      return;
+    }
+    kirim(res, 404, { detail: "Tidak ditemukan." });
+    return;
+  }
   if (fotoHapus && method === "DELETE") {
     if (!butuhAdmin(req, res)) return;
     for (const p of state.produk) p.foto = p.foto.filter((f) => f.id !== Number(fotoHapus[1]));

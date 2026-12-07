@@ -1,3 +1,5 @@
+import re
+import unicodedata
 from decimal import ROUND_HALF_UP, Decimal
 from io import BytesIO
 from uuid import uuid4
@@ -11,12 +13,42 @@ from rest_framework.exceptions import ValidationError
 from apps.audit.models import AuditLog
 from apps.audit.services import catat
 
-from .models import FotoProduk
+from .models import FotoProduk, Varian
 
 BATAS_FOTO_BYTE = 5 * 1024 * 1024
+BATAS_FOTO_PRODUK = 10
 FORMAT_FOTO = {"JPEG": ".jpg", "PNG": ".png", "WEBP": ".webp"}
 SISI_MAKS_FOTO = 1600
+PANJANG_SKU = 40
+KODE_WARNA_SKU = {"indigo": "IND", "soga": "SGA", "krem": "KRM", "hitam": "HTM"}
 KUNCI_VERSI_KATALOG = "katalog:versi"
+
+
+def normalisasi_sku(nilai: str) -> str:
+    """Huruf kapital, tanpa spasi/karakter khusus, pemisah tunggal '-'."""
+    bersih = re.sub(r"[^A-Za-z0-9]+", "-", nilai.strip()).strip("-").upper()
+    return re.sub(r"-{2,}", "-", bersih)[:PANJANG_SKU]
+
+
+def buat_sku(produk, warna: str, ukuran: str) -> str:
+    """SKU otomatis: inisial nama produk + kode warna + ukuran.
+
+    Cek keunikan di sini mengurangi tabrakan; unique constraint DB tetap penjaga akhir.
+    """
+    bersih = (
+        unicodedata.normalize("NFKD", produk.nama).encode("ascii", "ignore").decode()
+    )
+    kata = re.findall(r"[A-Za-z0-9]+", bersih)
+    inisial = "".join(k[0] for k in kata).upper()[:8] or "PRD"
+    kode_warna = KODE_WARNA_SKU.get(warna, warna.upper()[:3])
+    dasar = f"{inisial}-{kode_warna}-{ukuran}".upper()[:PANJANG_SKU]
+
+    kandidat, nomor = dasar, 2
+    while Varian.objects.filter(sku__iexact=kandidat).exists():
+        akhiran = f"-{nomor}"
+        kandidat = f"{dasar[: PANJANG_SKU - len(akhiran)]}{akhiran}"
+        nomor += 1
+    return kandidat
 
 
 def versi_katalog() -> int:
@@ -129,12 +161,17 @@ def proses_gambar(berkas, *, sisi_maks, folder, kunci="gambar"):
     return ContentFile(buffer.getvalue(), name=nama)
 
 
-def simpan_foto(*, produk, berkas, jenis=FotoProduk.Jenis.DEPAN, alt="", urutan=0):
-    gambar = proses_gambar(berkas, sisi_maks=SISI_MAKS_FOTO, folder="produk")
-    return FotoProduk.objects.create(
-        produk=produk,
-        jenis=jenis,
-        alt=alt,
-        urutan=urutan,
-        gambar=gambar,
+def simpan_foto(
+    *, produk, berkas, jenis=FotoProduk.Jenis.DEPAN, alt="", urutan=0, kunci="gambar"
+):
+    gambar = proses_gambar(
+        berkas, sisi_maks=SISI_MAKS_FOTO, folder="produk", kunci=kunci
     )
+    foto = FotoProduk(produk=produk, jenis=jenis, alt=alt, urutan=urutan, gambar=gambar)
+    try:
+        foto.save()
+    except Exception:
+        # File sudah ditulis sebelum INSERT gagal; jangan tinggalkan file yatim.
+        foto.gambar.delete(save=False)
+        raise
+    return foto
