@@ -28,5 +28,6 @@ urlpatterns = [
         views.PanduanUkuranAdminDetailView.as_view(),
     ),
     path("varian/<int:pk>/qr/", views.QrGambarView.as_view()),
+    path("varian/<int:pk>/barcode/", views.BarcodeGambarView.as_view()),
     path("label/", views.LabelCetakView.as_view()),
 ]

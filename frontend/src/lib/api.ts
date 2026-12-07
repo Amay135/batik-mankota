@@ -82,7 +82,12 @@ export async function api<T>(path: string, opts: { method?: string; body?: unkno
 export async function unduhBerkas(path: string, body: unknown, nama: string): Promise<void> {
   const res = await fetch(`/api/v1${path}`, {
     method: "POST",
-    headers: { Accept: "application/pdf", "X-CSRFToken": await csrf() },
+    // Tanpa Content-Type, fetch mengirim text/plain dan DRF menolak body JSON (415).
+    headers: {
+      Accept: "application/pdf",
+      "Content-Type": "application/json",
+      "X-CSRFToken": await csrf(),
+    },
     credentials: "same-origin",
     body: JSON.stringify(body),
   });

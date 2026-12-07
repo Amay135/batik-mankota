@@ -46,5 +46,5 @@ export const INVENTARIS_TABS = [
   { nilai: "mutasi", label: "Mutasi Stok", id: "ADM-12" },
   { nilai: "opname", label: "Opname", id: "ADM-13" },
   { nilai: "menipis", label: "Stok Menipis", id: "ADM-14" },
-  { nilai: "label", label: "Label QR", id: "ADM-11" },
+  { nilai: "label", label: "Label Barcode", id: "ADM-11" },
 ] as const;

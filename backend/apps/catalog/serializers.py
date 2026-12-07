@@ -5,8 +5,8 @@ from rest_framework import serializers
 from apps.accounts.permissions import admin_verified
 from apps.inventory.selectors import available_for_variant
 
+from .barcode import BATAS_HALAMAN, UKURAN_LABEL
 from .models import FotoProduk, Kategori, Motif, PanduanUkuran, Produk, Ulasan, Varian
-from .qr import BATAS_HALAMAN, UKURAN_LABEL
 
 AMBANG_STOK_SEDIKIT = 5
 
@@ -249,6 +249,7 @@ class ProdukDetailSerializer(ProdukListSerializer):
         )
         return ProdukListSerializer(qs, many=True, context=self.context).data
 
+
 class ProdukDetailTamuSerializer(ProdukListSerializer):
     foto = FotoSerializer(many=True, read_only=True)
 
@@ -258,6 +259,7 @@ class ProdukDetailTamuSerializer(ProdukListSerializer):
             "deskripsi",
             "foto",
         ]
+
 
 # --- Serializer admin: hanya dipakai endpoint IsAdmin, boleh memuat harga_beli. ---
 
@@ -300,11 +302,12 @@ class VarianAdminSerializer(serializers.ModelSerializer):
             "sku",
             "harga_beli",
             "qr_token",
+            "barcode",
             "aktif",
             "stok",
             "status_stok",
         ]
-        read_only_fields = ["produk", "qr_token"]
+        read_only_fields = ["produk", "qr_token", "barcode"]
 
     @extend_schema_field({"type": "integer", "readOnly": True})
     def get_stok(self, obj) -> int:
@@ -373,7 +376,16 @@ class LabelCetakSerializer(serializers.Serializer):
             )
         total = sum(item["salinan"] for item in attrs.get("varian", []))
         if produk := attrs.get("produk"):
-            total += produk.varian.filter(aktif=True).count() * attrs["salinan"]
+            jumlah = produk.varian.filter(aktif=True).count()
+            if jumlah == 0:
+                raise serializers.ValidationError(
+                    {"varian": ["Produk tidak punya varian aktif."]}
+                )
+            total += jumlah * attrs["salinan"]
+        if total < 1:
+            raise serializers.ValidationError(
+                {"varian": ["Tidak ada varian yang dapat dicetak."]}
+            )
         if total > BATAS_HALAMAN:
             raise serializers.ValidationError(
                 {"varian": [f"Maksimal {BATAS_HALAMAN} label per cetak."]}

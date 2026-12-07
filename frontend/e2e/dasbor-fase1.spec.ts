@@ -47,12 +47,12 @@ test("ADM-10 produk: daftar, tambah produk + varian, galat SKU duplikat", async 
   await page.screenshot({ path: "e2e/screenshots/adm-10.png", fullPage: true });
 });
 
-test("ADM-11 label QR: pratinjau, unduh PDF, galat produk tanpa varian", async ({ page }) => {
+test("ADM-11 label barcode: pratinjau, unduh PDF, galat produk tanpa varian", async ({ page }) => {
   await masukAdmin(page);
   await page.goto("/dashboard/inventaris?tab=label&produk=1");
 
-  await expect(page.getByRole("tab", { name: "Label QR" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByAltText("QR PARANG-M")).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Label Barcode" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByAltText("Barcode PARANG-M")).toBeVisible();
 
   const [download] = await Promise.all([
     page.waitForEvent("download"),
@@ -60,9 +60,13 @@ test("ADM-11 label QR: pratinjau, unduh PDF, galat produk tanpa varian", async (
   ]);
   expect(download.suggestedFilename()).toBe("label.pdf");
 
-  await page.getByLabel("Produk").selectOption("2");
+  await page.getByLabel("Produk").selectOption("3");
+  await expect(page.getByText(/Produk ini belum punya varian/)).toBeVisible();
   await page.getByRole("button", { name: "Unduh PDF" }).click();
   await expect(page.getByText("Produk tidak punya varian aktif.")).toBeVisible();
+
+  await page.getByRole("link", { name: "Tambah varian di halaman Produk" }).click();
+  await page.waitForURL("**/dashboard/produk");
 
   await page.screenshot({ path: "e2e/screenshots/adm-11.png", fullPage: true });
 });
@@ -237,7 +241,7 @@ test("rute inventaris lama dialihkan ke tab yang tepat", async ({ page }) => {
     ["/dashboard/stok", "Stok"],
     ["/dashboard/stok-menipis", "Stok Menipis"],
     ["/dashboard/opname", "Opname"],
-    ["/dashboard/label?produk=1", "Label QR"],
+    ["/dashboard/label?produk=1", "Label Barcode"],
   ] as const;
 
   for (const [lama, tab] of rute) {

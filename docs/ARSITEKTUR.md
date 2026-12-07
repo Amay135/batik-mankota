@@ -32,7 +32,8 @@ Versi: 1.1 (rencana B: backend dan frontend terpisah) · Pendamping `docs/PRD.md
 | Database | **PostgreSQL 16** | Transaksi, `SELECT … FOR UPDATE`, constraint |
 | Tugas latar | **Celery + Redis** | Kadaluarsa reservasi, email, laporan, revalidasi cache frontend |
 | Cache / throttle | Redis | Rate limit, cache |
-| QR code | `qrcode` + `Pillow` | Generate SVG/PNG |
+| Barcode Code 128 | `reportlab.graphics.barcode.code128` (sudah terpasang) | Generate SVG/PNG/PDF tanpa dependensi baru |
+| QR lama (transisi) | `qrcode` + `Pillow` | Tetap melayani label lama |
 | Laporan | `openpyxl` (Excel), `ReportLab` (PDF) | Ekspor |
 | Pengujian | `pytest-django`, `factory_boy` | Alur stok dan izin wajib teruji |
 
@@ -47,7 +48,7 @@ Versi: 1.1 (rencana B: backend dan frontend terpisah) · Pendamping `docs/PRD.md
 | Data fetching | Server Components (halaman publik) + **TanStack Query** (interaksi dinamis) | Cache dan revalidasi rapi |
 | Form & validasi | React Hook Form + **Zod** | Validasi sisi klien (server tetap memvalidasi) |
 | Klien API | Tipe dari `openapi-typescript` (generate dari skema backend) | Tipe selalu sinkron dengan API |
-| Scan QR | `html5-qrcode` / `@yudiel/react-qr-scanner` + scanner USB (mode keyboard) | Jalan di browser |
+| Scan barcode | Scanner USB/Bluetooth (mode keyboard, akhiran Enter) + input manual; kamera opsional | Tidak butuh izin kamera untuk scanner fisik |
 | Grafik | Recharts | Dashboard laporan |
 | Pengujian | Vitest + React Testing Library, **Playwright** (alur kasir & checkout) | Alur kritis end-to-end |
 
@@ -90,7 +91,7 @@ flowchart LR
 
     API --> PG[(PostgreSQL)]
     API --> R[(Redis)]
-    API --> S[(Object Storage<br/>foto & QR)]
+    API --> S[(Object Storage<br/>foto & barcode)]
     R --> WK[Celery Worker + Beat]
     WK --> PG
     WK -->|revalidate cache| W
@@ -112,7 +113,7 @@ mankota/
 │   ├── config/                   # settings (base/dev/prod), urls, celery
 │   ├── apps/
 │   │   ├── accounts/             # User kustom, role, auth sesi, 2FA
-│   │   ├── catalog/              # Product, Variant (SKU, QR token), kategori, motif
+│   │   ├── catalog/              # Product, Variant (SKU, barcode, QR token lama), kategori, motif
 │   │   ├── inventory/            # Stock, StockMovement, reservasi, opname  ← INTI STOK
 │   │   ├── pos/                  # shift, pembayaran offline, struk
 │   │   ├── orders/               # keranjang, checkout, pesanan, pembayaran, pengiriman
@@ -179,7 +180,7 @@ erDiagram
 |---|---|
 | `accounts_user` | id, email (unik), phone, password_hash, **role** (`admin`/`kasir`/`user`), is_active, otp_enabled |
 | `catalog_product` | id, name, slug, category_id, motif_id, description, material, care, is_published |
-| `catalog_variant` | id, product_id, **sku (unik)**, size, color, price, cost_price, qr_token (unik, tetap), is_active |
+| `catalog_variant` | id, product_id, **sku (unik)**, size, color, price, cost_price, **barcode (10 digit, unik, tetap)**, qr_token (unik, tetap, transisi), is_active |
 | `inventory_stock` | variant_id (PK), **qty_on_hand**, **qty_reserved**, min_stock, version — `CHECK (qty_on_hand >= 0 AND qty_reserved >= 0 AND qty_reserved <= qty_on_hand)` |
 | `inventory_stockmovement` | id, variant_id, type (`PURCHASE_IN`, `POS_OUT`, `ONLINE_OUT`, `RETURN_IN`, `ADJUST`, `OPNAME`), qty_delta (+/−), ref_type, ref_id, actor_id, note, created_at — **append-only** |
 | `inventory_stockreservation` | id, variant_id, order_id, qty, expires_at, status (`ACTIVE`/`CONSUMED`/`RELEASED`/`EXPIRED`) |
@@ -214,7 +215,7 @@ sequenceDiagram
     participant DB as PostgreSQL
     participant W as Web (Next.js)
 
-    K->>A: GET /kasir/varian/{qr_token}/ (hasil scan QR)
+    K->>A: GET /kasir/varian/{barcode}/ (hasil scan barcode)
     A-->>K: data varian (nama, harga, stok)
     K->>A: POST /kasir/transaksi/ (Idempotency-Key)
     A->>DB: BEGIN
@@ -243,7 +244,7 @@ Setelah COMMIT, API katalog langsung menghitung `qty_on_hand − qty_reserved` d
 
 ### 6.3 Penerimaan barang
 
-`procurement.receive_goods(po, items)` → transaksi: validasi sisa PO, `inventory.add_stock(...)` (ledger `PURCHASE_IN`), update HPP rata-rata tertimbang, buat hutang supplier, tawarkan cetak QR untuk SKU baru.
+`procurement.receive_goods(po, items)` → transaksi: validasi sisa PO, `inventory.add_stock(...)` (ledger `PURCHASE_IN`), update HPP rata-rata tertimbang, buat hutang supplier, tawarkan cetak label barcode untuk SKU baru.
 
 ### 6.4 Gating login di katalog + cache
 
@@ -256,14 +257,23 @@ Setelah COMMIT, API katalog langsung menghitung `qty_on_hand − qty_reserved` d
   - `middleware.ts` hanya mengarahkan UX (cek cookie ada); **penegakan sebenarnya di API**.
 - Revalidasi sesuai kejadian: saat produk/stok berubah, task Celery memanggil route handler `/api/revalidate` di frontend (POST, header rahasia) → `revalidateTag("catalog")`.
 
-### 6.5 QR code
+### 6.5 Barcode Code 128 (dan QR lama)
 
-- `qr_token` dibuat sekali (string acak pendek), disimpan di `catalog_variant`; QR berisi `https://mankota.id/q/<qr_token>`.
-- Halaman `frontend /q/[token]`:
-  - Kasir/admin dari layar POS: UI membaca token dari hasil scan dan memanggil API untuk menambah ke keranjang kasir.
-  - User: redirect ke halaman produk dengan varian terpilih.
-  - Tamu: halaman ringkas + ajakan login.
-- API membuat gambar QR (SVG/PNG) dan label cetak (PDF); frontend menampilkan halaman cetak massal.
+- **Barcode utama:** `catalog_variant.barcode`, 10 digit angka, dibuat sekali oleh `generate_barcode()` (default field, `editable=False`), unik lewat constraint DB, divalidasi regex `^\d{10}$`. Dipilih angka karena Code 128 subset C memadatkan pasangan digit sehingga bar tetap lebar di label 40x30 mm.
+- **Permanen:** barcode hanya diisi saat varian dibuat; mengedit nama/SKU/harga tidak mengubahnya. Tidak ada endpoint regenerasi.
+- **Gambar & PDF:** `apps/catalog/barcode.py` mengubah pola Code 128 dari ReportLab menjadi SVG (`GET /katalog/varian/{id}/barcode/`) dan menggambar batang langsung ke PDF label. Zona sunyi 10 modul di kiri/kanan, tanpa teks menutupi barcode.
+- **Scan POS:** scanner USB/Bluetooth mengetik nilai + Enter. Frontend mengekstrak token dari URL `/q/<token>` atau nilai mentah, lalu `GET /kasir/varian/{token}/`. Backend mencari barcode → `qr_token` → SKU; varian/produk nonaktif mengembalikan 409 `VARIAN_NONAKTIF`, tidak ditemukan 404 `VARIAN_TIDAK_DITEMUKAN`. Scan tidak mengubah stok.
+- **QR lama:** `qr_token` dan endpoint `GET /katalog/varian/{id}/qr/` dipertahankan; token lama juga diterima endpoint scan POS. Halaman `frontend /q/[token]` **belum ada** di kode saat audit (PRD masih mencantumkannya), jadi QR lama hanya berguna bila klien mengekstrak token dari URL (mis. scanner 2D mode keyboard di POS). QR boleh dihapus setelah seluruh label fisik lama tidak dipakai dan tidak ada klien yang memanggil endpoint QR; hapus dalam migrasi tersendiri.
+- **Label:** PDF `POST /katalog/label/` berisi nama, SKU + ukuran, harga, barcode, dan nilai barcode. Cetak massal per produk atau varian terpilih, maksimal 500 halaman per cetak. Permintaan tanpa varian aktif (produk kosong/nonaktif atau daftar varian kosong) ditolak 400; PDF tidak pernah dibuat dengan 0 halaman. Teks yang melebihi lebar label dipotong dengan elipsis.
+- **Deploy/migrasi:** migrasi `catalog.0006_varian_barcode` menambah kolom nullable, mengisi barcode unik untuk semua varian lama, lalu memasang unique constraint. Urutan aman:
+  1. Backup database.
+  2. Aktifkan maintenance mode atau hentikan traffic tulis yang relevan. **Hentikan semua proses yang bisa membuat varian** (admin/procurement) selama migrasi.
+  3. Jalankan `python manage.py migrate` dari backend baru.
+  4. Verifikasi `SELECT count(*) FROM catalog_varian WHERE barcode IS NULL` = 0 dan jumlah barcode unik = jumlah varian.
+  5. Jalankan `python manage.py check`, `makemigrations --check`, dan test.
+  6. Jalankan backend versi baru, lalu `npm run gen:api` dan deploy frontend.
+  7. Buka kembali traffic.
+  Jangan membuat varian pada langkah 3–5; backend lama yang masih menulis dapat membuat baris `barcode = NULL` dan membuat `AlterField` gagal. Label QR lama tetap berlaku; cetak label barcode bertahap dan hentikan QR setelah label lama habis.
 
 ---
 
@@ -283,10 +293,10 @@ Setelah COMMIT, API katalog langsung menghitung `qty_on_hand − qty_reserved` d
 | Katalog | `GET /katalog/kategori/`, `GET /katalog/motif/`, `GET /katalog/produk/`, `GET /katalog/produk/{slug}/` | tamu (ringkas), login (penuh) | sudah ada |
 | Ulasan | `POST /katalog/produk/{slug}/ulasan/`; `PATCH/DELETE /katalog/ulasan/{id}/` | user (pembeli dengan pesanan selesai, milik sendiri) | sudah ada |
 | Katalog (kelola) | `GET/POST /katalog/kelola/kategori/` dan `/{id}/`; idem `/motif/`; `GET/POST /katalog/kelola/produk/` dan `/{id}/`; `GET/POST /katalog/kelola/produk/{id}/varian/`; `POST /katalog/kelola/produk/{id}/foto/`; `GET/PUT/PATCH/DELETE /katalog/kelola/varian/{id}/`; `DELETE /katalog/kelola/foto/{id}/`; `GET /katalog/kelola/ulasan/`, `GET/PUT/PATCH /katalog/kelola/ulasan/{id}/`; `GET/POST /katalog/kelola/panduan-ukuran/`, `GET/PUT/PATCH/DELETE /katalog/kelola/panduan-ukuran/{id}/` | admin (+2FA) | sudah ada |
-| Katalog (QR) | `GET /katalog/varian/{id}/qr/`, `POST /katalog/label/` | admin | sudah ada |
+| Katalog (barcode) | `GET /katalog/varian/{id}/barcode/`, `POST /katalog/label/`, `GET /katalog/varian/{id}/qr/` (lama) | admin | sudah ada |
 | Keranjang & pesanan | `GET /keranjang/`, `POST /keranjang/item/`, `PATCH/DELETE /keranjang/item/{id}/`, `POST/DELETE /keranjang/voucher/`; `GET/POST /pesanan/`, `GET /pesanan/{nomor}/` | user (milik sendiri) | sudah ada |
 | Pembayaran | `POST /pembayaran/webhook/` | gateway (signature) | rencana |
-| Kasir (POS) | `GET /kasir/varian/`, `GET /kasir/varian/{qr_token}/`, `POST /kasir/shift/`, `POST /kasir/transaksi/`, `POST /kasir/transaksi/{nomor}/batal/`, `POST /kasir/retur/` | kasir, admin | rencana |
+| Kasir (POS) | `GET /kasir/varian/`, `GET /kasir/varian/{token}/` (barcode/QR/SKU), `POST /kasir/shift/`, `POST /kasir/transaksi/`, `POST /kasir/transaksi/{nomor}/batal/`, `POST /kasir/retur/` | kasir, admin | sebagian sudah ada |
 | Stok | `GET /stok/`, `GET /stok/menipis/`, `GET /stok/mutasi/`; `POST /stok/penyesuaian/`, `GET/POST /stok/opname/`; `GET /stok/opname/{id}/`, `POST /stok/opname/{id}/terapkan/`; `PATCH /stok/{varian_id}/minimum/` | kasir (stok & menipis), admin (+2FA) | sudah ada |
 | Pengadaan | `/pengadaan/pemasok/`, `/pengadaan/pesanan/`, `/pengadaan/penerimaan/` | admin | rencana |
 | Keuangan | `/keuangan/rekening/`, `/keuangan/pengeluaran/`, `/keuangan/hutang/`, `/laporan/laba-rugi/` | admin | rencana |
@@ -372,7 +382,7 @@ Laporan dijalankan langsung tanpa cache/tabel ringkasan harian; tambahkan
 | `/dashboard/akun`, `/dashboard/audit`, `/dashboard/produk`, `/dashboard/inventaris`, `/dashboard/ulasan`, `/dashboard/panduan-ukuran`, `/dashboard/pelanggan`, `/dashboard/laporan`, `/dashboard/pengaturan` | `admin` saja | sudah ada |
 | `/q/[token]` | publik (konten bertingkat) | rencana |
 
-Inventaris menggabungkan stok, mutasi, opname, stok menipis, dan label QR sebagai tab. Rute lama (`/dashboard/stok`, `/dashboard/stok-menipis`, `/dashboard/opname`, `/dashboard/label`) dialihkan ke tab terkait agar tautan lama tetap berfungsi.
+Inventaris menggabungkan stok, mutasi, opname, stok menipis, dan label barcode sebagai tab. Rute lama (`/dashboard/stok`, `/dashboard/stok-menipis`, `/dashboard/opname`, `/dashboard/label`) dialihkan ke tab terkait agar tautan lama tetap berfungsi.
 
 `kasir` yang membuka `/dashboard/*` mendapat 403. Matriks izin di `docs/PRD.md` bagian 2 menang atas aturan lama "sebagian baca saja".
 
@@ -455,14 +465,14 @@ Lingkungan: dev (lokal) · staging · prod
 - Admin pertama dibuat sekali dengan `python manage.py buat_admin`; Django admin tidak di-deploy.
 
 **Variabel lingkungan**
-- `backend`: `DATABASE_URL`, `REDIS_URL` (wajib di produksi untuk throttle/lockout), `SECRET_KEY`, `ALLOWED_HOSTS`, `SITE_URL` (origin publik untuk isi QR; wajib https di produksi), `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS` (wajib, https), `COOKIE_DOMAIN`, `MIDTRANS_*`/`XENDIT_*`, `EMAIL_*`, `STORAGE_*`, `WEB_REVALIDATE_URL`, `REVALIDATE_SECRET`, `SENTRY_DSN`.
+- `backend`: `DATABASE_URL`, `REDIS_URL` (wajib di produksi untuk throttle/lockout), `SECRET_KEY`, `ALLOWED_HOSTS`, `SITE_URL` (origin publik untuk isi QR lama; wajib https di produksi), `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS` (wajib, https), `COOKIE_DOMAIN`, `MIDTRANS_*`/`XENDIT_*`, `EMAIL_*`, `STORAGE_*`, `WEB_REVALIDATE_URL`, `REVALIDATE_SECRET`, `SENTRY_DSN`.
 - `frontend`: `NEXT_PUBLIC_API_URL` (browser), `API_INTERNAL_URL` (server-ke-server), `REVALIDATE_SECRET`, `NEXT_PUBLIC_SITE_URL`, `SENTRY_DSN`.
 
 ---
 
 ## 13. Kinerja
 
-- Indeks: `variant.sku`, `variant.qr_token`, `order(created_at, channel)`, `stockmovement(variant_id, created_at)`.
+- Indeks: `variant.sku`, `variant.barcode`, `variant.qr_token`, `order(created_at, channel)`, `stockmovement(variant_id, created_at)`.
 - Katalog publik: ISR di Next.js + cache Redis di API; gambar lewat `next/image` dan CDN dengan ukuran responsif.
 - Kasir: muat daftar varian aktif ke memori browser (TanStack Query) untuk pencarian cepat; verifikasi final tetap di server.
 - Laporan besar memakai tabel ringkasan harian (`daily_sales_summary`) bila data membesar.

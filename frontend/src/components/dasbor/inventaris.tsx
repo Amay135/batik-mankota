@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { INVENTARIS_TABS } from "@/lib/admin-menu";
 
-import { LabelQr } from "./label-qr";
+import { LabelBarcode } from "./label-barcode";
 import { OpnameDasbor } from "./opname";
 import { StokDasbor } from "./stok";
 import { StokMenipis } from "./stok-menipis";
@@ -23,7 +23,7 @@ export function InventarisDasbor({ awalTab, awalProduk, awalVarian }: Props) {
       <header>
         <h1 className="text-2xl">Inventaris</h1>
         <p className="mt-1 text-[12px] text-dash-text-muted">
-          Stok per varian, riwayat mutasi, opname, stok menipis, dan label QR dalam satu tempat.
+          Stok per varian, riwayat mutasi, opname, stok menipis, dan label barcode dalam satu tempat.
         </p>
       </header>
 
@@ -51,7 +51,7 @@ export function InventarisDasbor({ awalTab, awalProduk, awalVarian }: Props) {
         </TabsContent>
 
         <TabsContent value="label">
-          <LabelQr awalProduk={awalProduk} awalVarian={awalVarian} />
+          <LabelBarcode awalProduk={awalProduk} awalVarian={awalVarian} />
         </TabsContent>
       </Tabs>
     </div>

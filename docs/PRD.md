@@ -11,7 +11,7 @@ Batik Mankota membutuhkan satu sistem terpadu yang menggabungkan **toko online (
 ### Tujuan
 1. Stok online dan offline selalu sinkron (tidak ada oversell).
 2. Pelanggan bisa menjelajahi katalog tanpa login, dan didorong login untuk melihat detail lengkap.
-3. Kasir bisa transaksi cepat dengan scan QR code produk.
+3. Kasir bisa transaksi cepat dengan scan barcode Code 128 produk.
 4. Pemilik/admin melihat laporan penjualan, stok, dan keuangan secara real time.
 5. Pelanggan setia terkelola lewat program member.
 
@@ -30,7 +30,7 @@ Hanya **3 role**. Pengunjung yang belum login bukan role, hanya status "tamu".
 | Role | Siapa | Ringkasan akses |
 |---|---|---|
 | **Admin** | Pemilik / manajer toko | Akses penuh semua modul, kelola akun kasir, lihat keuangan & laporan |
-| **Kasir** | Penjaga toko | POS, scan QR, lihat stok, input pelanggan/member di kasir. Tidak bisa lihat keuangan & harga beli |
+| **Kasir** | Penjaga toko | POS, scan barcode, lihat stok, input pelanggan/member di kasir. Tidak bisa lihat keuangan & harga beli |
 | **User** | Pelanggan online | Belanja, keranjang, checkout, riwayat pesanan, profil & poin member |
 | *(Tamu)* | Pengunjung tanpa login | Landing page + katalog terbatas |
 
@@ -43,9 +43,9 @@ Hanya **3 role**. Pengunjung yang belum login bukan role, hanya status "tamu".
 | Keranjang & checkout | ✘ | ✔ | ✘ | ✘ |
 | Riwayat pesanan & poin sendiri | ✘ | ✔ | ✘ | ✘ |
 | POS (transaksi offline) | ✘ | ✘ | ✔ | ✔ |
-| Scan QR & lihat stok | ✘ | ✘ | ✔ | ✔ |
+| Scan barcode & lihat stok | ✘ | ✘ | ✔ | ✔ |
 | Stok opname / penyesuaian stok | ✘ | ✘ | ✘ | ✔ |
-| Kelola produk, harga, cetak QR | ✘ | ✘ | ✘ | ✔ |
+| Kelola produk, harga, cetak barcode | ✘ | ✘ | ✘ | ✔ |
 | Supplier & purchase order | ✘ | ✘ | ✘ | ✔ |
 | Keuangan & laporan | ✘ | ✘ | ✘ | ✔ |
 | Kelola pelanggan/member | ✘ | ✘ | lihat & daftar | ✔ |
@@ -65,14 +65,14 @@ Hanya **3 role**. Pengunjung yang belum login bukan role, hanya status "tamu".
 6. Pembayaran sukses → stok resmi berkurang → pesanan diproses admin → dikirim.
 
 ### 3.2 Pembeli offline (kasir)
-1. Kasir scan QR barang (kamera atau scanner USB) → item masuk keranjang kasir.
+1. Kasir scan barcode Code 128 barang (scanner USB/Bluetooth mode keyboard; kamera opsional) → item masuk keranjang kasir.
 2. Opsional: cari/daftarkan pelanggan sebagai member (dapat poin).
 3. Pilih metode bayar (tunai / QRIS / transfer / debit) → cetak/kirim struk.
 4. **Saat transaksi tersimpan, stok langsung berkurang** dan angka di e-commerce ikut berubah.
 
 ### 3.3 Pengadaan
 1. Admin buat Purchase Order ke supplier.
-2. Barang datang → penerimaan barang (goods receipt) → stok bertambah, QR dicetak untuk varian baru.
+2. Barang datang → penerimaan barang (goods receipt) → stok bertambah, label barcode dicetak untuk varian baru.
 3. Tagihan supplier tercatat sebagai hutang di keuangan; pelunasan dicatat sebagai pengeluaran.
 
 ---
@@ -97,7 +97,7 @@ Hanya **3 role**. Pengunjung yang belum login bukan role, hanya status "tamu".
 - **F-EC-08** Ulasan produk setelah pesanan selesai.
 
 ### 4.3 Kasir & Penjualan (POS)
-- **F-POS-01** Layar kasir cepat: scan QR/barcode, cari manual, ubah qty, diskon item/total (batas diskon sesuai izin).
+- **F-POS-01** Layar kasir cepat: scan barcode/QR, cari manual, ubah qty, diskon item/total (batas diskon sesuai izin).
 - **F-POS-02** Metode bayar: tunai (hitung kembalian), QRIS, transfer, kartu debit; bayar campuran.
 - **F-POS-03** Struk (cetak thermal 58/80 mm atau PDF/WhatsApp).
 - **F-POS-04** Shift kasir: buka shift (modal awal), tutup shift (rekonsiliasi kas, selisih tercatat). Hanya satu shift terbuka; pengeluaran dari laci dicatat per shift.
@@ -107,7 +107,7 @@ Hanya **3 role**. Pengunjung yang belum login bukan role, hanya status "tamu".
 
 ### 4.4 Persediaan & Stok (Inventory)
 - **F-INV-01** Master produk → varian (SKU unik, ukuran, warna), kategori, motif, foto, harga jual, harga beli.
-- **F-INV-02** **QR code per varian (SKU)**: dibuat otomatis, dapat dicetak sebagai label (ukuran label dapat dipilih, cetak massal per produk/penerimaan).
+- **F-INV-02** **Barcode Code 128 per varian**: dibuat otomatis dan permanen (tidak berubah saat SKU/harga diedit), unik di seluruh varian, dapat dicetak sebagai label (ukuran label dipilih, cetak massal per produk/penerimaan). QR lama tetap dilayani selama masa transisi.
 - **F-INV-03** Buku stok (stock ledger): semua perubahan stok tercatat (masuk, keluar online, keluar POS, retur, opname, penyesuaian) lengkap dengan siapa, kapan, dan referensi dokumen.
 - **F-INV-04** Stok opname: hitung fisik vs sistem, selisih menjadi penyesuaian (butuh admin).
 - **F-INV-05** Stok minimum & peringatan stok menipis.
@@ -157,18 +157,20 @@ Hanya **3 role**. Pengunjung yang belum login bukan role, hanya status "tamu".
 6. **Void/retur** mengembalikan stok lewat entri ledger baru, bukan menghapus riwayat.
 7. **Data transaksi tidak dihapus**, hanya dibatalkan/di-void (soft delete).
 8. Mata uang Rupiah (IDR), bilangan bulat; zona waktu Asia/Jakarta.
-9. Setiap SKU punya tepat satu QR code permanen (tidak berubah walau harga berubah).
+9. Setiap varian punya tepat satu barcode Code 128 permanen (tidak berubah walau SKU/harga berubah). `qr_token` lama dipertahankan selama masa transisi.
 10. Tamu dan User tidak pernah melihat jumlah stok persis maupun harga beli. Status stok yang tampil: **0 = Habis**, **1–5 = Tinggal sedikit**, **>5 = Tersedia**. Angka stok persis hanya untuk Admin dan Kasir, termasuk di teks galat.
 
 ---
 
-## 6. QR Code Produk
+## 6. Barcode & QR Code Produk
 
-- Isi QR: URL pendek `https://<domain>/q/<qr_token>` (token permanen per varian; lookup juga menerima SKU mentah).
-- **Di kasir:** scan menghasilkan lookup SKU → tambah ke keranjang POS.
-- **Di luar kasir (pelanggan scan):** membuka halaman produk; tamu diarahkan melihat ringkasan dan ajakan login.
-- Cetak label: nama, SKU, ukuran, harga, QR; cetak massal dari penerimaan barang atau daftar produk.
-- Scan memakai kamera perangkat (web) atau scanner USB/Bluetooth (mode keyboard).
+- **Barcode utama:** Code 128, nilai 10 digit angka yang dibuat sekali per varian dan tidak pernah dihitung ulang. Unik di seluruh varian (unique constraint DB). Format angka dipilih karena Code 128 subset C memadatkan pasangan digit sehingga barcode tetap lebar di label 40x30 mm.
+- **Di kasir:** scanner USB/Bluetooth (mode keyboard) mengirim nilai barcode + Enter → lookup varian → tambah ke keranjang POS. Lookup juga menerima `qr_token` lama dan SKU mentah; barcode diperiksa lebih dulu.
+- **Varian nonaktif** tidak bisa dipakai bertransaksi (respons 409 `VARIAN_NONAKTIF`).
+- **QR lama (transisi):** `qr_token` tetap disimpan dan endpoint QR tetap ada. QR berisi `https://<domain>/q/<qr_token>`; jangan dihapus sebelum label QR lama habis di lapangan.
+- **Di luar kasir (pelanggan scan QR lama):** membuka halaman produk; tamu diarahkan melihat ringkasan dan ajakan login.
+- Cetak label: nama, SKU + ukuran, harga, barcode Code 128 + nilai angka; cetak massal dari penerimaan barang atau daftar produk.
+- Barcode tidak mengubah stok dan tidak membuat transaksi; ia hanya mencari varian.
 
 ---
 
@@ -203,7 +205,7 @@ Hanya **3 role**. Pengunjung yang belum login bukan role, hanya status "tamu".
 | Fase | Isi | Hasil |
 |---|---|---|
 | **0. Fondasi** | Setup proyek, autentikasi, 3 role, skema dasar | Login & RBAC berjalan |
-| **1. Inventory + QR** | Produk, varian, stock ledger, QR & cetak label | Stok terkelola |
+| **1. Inventory + barcode** | Produk, varian, stock ledger, barcode Code 128 & cetak label (QR lama masa transisi) | Stok terkelola |
 | **2. POS** | Kasir, scan, bayar, struk, shift, stok berkurang | Toko fisik beroperasi |
 | **3. Storefront + E-commerce** | Landing, katalog, gating login, keranjang, checkout, reservasi stok, pembayaran | Toko online hidup & sinkron |
 | **4. Procurement + Keuangan** | Supplier, PO, penerimaan, hutang, laporan | Laba rugi & kas |

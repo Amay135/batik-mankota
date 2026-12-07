@@ -28,6 +28,7 @@ export type UlasanAdmin = Skema["UlasanAdmin"];
 export type PanduanUkuranAdmin = Skema["PanduanUkuranAdmin"];
 export type LabelCetak = Skema["LabelCetak"];
 export type LabelCetakUkuran = Skema["LabelCetakUkuranEnum"];
+export type VarianScan = Skema["VarianScan"];
 export type Stok = Skema["Stok"];
 export type HalamanStok = Skema["PaginatedStokList"];
 export type Mutasi = Skema["Mutasi"];

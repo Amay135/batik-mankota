@@ -15,7 +15,7 @@ class VarianScanSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Varian
-        fields = ["id", "nama", "sku", "warna", "ukuran", "harga", "stok"]
+        fields = ["id", "nama", "sku", "barcode", "warna", "ukuran", "harga", "stok"]
 
     def get_stok(self, obj) -> int:
         return available_for_variant(obj)

@@ -32,7 +32,7 @@ export default function PanelKeranjang({ cart, onChangeQty, onRemove, onClear }:
   const [dibayar, setDibayar] = useState(false);
 
   const items = cart.flatMap((c) => {
-    const p = PRODUCTS.find((x) => x.id === c.id);
+    const p = c.produk ?? PRODUCTS.find((x) => x.id === c.id);
     return p ? [{ ...p, qty: c.qty }] : [];
   });
   const totalQty = items.reduce((a, i) => a + i.qty, 0);
@@ -112,7 +112,7 @@ export default function PanelKeranjang({ cart, onChangeQty, onRemove, onClear }:
             <div className="min-w-0 flex-1">
               <div className="text-[11px] font-semibold">{i.name}</div>
               <div className="my-0.5 text-[9.5px] text-[#8a7f73]">
-                {i.cat === "Pria" ? "Indigo" : "Soga"} · {i.size}
+                {i.warna ?? (i.cat === "Pria" ? "Indigo" : "Soga")} · {i.size}
               </div>
               <div className="text-[11px] font-semibold">{rupiah(i.price)}</div>
             </div>
