@@ -408,7 +408,9 @@ export function FormProduk({ produk, kategori, motif, onTutup, onBerhasil }: Pro
           </div>
           {galatField.varian && <ErrorState pesan={galatField.varian} />}
           {varian.length === 0 ? (
-            <p className="py-3 text-[11.5px] text-dash-text-muted">Belum ada varian.</p>
+            <p className="py-3 text-[11.5px] text-dash-text-muted">
+              Belum ada varian. Produk tanpa varian belum bisa dijual atau dicetak labelnya.
+            </p>
           ) : (
             <div className="mt-2 space-y-2">
               {varian.map((v, i) => (

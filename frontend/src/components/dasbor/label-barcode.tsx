@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { api, pesanAksi, unduhBerkas } from "@/lib/api";
@@ -14,7 +15,7 @@ import { EmptyState, ErrorState, Memuat } from "./keadaan";
 const LABEL_KOLOM = "mb-1.5 block text-[11px] text-dash-text-muted";
 const UKURAN: LabelCetakUkuran[] = ["40x30", "58x40"];
 
-export function LabelQr({ awalProduk, awalVarian }: { awalProduk?: string; awalVarian?: string }) {
+export function LabelBarcode({ awalProduk, awalVarian }: { awalProduk?: string; awalVarian?: string }) {
   const [produk, setProduk] = useState<ProdukAdmin[] | null>(null);
   const [produkId, setProdukId] = useState(awalProduk ?? "");
   const [mode, setMode] = useState<"produk" | "varian">(awalVarian ? "varian" : "produk");
@@ -156,18 +157,26 @@ export function LabelQr({ awalProduk, awalVarian }: { awalProduk?: string; awalV
       </section>
 
       <section className="panel-dasbor" aria-labelledby="judul-pratinjau">
-        <h2 id="judul-pratinjau" className="font-sans text-[13px] font-semibold">Pratinjau QR per varian</h2>
+        <h2 id="judul-pratinjau" className="font-sans text-[13px] font-semibold">Pratinjau barcode per varian</h2>
         {!dipilih ? (
-          <EmptyState pesan="Pilih produk untuk melihat varian dan QR-nya." />
+          <EmptyState pesan="Pilih produk untuk melihat varian dan barcode-nya." />
         ) : varian.length === 0 ? (
-          <EmptyState pesan="Produk ini belum punya varian." />
+          <div className="py-6 text-[12px] text-dash-text-muted">
+            <p>
+              Produk ini belum punya varian, jadi belum ada barcode yang bisa dicetak. Buka halaman
+              Produk, klik <b>Ubah</b> pada produk ini, lalu tambahkan varian.
+            </p>
+            <Link href="/dashboard/produk" className="mt-1 inline-block underline">
+              Tambah varian di halaman Produk
+            </Link>
+          </div>
         ) : (
           <div className="mt-3 overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   {mode === "varian" && <TableHead className="w-10">Pilih</TableHead>}
-                  <TableHead>QR</TableHead>
+                  <TableHead>Barcode</TableHead>
                   <TableHead>SKU</TableHead>
                   <TableHead>Ukuran</TableHead>
                   <TableHead>Warna</TableHead>
@@ -189,14 +198,17 @@ export function LabelQr({ awalProduk, awalVarian }: { awalProduk?: string; awalV
                       </TableCell>
                     )}
                     <TableCell>
-                      {/* QR default SVG; endpoint memerlukan cookie admin. */}
+                      {/* Barcode Code 128; endpoint memerlukan cookie admin. */}
                       <img
-                        src={`/api/v1/katalog/varian/${v.id}/qr/`}
-                        alt={`QR ${v.sku}`}
-                        width={48}
-                        height={48}
-                        className="h-12 w-12 border border-dash-border bg-white p-0.5"
+                        src={`/api/v1/katalog/varian/${v.id}/barcode/`}
+                        alt={`Barcode ${v.sku}`}
+                        width={96}
+                        height={36}
+                        className="h-12 w-auto bg-white"
                       />
+                      <div className="mt-1 font-mono text-[10px] text-dash-text-muted">
+                        {v.barcode}
+                      </div>
                     </TableCell>
                     <TableCell>{v.sku}</TableCell>
                     <TableCell>{v.ukuran}</TableCell>

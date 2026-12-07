@@ -1,12 +1,27 @@
 import secrets
 
 from django.conf import settings
+from django.core.validators import RegexValidator
 from django.db import models
+
+BARCODE_PANJANG = 10
+BARCODE_RE = rf"^\d{{{BARCODE_PANJANG}}}$"
 
 
 def generate_qr_token():
     """Token acak aman URL; hanya dipakai saat varian dibuat (permanen)."""
     return secrets.token_urlsafe(12)
+
+
+def generate_barcode() -> str:
+    """Barcode 10 digit, dibuat sekali saat varian dibuat dan tidak pernah diubah.
+
+    Cek keunikan di sini mengurangi tabrakan; yang menjamin tetap unique constraint DB.
+    """
+    while True:
+        nilai = f"{secrets.randbelow(10**BARCODE_PANJANG):0{BARCODE_PANJANG}d}"
+        if not Varian.objects.filter(barcode=nilai).exists():
+            return nilai
 
 
 class Kategori(models.Model):
@@ -118,6 +133,14 @@ class Varian(models.Model):
     # Dibuat sekali, tidak pernah dihitung ulang: isi QR dan riwayat cetak tetap sah.
     qr_token = models.CharField(
         max_length=32, unique=True, editable=False, default=generate_qr_token
+    )
+    # Identitas permanen untuk barcode Code 128; SKU bisa diedit, jadi tidak dipakai.
+    barcode = models.CharField(
+        max_length=BARCODE_PANJANG,
+        unique=True,
+        editable=False,
+        default=generate_barcode,
+        validators=[RegexValidator(BARCODE_RE, "Barcode harus berupa 10 digit angka.")],
     )
     aktif = models.BooleanField(default=True)
 

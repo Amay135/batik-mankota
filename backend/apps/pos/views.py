@@ -29,14 +29,20 @@ from .serializers import (
 class VarianScanView(APIView):
     permission_classes = [IsKasirOrAdmin]
 
-    @extend_schema(responses={200: VarianScanSerializer, 404: GalatSerializer})
+    @extend_schema(
+        responses={
+            200: VarianScanSerializer,
+            404: GalatSerializer,
+            409: GalatSerializer,
+        }
+    )
     def get(self, request, token):
-        varian = Varian.objects.select_related("produk", "stock").filter(
-            aktif=True, produk__aktif=True
-        )
-        # Token dan SKU bisa kebetulan sama di dua varian berbeda; cek token dulu.
+        varian = Varian.objects.select_related("produk", "stock")
+        # Urutan lookup: barcode dulu, lalu token QR lama, lalu SKU mentah.
         hasil = (
-            varian.filter(qr_token=token).first() or varian.filter(sku=token).first()
+            varian.filter(barcode=token).first()
+            or varian.filter(qr_token=token).first()
+            or varian.filter(sku=token).first()
         )
         if hasil is None:
             return Response(
@@ -45,6 +51,14 @@ class VarianScanView(APIView):
                     "message": "Varian tidak ditemukan.",
                 },
                 status=status.HTTP_404_NOT_FOUND,
+            )
+        if not hasil.aktif or not hasil.produk.aktif:
+            return Response(
+                {
+                    "code": "VARIAN_NONAKTIF",
+                    "message": "Varian tidak aktif dan tidak bisa dijual.",
+                },
+                status=status.HTTP_409_CONFLICT,
             )
         return Response(VarianScanSerializer(hasil).data)
 

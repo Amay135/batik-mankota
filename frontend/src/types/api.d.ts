@@ -219,6 +219,150 @@ export interface paths {
         patch: operations["v1_auth_saya_partial_update"];
         trace?: never;
     };
+    "/api/v1/kasir/absensi/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_kasir_absensi_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kasir/absensi/masuk/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1_kasir_absensi_masuk_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kasir/absensi/pulang/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1_kasir_absensi_pulang_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kasir/karyawan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_kasir_karyawan_list"];
+        put?: never;
+        post: operations["v1_kasir_karyawan_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kasir/karyawan/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["v1_kasir_karyawan_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/kasir/shift/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_kasir_shift_list"];
+        put?: never;
+        post: operations["v1_kasir_shift_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kasir/shift/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["v1_kasir_shift_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/kasir/shift/{id}/pengeluaran/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1_kasir_shift_pengeluaran_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kasir/shift/{id}/tutup/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1_kasir_shift_tutup_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/kasir/varian/{token}/": {
         parameters: {
             query?: never;
@@ -569,6 +713,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["v1_katalog_ulasan_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/katalog/varian/{id}/barcode/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_katalog_varian_barcode_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/katalog/varian/{id}/qr/": {
@@ -1023,6 +1183,18 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Absen: {
+            karyawan_id: number;
+        };
+        Absensi: {
+            karyawan_id: number;
+            /** Format: date */
+            tanggal: string;
+            /** Format: date-time */
+            masuk: string;
+            /** Format: date-time */
+            pulang: string | null;
+        };
         /**
          * @description * `price_change` - Ubah harga
          *     * `stock_adjust` - Penyesuaian stok
@@ -1109,6 +1281,11 @@ export interface components {
             kode_pos: string;
             metode_bayar: components["schemas"]["MetodeBayarEnum"];
             bank?: components["schemas"]["BankEnum"] | components["schemas"]["BlankEnum"];
+        };
+        BukaShift: {
+            karyawan_id: number;
+            /** Format: int64 */
+            saldo_awal: number;
         };
         Csrf: {
             readonly csrf: string;
@@ -1206,6 +1383,18 @@ export interface components {
          * @enum {string}
          */
         JenisEnum: "depan" | "detail" | "belakang" | "model";
+        /** @description Daftar untuk layar kasir: tanpa nomor HP. */
+        Karyawan: {
+            readonly id: number;
+            readonly nama: string;
+        };
+        KaryawanAdmin: {
+            readonly id: number;
+            nama: string;
+            hp?: string;
+            /** @default true */
+            aktif: boolean;
+        };
         Kategori: {
             slug: string;
             nama: string;
@@ -1464,6 +1653,13 @@ export interface components {
             /** Format: date-time */
             readonly diperbarui: string;
         };
+        PatchedKaryawanAdmin: {
+            readonly id?: number;
+            nama?: string;
+            hp?: string;
+            /** @default true */
+            aktif: boolean;
+        };
         PatchedKategoriAdmin: {
             readonly id?: number;
             nama?: string;
@@ -1575,6 +1771,10 @@ export interface components {
         PatchedUbahJumlah: {
             jumlah?: number;
         };
+        PatchedUbahShift: {
+            /** Format: int64 */
+            saldo_awal?: number;
+        };
         PatchedUlasanAdmin: {
             readonly id?: number;
             readonly produk?: string;
@@ -1609,6 +1809,7 @@ export interface components {
             /** @description Harga beli/HPP, Rupiah tanpa desimal; hanya untuk admin */
             harga_beli?: number;
             readonly qr_token?: string;
+            readonly barcode?: string;
             aktif?: boolean;
             readonly stok?: number;
             readonly status_stok?: string;
@@ -1689,6 +1890,18 @@ export interface components {
             jam_tutup?: string | null;
             readonly hari_operasional: components["schemas"]["HariOperasionalEnum"][];
             pengumuman?: string;
+        };
+        Pengeluaran: {
+            readonly id: number;
+            /** Format: date-time */
+            waktu: string;
+            jumlah: number;
+            keterangan: string;
+        };
+        PengeluaranBaru: {
+            /** Format: int64 */
+            jumlah: number;
+            keterangan: string;
         };
         Pengiriman: {
             readonly biaya_flat: number;
@@ -1879,6 +2092,17 @@ export interface components {
             readonly secret: string;
             readonly otpauth_uri: string;
         };
+        Shift: {
+            readonly id: number;
+            pemegang: string;
+            saldo_awal: number;
+            uang_aktual: number | null;
+            /** Format: date-time */
+            dibuka: string;
+            /** Format: date-time */
+            ditutup: string | null;
+            pengeluaran: components["schemas"]["Pengeluaran"][];
+        };
         /**
          * @description * `admin` - admin
          *     * `kasir` - kasir
@@ -1945,6 +2169,10 @@ export interface components {
          * @enum {string}
          */
         TeknikEnum: "tulis" | "cap" | "kombinasi";
+        TutupShift: {
+            /** Format: int64 */
+            uang_aktual: number;
+        };
         Ulasan: {
             readonly id: number;
             readonly nama: string;
@@ -1997,6 +2225,7 @@ export interface components {
             /** @description Harga beli/HPP, Rupiah tanpa desimal; hanya untuk admin */
             harga_beli?: number;
             readonly qr_token: string;
+            readonly barcode: string;
             aktif?: boolean;
             readonly stok: number;
             readonly status_stok: string;
@@ -2015,6 +2244,7 @@ export interface components {
             readonly id: number;
             nama: string;
             sku: string;
+            readonly barcode: string;
             warna: string;
             ukuran: string;
             harga: number;
@@ -2458,6 +2688,330 @@ export interface operations {
             };
         };
     };
+    v1_kasir_absensi_list: {
+        parameters: {
+            query?: {
+                /** @description YYYY-MM-DD */
+                tanggal?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Absensi"][];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Galat"];
+                };
+            };
+        };
+    };
+    v1_kasir_absensi_masuk_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Absen"];
+                "application/x-www-form-urlencoded": components["schemas"]["Absen"];
+                "multipart/form-data": components["schemas"]["Absen"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Absensi"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Galat"];
+                };
+            };
+        };
+    };
+    v1_kasir_absensi_pulang_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Absen"];
+                "application/x-www-form-urlencoded": components["schemas"]["Absen"];
+                "multipart/form-data": components["schemas"]["Absen"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Absensi"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Galat"];
+                };
+            };
+        };
+    };
+    v1_kasir_karyawan_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Karyawan"][];
+                };
+            };
+        };
+    };
+    v1_kasir_karyawan_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KaryawanAdmin"];
+                "application/x-www-form-urlencoded": components["schemas"]["KaryawanAdmin"];
+                "multipart/form-data": components["schemas"]["KaryawanAdmin"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaryawanAdmin"];
+                };
+            };
+        };
+    };
+    v1_kasir_karyawan_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedKaryawanAdmin"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedKaryawanAdmin"];
+                "multipart/form-data": components["schemas"]["PatchedKaryawanAdmin"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaryawanAdmin"];
+                };
+            };
+        };
+    };
+    v1_kasir_shift_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shift"][];
+                };
+            };
+        };
+    };
+    v1_kasir_shift_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BukaShift"];
+                "application/x-www-form-urlencoded": components["schemas"]["BukaShift"];
+                "multipart/form-data": components["schemas"]["BukaShift"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shift"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Galat"];
+                };
+            };
+        };
+    };
+    v1_kasir_shift_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedUbahShift"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedUbahShift"];
+                "multipart/form-data": components["schemas"]["PatchedUbahShift"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shift"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Galat"];
+                };
+            };
+        };
+    };
+    v1_kasir_shift_pengeluaran_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PengeluaranBaru"];
+                "application/x-www-form-urlencoded": components["schemas"]["PengeluaranBaru"];
+                "multipart/form-data": components["schemas"]["PengeluaranBaru"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shift"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Galat"];
+                };
+            };
+        };
+    };
+    v1_kasir_shift_tutup_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TutupShift"];
+                "application/x-www-form-urlencoded": components["schemas"]["TutupShift"];
+                "multipart/form-data": components["schemas"]["TutupShift"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shift"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Galat"];
+                };
+            };
+        };
+    };
     v1_kasir_varian_retrieve: {
         parameters: {
             query?: never;
@@ -2478,6 +3032,14 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Galat"];
+                };
+            };
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3513,6 +4075,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ulasan"];
+                };
+            };
+        };
+    };
+    v1_katalog_varian_barcode_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/svg+xml": string;
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Galat"];
                 };
             };
         };

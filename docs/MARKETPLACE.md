@@ -32,6 +32,7 @@ Gerbang di frontend ada dua lapis: `middleware.ts` (cek cookie) dan layout `(aku
 - Stok dikunci (`select_for_update`) saat pesanan dibuat, jadi dua checkout bersamaan tidak bisa oversell. Stok berkurang saat pesanan dibuat; pembatalan/kedaluwarsa belum mengembalikan stok.
 - Batas bayar 24 jam. Nomor virtual account saat ini simulasi; ganti dengan respons Midtrans/Xendit saat gateway dipasang (`orders/services.py::buat_pesanan`).
 - Item pesanan menyimpan snapshot nama, harga, SKU.
+- Identifikasi varian di katalog publik tetap memakai `sku`/slug. Barcode Code 128 per varian bersifat operasional (label & POS) dan tidak dikirim ke endpoint katalog publik.
 
 ## Gambar produk
 

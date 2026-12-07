@@ -28,8 +28,9 @@ from apps.accounts.services import client_ip
 from apps.inventory.selectors import available_stocks
 
 from . import services
+from .barcode import barcode_svg, render_label_pdf
 from .models import FotoProduk, Kategori, Motif, PanduanUkuran, Produk, Ulasan, Varian
-from .qr import qr_png, qr_svg, render_label_pdf
+from .qr import qr_png, qr_svg
 from .serializers import (
     DaftarKategoriSerializer,
     DaftarMotifSerializer,
@@ -467,8 +468,27 @@ class QrGambarView(APIView):
         )
 
 
+class BarcodeGambarView(APIView):
+    permission_classes = [IsAdmin]
+
+    def perform_content_negotiation(self, request, force=False):
+        # Endpoint ini hanya mengembalikan SVG, bukan renderer DRF (JSON).
+        return (JSONRenderer(), "json")
+
+    @extend_schema(
+        responses={(200, "image/svg+xml"): OpenApiTypes.BINARY, 404: GalatSerializer}
+    )
+    def get(self, request, pk):
+        varian = get_object_or_404(Varian.objects.exclude(barcode=""), pk=pk)
+        return HttpResponse(barcode_svg(varian), content_type="image/svg+xml")
+
+
 class LabelCetakView(APIView):
     permission_classes = [IsAdmin]
+
+    def perform_content_negotiation(self, request, force=False):
+        # Respons PDF dibuat HttpResponse langsung; negotiation DRF (JSON saja) akan menolak Accept: application/pdf.
+        return (JSONRenderer(), "json")
 
     @extend_schema(
         request=LabelCetakSerializer,

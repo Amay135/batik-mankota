@@ -63,8 +63,8 @@ function reset() {
         aktif: true,
         dibuat: sekarang,
         varian: [
-          { id: 1, produk: 1, warna: "soga", ukuran: "M", sku: "PARANG-M", harga_beli: 200000, qr_token: "tok-parang-m", aktif: true, stok: 8, status_stok: "Tersedia" },
-          { id: 2, produk: 1, warna: "soga", ukuran: "L", sku: "PARANG-L", harga_beli: 200000, qr_token: "tok-parang-l", aktif: true, stok: 2, status_stok: "Tinggal sedikit" },
+          { id: 1, produk: 1, warna: "soga", ukuran: "M", sku: "PARANG-M", harga_beli: 200000, qr_token: "tok-parang-m", barcode: "1111111111", aktif: true, stok: 8, status_stok: "Tersedia" },
+          { id: 2, produk: 1, warna: "soga", ukuran: "L", sku: "PARANG-L", harga_beli: 200000, qr_token: "tok-parang-l", barcode: "2222222222", aktif: true, stok: 2, status_stok: "Tinggal sedikit" },
         ],
         foto: [],
       },
@@ -85,6 +85,34 @@ function reset() {
         cerita_judul: "",
         cerita_isi: "",
         harga: 150000,
+        rating: "0",
+        jumlah_ulasan: 0,
+        terjual: 0,
+        unggulan: false,
+        aktif: true,
+        dibuat: sekarang,
+        varian: [
+          { id: 90, produk: 2, warna: "indigo", ukuran: "ALL", sku: "PARANG-XL", harga_beli: 100000, qr_token: "tok-parang-xl", barcode: "3333333333", aktif: false, stok: 0, status_stok: "Habis" },
+        ],
+        foto: [],
+      },
+      {
+        id: 3,
+        nama: "Batik Tanpa Varian",
+        slug: "batik-tanpa-varian",
+        kategori: 1,
+        teknik: "tulis",
+        motif: "parang",
+        bentuk: "kemeja",
+        warna_utama: "indigo",
+        koleksi: "",
+        perajin: "",
+        deskripsi: "",
+        bahan_detail: "",
+        perawatan: "",
+        cerita_judul: "",
+        cerita_isi: "",
+        harga: 100000,
         rating: "0",
         jumlah_ulasan: 0,
         terjual: 0,
@@ -143,7 +171,7 @@ function reset() {
       ],
       diperbarui: sekarang,
     },
-    urut: { kategori: 3, motif: 3, produk: 3, varian: 3, foto: 1, ulasan: 1, panduan: 2, opname: 1, mutasi: 2, pelanggan: 3 },
+    urut: { kategori: 3, motif: 3, produk: 4, varian: 3, foto: 1, ulasan: 1, panduan: 2, opname: 1, mutasi: 2, pelanggan: 3 },
   };
 }
 reset();
@@ -236,6 +264,31 @@ function butuhAdmin(req, res, wajib2fa = true) {
     return null;
   }
   return u;
+}
+
+function butuhKasir(req, res) {
+  const s = sesi(req);
+  const u = s ? state.users.find((x) => x.id === s.userId) : null;
+  if (!u || (u.role !== "kasir" && u.role !== "admin")) {
+    kirim(res, 403, { detail: "Hanya kasir atau admin." });
+    return null;
+  }
+  if (u.role === "admin" && !s.verified) {
+    kirim(res, 403, { detail: "Verifikasi 2FA diperlukan." });
+    return null;
+  }
+  return u;
+}
+
+function cariVarianScan(token) {
+  for (const produk of state.produk) {
+    for (const varian of produk.varian) {
+      if (varian.barcode === token || varian.qr_token === token || varian.sku === token) {
+        return { produk, varian };
+      }
+    }
+  }
+  return null;
 }
 
 function statusStok(tersedia) {
@@ -616,6 +669,7 @@ const server = createServer(async (req, res) => {
       sku: data.sku,
       harga_beli: Number(data.harga_beli ?? 0),
       qr_token: `tok-${data.sku}`,
+      barcode: `100000000${state.urut.varian}`,
       aktif: data.aktif ?? true,
       stok: 0,
       status_stok: "Habis",
@@ -759,8 +813,52 @@ const server = createServer(async (req, res) => {
     return;
   }
 
+  const barcodeVarian = path.match(/^\/api\/v1\/katalog\/varian\/(\d+)\/barcode$/);
+  if (barcodeVarian && method === "GET") {
+    if (!butuhAdmin(req, res)) return;
+    res.writeHead(200, { "content-type": "image/svg+xml" });
+    res.end('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="36"><rect width="96" height="36" fill="#fff"/><g fill="#000"><rect x="4" width="3" height="36"/><rect x="12" width="2" height="36"/><rect x="20" width="4" height="36"/><rect x="30" width="2" height="36"/><rect x="38" width="3" height="36"/></g></svg>');
+    return;
+  }
+
+  const scanVarian = path.match(/^\/api\/v1\/kasir\/varian\/([^/]+)$/);
+  if (scanVarian && method === "GET") {
+    if (!butuhKasir(req, res)) return;
+    const token = decodeURIComponent(scanVarian[1]);
+    const hasil = cariVarianScan(token);
+    if (!hasil) {
+      kirim(res, 404, { code: "VARIAN_TIDAK_DITEMUKAN", message: "Varian tidak ditemukan." });
+      return;
+    }
+    if (!hasil.varian.aktif || !hasil.produk.aktif) {
+      kirim(res, 409, { code: "VARIAN_NONAKTIF", message: "Varian tidak aktif dan tidak bisa dijual." });
+      return;
+    }
+    const stok = state.stok.find((s) => s.varian === hasil.varian.id);
+    kirim(res, 200, {
+      id: hasil.varian.id,
+      nama: hasil.produk.nama,
+      sku: hasil.varian.sku,
+      barcode: hasil.varian.barcode,
+      warna: hasil.varian.warna,
+      ukuran: hasil.varian.ukuran,
+      harga: hasil.produk.harga,
+      stok: (stok?.stok_fisik ?? 0) - (stok?.stok_terpesan ?? 0),
+    });
+    return;
+  }
+
   if (path === "/api/v1/katalog/label" && method === "POST") {
     if (!butuhAdmin(req, res)) return;
+    // Tiru content negotiation Django: PDF wajib Accept application/pdf, body wajib JSON.
+    if (!String(req.headers.accept ?? "").includes("application/pdf")) {
+      kirim(res, 406, { detail: "Permintaan dengan header Accept ini tidak dapat dipenuhi." });
+      return;
+    }
+    if (!String(req.headers["content-type"] ?? "").includes("application/json")) {
+      kirim(res, 415, { detail: "Tipe media yang dikirim tidak didukung." });
+      return;
+    }
     const data = await bacaBody(req);
     if (data.produk) {
       const produk = state.produk.find((p) => p.id === Number(data.produk));

@@ -235,8 +235,8 @@ ADMIN_CAPABILITIES += [
 ]
 
 
-def _label_qr(path, method, *, roles):
-    # ADM-11 = Label QR (PRD F-INV-02; ARSITEKTUR 6.5), termasuk lookup hasil scan.
+def _label_barcode(path, method, *, roles):
+    # ADM-11 = Label barcode Code 128 (PRD F-INV-02; ARSITEKTUR 6.5), termasuk lookup scan.
     return {
         "id": "ADM-11",
         "rujukan": "PRD F-INV-02; ARSITEKTUR 6.5",
@@ -249,9 +249,12 @@ def _label_qr(path, method, *, roles):
 
 
 ADMIN_CAPABILITIES += [
-    _label_qr("/api/v1/katalog/varian/<int:pk>/qr/", "GET", roles=("admin",)),
-    _label_qr("/api/v1/katalog/label/", "POST", roles=("admin",)),
-    _label_qr("/api/v1/kasir/varian/<str:token>/", "GET", roles=("admin", "kasir")),
+    _label_barcode("/api/v1/katalog/varian/<int:pk>/qr/", "GET", roles=("admin",)),
+    _label_barcode("/api/v1/katalog/varian/<int:pk>/barcode/", "GET", roles=("admin",)),
+    _label_barcode("/api/v1/katalog/label/", "POST", roles=("admin",)),
+    _label_barcode(
+        "/api/v1/kasir/varian/<str:token>/", "GET", roles=("admin", "kasir")
+    ),
     {
         "id": "ADM-17",
         "rujukan": "PRD 1 tujuan 4; F-FIN-05 (penjualan harian, stok menipis); ARSITEKTUR 8.3",

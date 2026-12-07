@@ -191,3 +191,15 @@ Dibuat dari screenshot Figma. Nilai warna, ukuran, dan teks adalah **estimasi vi
 - Teks asli di announcement bar, menu navbar, nama produk, harga, angka statistik, dan isi testimoni (di screenshot terlalu kecil untuk dibaca akurat).
 - Apakah kartu hero mengambang punya aksi (tombol) atau hanya info.
 - Nilai radius dan spacing yang tepat.
+
+---
+
+## 9. Label Produk (Dashboard Inventaris)
+
+Dicetak dari tab **Inventaris → Label Barcode**. Ukuran 40x30 mm dan 58x40 mm.
+
+- Atas: nama produk (maks. 2 baris), lalu `SKU · Ukuran`, lalu harga jual.
+- Bawah: barcode Code 128 selebar area label, zona sunyi 10 modul di kiri/kanan, nilai 10 digit dicetak kecil di bawahnya.
+- Tanpa harga beli/HPP. Batang tidak boleh tertutup teks.
+- Nama/SKU yang terlalu panjang dipotong dengan elipsis agar tetap di dalam label; ukuran font label tidak dikecilkan dan barcode tidak diubah.
+- Pratinjau layar memakai SVG dari API; PDF memakai vektor yang sama. Salinan 1–100 per varian, maksimal 500 halaman per cetak.
