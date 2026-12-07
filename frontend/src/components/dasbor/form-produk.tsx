@@ -3,7 +3,9 @@
 import { useState } from "react";
 
 import { api, galatPerField, pesanAksi } from "@/lib/api";
+import { galatFoto, MAKS_FOTO } from "@/lib/foto";
 import { rupiah } from "@/lib/format";
+import { skuOtomatis } from "@/lib/sku";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { FotoAdmin, KategoriAdmin, MotifAdmin, ProdukAdmin, VarianAdmin } from "@/types/skema";
@@ -46,9 +48,13 @@ type FormVarian = {
   warna: VarianAdmin["warna"];
   ukuran: VarianAdmin["ukuran"];
   sku: string;
+  // SKU lama selalu manual; SKU baru mengikuti generator sampai admin mengetik.
+  skuManual: boolean;
   harga_beli: string;
   aktif: boolean;
 };
+
+type Unggahan = { file: File; url: string };
 
 type Props = {
   produk: ProdukAdmin | null;
@@ -86,9 +92,14 @@ function varianAwal(p: ProdukAdmin | null): FormVarian[] {
     warna: v.warna,
     ukuran: v.ukuran,
     sku: v.sku,
+    skuManual: true,
     harga_beli: String(v.harga_beli ?? 0),
     aktif: v.aktif ?? true,
   }));
+}
+
+function buangUrl(unggahan: Unggahan) {
+  URL.revokeObjectURL(unggahan.url);
 }
 
 export function FormProduk({ produk, kategori, motif, onTutup, onBerhasil }: Props) {
@@ -98,33 +109,75 @@ export function FormProduk({ produk, kategori, motif, onTutup, onBerhasil }: Pro
   const [galatField, setGalatField] = useState<Record<string, string>>({});
   const [galatUmum, setGalatUmum] = useState("");
   const [proses, setProses] = useState(false);
-  const [unggahan, setUnggahan] = useState<{ file: File; alt: string; urutan: string }[]>([]);
-  const [galatFoto, setGalatFoto] = useState("");
-  const [pesanFoto, setPesanFoto] = useState("");
+  const [unggahan, setUnggahan] = useState<Unggahan[]>([]);
+  const [utamaBaru, setUtamaBaru] = useState<number | null>(null);
+  const [galatBerkas, setGalatBerkas] = useState("");
 
   function ubah<K extends keyof Form>(kunci: K, nilai: Form[K]) {
     setForm((f) => ({ ...f, [kunci]: nilai }));
   }
 
+  function ubahNama(nilai: string) {
+    setForm((f) => ({ ...f, nama: nilai }));
+    // SKU yang belum disentuh admin mengikuti nama produk; SKU manual dibiarkan.
+    setVarian((rows) =>
+      rows.map((row) =>
+        row.skuManual ? row : { ...row, sku: skuOtomatis(nilai, row.warna, row.ukuran) },
+      ),
+    );
+  }
+
   function ubahVarian(i: number, nilai: Partial<FormVarian>) {
-    setVarian((v) => v.map((row, j) => (j === i ? { ...row, ...nilai } : row)));
+    setVarian((rows) =>
+      rows.map((row, j) => {
+        if (j !== i) return row;
+        const baru = { ...row, ...nilai };
+        const gantiAtribut = nilai.warna !== undefined || nilai.ukuran !== undefined;
+        if (gantiAtribut && !baru.skuManual) {
+          baru.sku = skuOtomatis(form.nama, baru.warna, baru.ukuran);
+        }
+        return baru;
+      }),
+    );
   }
 
   function tambahVarian() {
     setVarian((v) => [
       ...v,
-      { warna: "indigo", ukuran: "M", sku: "", harga_beli: "0", aktif: true },
+      {
+        warna: "indigo",
+        ukuran: "M",
+        sku: skuOtomatis(form.nama, "indigo", "M"),
+        skuManual: false,
+        harga_beli: "0",
+        aktif: true,
+      },
     ]);
+  }
+
+  function isiVarian(v: FormVarian) {
+    return {
+      warna: v.warna,
+      ukuran: v.ukuran,
+      // Kosong = biarkan backend membuat SKU otomatis.
+      sku: v.skuManual ? v.sku.trim() : "",
+      harga_beli: Number(v.harga_beli),
+      aktif: v.aktif,
+    };
   }
 
   async function simpan(e: React.FormEvent) {
     e.preventDefault();
     setGalatField({});
     setGalatUmum("");
-    if (varian.some((v) => !v.sku.trim())) {
-      setGalatField({ varian: "SKU varian wajib diisi." });
+    setGalatBerkas("");
+
+    const kombinasi = varian.map((v) => `${v.warna}-${v.ukuran}`);
+    if (new Set(kombinasi).size !== kombinasi.length) {
+      setGalatField({ varian: "Ada kombinasi warna dan ukuran yang sama." });
       return;
     }
+
     setProses(true);
     const body = {
       nama: form.nama,
@@ -146,35 +199,80 @@ export function FormProduk({ produk, kategori, motif, onTutup, onBerhasil }: Pro
       aktif: form.aktif,
     };
     try {
-      let id = produk?.id;
-      if (id) {
-        await api(`/katalog/kelola/produk/${id}/`, { method: "PATCH", body });
-      } else {
-        const baru = await api<ProdukAdmin>("/katalog/kelola/produk/", { method: "POST", body });
-        id = baru.id;
-      }
-      for (const v of varian) {
-        const isi = {
-          warna: v.warna,
-          ukuran: v.ukuran,
-          sku: v.sku.trim(),
-          harga_beli: Number(v.harga_beli),
-          aktif: v.aktif,
-        };
-        if (v.id) {
-          await api(`/katalog/kelola/varian/${v.id}/`, { method: "PATCH", body: isi });
-        } else {
-          await api(`/katalog/kelola/produk/${id}/varian/`, { method: "POST", body: isi });
+      if (!produk) {
+        // Produk, varian, dan foto lahir dalam satu transaksi backend.
+        const fd = new FormData();
+        for (const [kunci, nilai] of Object.entries(body)) {
+          fd.append(kunci, String(nilai));
         }
-      }
-      // Varian yang dihapus dari form dinonaktifkan, bukan dihapus permanen.
-      const tersisa = new Set(varian.map((v) => v.id).filter((x): x is number => x !== undefined));
-      for (const lama of produk?.varian ?? []) {
-        if (!tersisa.has(lama.id)) {
-          await api(`/katalog/kelola/varian/${lama.id}/`, {
+        fd.append("varian", JSON.stringify(varian.map(isiVarian)));
+        const berkas = [...unggahan];
+        if (utamaBaru !== null && utamaBaru > 0) {
+          const [utama] = berkas.splice(utamaBaru, 1);
+          berkas.unshift(utama);
+        }
+        for (const u of berkas) fd.append("foto", u.file);
+        await api<ProdukAdmin>("/katalog/kelola/produk/", { method: "POST", body: fd });
+        unggahan.forEach(buangUrl);
+      } else {
+        const id = produk.id;
+        await api(`/katalog/kelola/produk/${id}/`, { method: "PATCH", body });
+        for (const v of varian) {
+          const isi = isiVarian(v);
+          if (v.id) {
+            await api(`/katalog/kelola/varian/${v.id}/`, { method: "PATCH", body: isi });
+          } else {
+            await api(`/katalog/kelola/produk/${id}/varian/`, { method: "POST", body: isi });
+          }
+        }
+        // Varian yang dihapus dari form dinonaktifkan, bukan dihapus permanen.
+        const tersisa = new Set(
+          varian.map((v) => v.id).filter((x): x is number => x !== undefined),
+        );
+        for (const lama of produk.varian) {
+          if (!tersisa.has(lama.id)) {
+            await api(`/katalog/kelola/varian/${lama.id}/`, {
+              method: "PATCH",
+              body: { aktif: false },
+            });
+          }
+        }
+
+        const hasil: FotoAdmin[] = [];
+        let terunggah = 0;
+        try {
+          for (const u of unggahan) {
+            const fd = new FormData();
+            fd.append("gambar", u.file);
+            fd.append("jenis", "depan");
+            fd.append("alt", form.nama);
+            fd.append("urutan", String(foto.length + terunggah));
+            hasil.push(
+              await api<FotoAdmin>(`/katalog/kelola/produk/${id}/foto/`, {
+                method: "POST",
+                body: fd,
+              }),
+            );
+            terunggah += 1;
+          }
+        } catch (err) {
+          // Yang sudah terunggah tidak perlu dipilih ulang.
+          setUnggahan((rows) => rows.slice(terunggah));
+          unggahan.slice(0, terunggah).forEach(buangUrl);
+          throw err;
+        }
+        // Tandai tersimpan lebih dulu agar retry tidak mengunggah ulang.
+        setUnggahan([]);
+        unggahan.forEach(buangUrl);
+        setFoto((f) => [...f, ...hasil]);
+
+        const utama = utamaBaru !== null ? hasil[utamaBaru] : undefined;
+        if (utama) {
+          await api(`/katalog/kelola/foto/${utama.id}/`, {
             method: "PATCH",
-            body: { aktif: false },
+            body: { utama: true },
           });
+          setFoto((f) => [utama, ...f.filter((x) => x.id !== utama.id)]);
         }
       }
       await onBerhasil(produk ? "Produk diperbarui." : "Produk ditambahkan.");
@@ -188,38 +286,47 @@ export function FormProduk({ produk, kategori, motif, onTutup, onBerhasil }: Pro
 
   function pilihBerkas(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
-    setUnggahan((u) => [
-      ...u,
-      ...files.map((file, i) => ({ file, alt: "", urutan: String(foto.length + u.length + i) })),
-    ]);
     e.target.value = "";
+    const pesan: string[] = [];
+    const baru: Unggahan[] = [];
+    for (const file of files) {
+      if (foto.length + unggahan.length + baru.length >= MAKS_FOTO) {
+        pesan.push(`Maksimal ${MAKS_FOTO} foto per produk.`);
+        break;
+      }
+      const galat = galatFoto(file);
+      if (galat) {
+        pesan.push(galat);
+        continue;
+      }
+      baru.push({ file, url: URL.createObjectURL(file) });
+    }
+    if (baru.length) setUnggahan((u) => [...u, ...baru]);
+    setGalatBerkas(pesan.join(" "));
   }
 
-  async function unggahFoto() {
-    if (!produk?.id || unggahan.length === 0) return;
+  function hapusUnggahan(i: number) {
+    const target = unggahan[i];
+    if (target) buangUrl(target);
+    setUnggahan((rows) => rows.filter((_, j) => j !== i));
+    setUtamaBaru((u) => (u === null ? null : u === i ? null : u > i ? u - 1 : u));
+  }
+
+  async function jadikanUtamaLama(id: number) {
     setProses(true);
-    setGalatFoto("");
-    setPesanFoto("");
+    setGalatBerkas("");
     try {
-      const hasil: FotoAdmin[] = [];
-      for (const u of unggahan) {
-        const fd = new FormData();
-        fd.append("gambar", u.file);
-        fd.append("jenis", "depan");
-        fd.append("alt", u.alt);
-        fd.append("urutan", u.urutan);
-        hasil.push(
-          await api<FotoAdmin>(`/katalog/kelola/produk/${produk.id}/foto/`, {
-            method: "POST",
-            body: fd,
-          }),
-        );
-      }
-      setFoto((f) => [...f, ...hasil]);
-      setUnggahan([]);
-      setPesanFoto(`${hasil.length} foto diunggah.`);
+      await api(`/katalog/kelola/foto/${id}/`, {
+        method: "PATCH",
+        body: { utama: true },
+      });
+      setUtamaBaru(null);
+      setFoto((f) => {
+        const utama = f.find((x) => x.id === id);
+        return utama ? [utama, ...f.filter((x) => x.id !== id)] : f;
+      });
     } catch (err) {
-      setGalatFoto(pesanAksi(err) || "Gagal mengunggah foto.");
+      setGalatBerkas(pesanAksi(err) || "Gagal menjadikan foto utama.");
     } finally {
       setProses(false);
     }
@@ -227,12 +334,12 @@ export function FormProduk({ produk, kategori, motif, onTutup, onBerhasil }: Pro
 
   async function hapusFoto(id: number) {
     setProses(true);
-    setGalatFoto("");
+    setGalatBerkas("");
     try {
       await api(`/katalog/kelola/foto/${id}/`, { method: "DELETE" });
       setFoto((f) => f.filter((x) => x.id !== id));
     } catch (err) {
-      setGalatFoto(pesanAksi(err) || "Gagal menghapus foto.");
+      setGalatBerkas(pesanAksi(err) || "Gagal menghapus foto.");
     } finally {
       setProses(false);
     }
@@ -245,17 +352,32 @@ export function FormProduk({ produk, kategori, motif, onTutup, onBerhasil }: Pro
     </label>
   );
 
+  const totalFoto = foto.length + unggahan.length;
+  // Tanpa foto tersimpan, foto baru pertama otomatis menjadi utama.
+  const indeksUtamaBaru =
+    utamaBaru ?? (foto.length === 0 && unggahan.length > 0 ? 0 : null);
+
   return (
     <ModalDasbor terbuka judul={produk ? `Ubah ${produk.nama}` : "Tambah produk"} onTutup={onTutup}>
       <form onSubmit={simpan} className="space-y-5">
         <div className="grid gap-3 sm:grid-cols-2">
           {kolom(
             "Nama",
-            <Input value={form.nama} onChange={(e) => ubah("nama", e.target.value)} required />,
+            <>
+              <Input value={form.nama} onChange={(e) => ubahNama(e.target.value)} required />
+              {galatField.nama && (
+                <span role="alert" className="galat-dasbor">{galatField.nama}</span>
+              )}
+            </>,
           )}
           {kolom(
             "Slug",
-            <Input value={form.slug} onChange={(e) => ubah("slug", e.target.value)} required />,
+            <>
+              <Input value={form.slug} onChange={(e) => ubah("slug", e.target.value)} required />
+              {galatField.slug && (
+                <span role="alert" className="galat-dasbor">{galatField.slug}</span>
+              )}
+            </>,
           )}
           {kolom(
             "Kategori",
@@ -323,13 +445,18 @@ export function FormProduk({ produk, kategori, motif, onTutup, onBerhasil }: Pro
           )}
           {kolom(
             "Harga jual (Rupiah)",
-            <Input
-              type="number"
-              min={0}
-              value={form.harga}
-              onChange={(e) => ubah("harga", e.target.value)}
-              required
-            />,
+            <>
+              <Input
+                type="number"
+                min={0}
+                value={form.harga}
+                onChange={(e) => ubah("harga", e.target.value)}
+                required
+              />
+              {galatField.harga && (
+                <span role="alert" className="galat-dasbor">{galatField.harga}</span>
+              )}
+            </>,
           )}
           {kolom(
             "Koleksi",
@@ -418,10 +545,11 @@ export function FormProduk({ produk, kategori, motif, onTutup, onBerhasil }: Pro
                   <div className="sm:col-span-2">
                     <Input
                       aria-label="SKU"
-                      placeholder="SKU"
+                      placeholder="SKU otomatis"
                       value={v.sku}
-                      onChange={(e) => ubahVarian(i, { sku: e.target.value })}
-                      required
+                      onChange={(e) =>
+                        ubahVarian(i, { sku: e.target.value, skuManual: true })
+                      }
                     />
                     {galatField.sku && <span role="alert" className="galat-dasbor">{galatField.sku}</span>}
                   </div>
@@ -479,91 +607,119 @@ export function FormProduk({ produk, kategori, motif, onTutup, onBerhasil }: Pro
         </section>
 
         <section aria-labelledby="judul-foto-form">
-          <h3 id="judul-foto-form" className="font-sans text-[12.5px] font-semibold">Foto produk</h3>
-          {!produk ? (
-            <p className="py-2 text-[11.5px] text-dash-text-muted">
-              Simpan produk dulu untuk mengunggah foto.
-            </p>
-          ) : (
-            <div className="mt-2 space-y-2">
-              {foto.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {foto.map((f) => (
-                    <div key={f.id} className="w-24 rounded-md border border-dash-border p-1">
-                      {f.url ? (
-                        <img src={f.url} alt={f.alt || "Foto produk"} className="h-20 w-full object-cover" />
-                      ) : (
-                        <div className="flex h-20 items-center justify-center text-[10px] text-dash-text-muted">
-                          Tanpa gambar
-                        </div>
-                      )}
-                      <div className="mt-1 flex items-center justify-between text-[10px]">
-                        <span className="text-dash-text-muted">#{f.urutan}</span>
-                        <button
-                          type="button"
-                          className="text-dash-text-muted underline"
-                          onClick={() => hapusFoto(f.id)}
-                          disabled={proses}
-                        >
-                          Hapus
-                        </button>
-                      </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="judul-foto-form" className="font-sans text-[12.5px] font-semibold">
+              Foto produk
+            </h3>
+            <span className="text-[11px] text-dash-text-muted">
+              {totalFoto} dari {MAKS_FOTO} foto
+            </span>
+          </div>
+          <p className="mt-1 text-[11px] text-dash-text-muted">
+            JPG, PNG, atau WebP · maksimal 5 MB per file. Foto utama tampil sebagai
+            thumbnail produk.
+          </p>
+
+          {totalFoto > 0 && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {foto.map((f, i) => (
+                <div key={f.id} className="w-28 rounded-md border border-dash-border p-1">
+                  {f.url ? (
+                    <img
+                      src={f.url}
+                      alt={f.alt || "Foto produk"}
+                      className="h-20 w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-20 items-center justify-center text-[10px] text-dash-text-muted">
+                      Tanpa gambar
                     </div>
-                  ))}
-                </div>
-              )}
-              <input
-                type="file"
-                accept="image/*"
-                multiple
-                aria-label="Pilih foto"
-                className="block text-[11.5px]"
-                onChange={pilihBerkas}
-              />
-              {unggahan.map((u, i) => (
-                <div key={`${u.file.name}-${i}`} className="grid gap-2 sm:grid-cols-5">
-                  <span className="truncate text-[11px] sm:col-span-2">{u.file.name}</span>
-                  <Input
-                    aria-label={`Teks alternatif ${u.file.name}`}
-                    placeholder="Teks alternatif"
-                    value={u.alt}
-                    onChange={(e) =>
-                      setUnggahan((rows) => rows.map((r, j) => (j === i ? { ...r, alt: e.target.value } : r)))
-                    }
-                  />
-                  <Input
-                    aria-label={`Urutan ${u.file.name}`}
-                    type="number"
-                    min={0}
-                    value={u.urutan}
-                    onChange={(e) =>
-                      setUnggahan((rows) => rows.map((r, j) => (j === i ? { ...r, urutan: e.target.value } : r)))
-                    }
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setUnggahan((rows) => rows.filter((_, j) => j !== i))}
-                  >
-                    Batal
-                  </Button>
+                  )}
+                  <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-[10px]">
+                    {i === 0 && utamaBaru === null ? (
+                      <span className="lencana lencana-utama">Utama</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="text-dash-text-muted underline"
+                        onClick={() => jadikanUtamaLama(f.id)}
+                        disabled={proses}
+                      >
+                        Jadikan utama
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="text-dash-text-muted underline"
+                      onClick={() => hapusFoto(f.id)}
+                      disabled={proses}
+                    >
+                      Hapus
+                    </button>
+                  </div>
                 </div>
               ))}
-              {unggahan.length > 0 && (
-                <Button type="button" variant="outline" size="sm" onClick={unggahFoto} disabled={proses}>
-                  Unggah {unggahan.length} foto
-                </Button>
-              )}
-              {galatFoto && <ErrorState pesan={galatFoto} />}
-              {pesanFoto && <p role="status" className="text-[11px] text-dash-text-muted">{pesanFoto}</p>}
+              {unggahan.map((u, i) => (
+                <div key={u.url} className="w-28 rounded-md border border-dash-border p-1">
+                  <img
+                    src={u.url}
+                    alt={`Pratinjau ${u.file.name}`}
+                    className="h-20 w-full object-cover"
+                  />
+                  <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-[10px]">
+                    {i === indeksUtamaBaru ? (
+                      <span className="lencana lencana-utama">Utama</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="text-dash-text-muted underline"
+                        onClick={() => setUtamaBaru(i)}
+                        disabled={proses}
+                      >
+                        Jadikan utama
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="text-dash-text-muted underline"
+                      onClick={() => hapusUnggahan(i)}
+                      disabled={proses}
+                    >
+                      Hapus
+                    </button>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
+
+          <div className="mt-2">
+            <Button asChild variant="outline" size="sm">
+              <label htmlFor="foto-input" className="cursor-pointer">
+                Tambah foto
+              </label>
+            </Button>
+            <input
+              id="foto-input"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              aria-label="Pilih foto"
+              className="sr-only"
+              onChange={pilihBerkas}
+            />
+          </div>
+          {unggahan.length > 0 && (
+            <p role="status" className="mt-1 text-[11px] text-dash-text-muted">
+              {unggahan.length} foto dipilih, menunggu disimpan.
+            </p>
+          )}
+          {galatBerkas && <ErrorState pesan={galatBerkas} />}
         </section>
 
         {galatUmum && <ErrorState pesan={galatUmum} />}
         {Object.entries(galatField)
-          .filter(([k]) => k !== "sku" && k !== "varian")
+          .filter(([k]) => !["sku", "varian", "nama", "slug", "harga"].includes(k))
           .map(([k, v]) => (
             <p key={k} role="alert" className="galat-dasbor">{k}: {v}</p>
           ))}
