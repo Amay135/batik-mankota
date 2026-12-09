@@ -143,7 +143,7 @@ mankota/
 
 ### Aturan dependensi (backend)
 - `inventory` tidak bergantung pada `pos`/`orders`; keduanya **memanggil** `inventory.services`.
-- `finance` dan `crm` **mendengarkan** event dari `pos`, `orders`, `procurement`; tidak dipanggil balik.
+- `reports` dan `finance` saat ini **membaca** model transaksi (`orders`, `procurement`, `finance`) lewat selector (query-based). Event-driven `finance_transaction` belum diterapkan; jangan menambah listener hanya untuk menyesuaikan dokumen.
 - Akses data modul lain lewat `services.py`/`selectors.py`, bukan impor model sembarangan.
 - View DRF tipis; logika di `services.py`.
 
@@ -190,8 +190,12 @@ erDiagram
 | `orders_orderitem` | order_id, variant_id, qty, unit_price, unit_cost (snapshot HPP), discount |
 | `orders_payment` | order_id, method, amount, status, gateway_ref, paid_at |
 | `pos_cashshift` | id, cashier_id, opened_at, closed_at, opening_cash, expected_cash, counted_cash, diff |
-| `procurement_*` | supplier, purchaseorder, poitem, goodsreceipt (PO → terima → ledger stok + hutang) |
-| `finance_*` | account, transaction, expense, payable |
+| `procurement_supplier` | id, nama, kontak, telepon, email, alamat, catatan, aktif, dibuat |
+| `procurement_purchaseorder` | id, nomor (unik), supplier_id, tanggal, status (`draft`/`diajukan`/`diterima_sebagian`/`ditutup`/`selesai`/`dibatalkan`), catatan, total, dibuat_oleh |
+| `procurement_purchaseorderitem` | pesanan_id, varian_id, qty, qty_diterima, unit_cost (snapshot), unik `(pesanan_id, varian_id)` |
+| `procurement_goodsreceipt` | id, nomor (unik), pesanan_id, tanggal, catatan, dibuat_oleh |
+| `procurement_goodsreceiptitem` | penerimaan_id, item_id, qty, unik `(penerimaan_id, item_id)` |
+| `finance_expense` | id, nomor (unik), tanggal, kategori, deskripsi, nominal, metode, status (`draft`/`dikonfirmasi`), catatan, dibuat_oleh, dikonfirmasi_oleh/pada |
 | `crm_customer` | id, user_id (nullable), name, phone (unik), email, tier, points_balance |
 | `store_storesettings` | id (selalu 1), nama_toko, logo, deskripsi, alamat, kota, provinsi, kode_pos, telepon, email, jam_buka, jam_tutup, hari_operasional, pengumuman, diperbarui |
 | `crm_pointledger` | customer_id, delta, reason, order_id, created_at |
@@ -244,7 +248,9 @@ Setelah COMMIT, API katalog langsung menghitung `qty_on_hand − qty_reserved` d
 
 ### 6.3 Penerimaan barang
 
-`procurement.receive_goods(po, items)` → transaksi: validasi sisa PO, `inventory.add_stock(...)` (ledger `PURCHASE_IN`), update HPP rata-rata tertimbang, buat hutang supplier, tawarkan cetak label barcode untuk SKU baru.
+`procurement.services.terima_barang(pesanan_id, items)` → satu transaksi: kunci PO + item (`select_for_update`), validasi sisa, `inventory.add_stock(...)` (ledger `PURCHASE_IN`, `ref_type="purchase_order"`), simpan `qty_diterima`, catat `GoodsReceipt`/item, lalu status `diterima_sebagian` atau `selesai`. Penerimaan melebihi sisa ditolak `409`. Harga beli disimpan sebagai snapshot `unit_cost` pada item PO; `Varian.harga_beli` tidak diubah otomatis. Hutang supplier belum dicatat (fase lanjut).
+
+PO yang diterima sebagian dapat ditutup lewat `POST /pengadaan/pesanan/{id}/tutup/` (status `ditutup`). Penutupan hanya mengubah status; `qty_diterima`, `GoodsReceipt`, `StockMovement`, dan stok tidak berubah. Sisa pesanan dianggap dibatalkan dan dilaporkan terpisah dari "belum diterima".
 
 ### 6.4 Gating login di katalog + cache
 
@@ -298,9 +304,9 @@ Setelah COMMIT, API katalog langsung menghitung `qty_on_hand − qty_reserved` d
 | Pembayaran | `POST /pembayaran/webhook/` | gateway (signature) | rencana |
 | Kasir (POS) | `GET /kasir/varian/`, `GET /kasir/varian/{token}/` (barcode/QR/SKU), `POST /kasir/shift/`, `POST /kasir/transaksi/`, `POST /kasir/transaksi/{nomor}/batal/`, `POST /kasir/retur/` | kasir, admin | sebagian sudah ada |
 | Stok | `GET /stok/`, `GET /stok/menipis/`, `GET /stok/mutasi/`; `POST /stok/penyesuaian/`, `GET/POST /stok/opname/`; `GET /stok/opname/{id}/`, `POST /stok/opname/{id}/terapkan/`; `PATCH /stok/{varian_id}/minimum/` | kasir (stok & menipis), admin (+2FA) | sudah ada |
-| Pengadaan | `/pengadaan/pemasok/`, `/pengadaan/pesanan/`, `/pengadaan/penerimaan/` | admin | rencana |
-| Keuangan | `/keuangan/rekening/`, `/keuangan/pengeluaran/`, `/keuangan/hutang/`, `/laporan/laba-rugi/` | admin | rencana |
-| Laporan | `GET /laporan/penjualan/`, `/laporan/produk-terlaris/`, `/laporan/nilai-stok/`, `/laporan/stok-menipis/`, `/laporan/{nama}/ekspor/` (CSV) | admin (+2FA) | sudah ada |
+| Pengadaan | `GET/POST /pengadaan/pemasok/`, `GET/PATCH /pengadaan/pemasok/{id}/`; `GET/POST /pengadaan/pesanan/`, `GET/PATCH /pengadaan/pesanan/{id}/`; `POST /pengadaan/pesanan/{id}/ajukan/`, `/batal/`, `/tutup/`, `/terima/`; `GET /pengadaan/pesanan/{id}/penerimaan/` | admin (+2FA) | sudah ada |
+| Keuangan | `GET/POST /keuangan/pengeluaran/`, `GET/PATCH/DELETE /keuangan/pengeluaran/{id}/`, `POST /keuangan/pengeluaran/{id}/konfirmasi/` | admin (+2FA) | sudah ada (rekening & hutang belum) |
+| Laporan | `GET /laporan/penjualan/`, `/laporan/produk-terlaris/`, `/laporan/nilai-stok/`, `/laporan/stok-menipis/`, `/laporan/pengadaan/`, `/laporan/supplier/`, `/laporan/pengeluaran/`, `/laporan/keuangan/`, `/laporan/{nama}/ekspor/` (CSV) | admin (+2FA) | sudah ada |
 | Ringkasan dashboard | `GET /laporan/ringkasan/` (KPI hari ini, stok menipis/habis, aktivitas admin) | admin (+2FA) | sudah ada |
 | Pelanggan (CRM) | `GET/POST /pelanggan/`, `GET/PUT/PATCH/DELETE /pelanggan/{id}/`, `GET /pelanggan/ringkasan/`, `GET /pelanggan/{id}/pesanan/` | admin; kasir (cari/daftar) | sudah ada (tanpa member) |
 | Audit | `GET /audit/` | admin | sudah ada |
@@ -438,9 +444,17 @@ Inventaris menggabungkan stok, mutasi, opname, stok menipis, dan label barcode s
 
 ## 11. Keuangan (desain ringkas)
 
-- Event `order_paid`, `goods_received`, `expense_created`, `supplier_paid` → `finance_transaction` (debit/kredit sederhana).
-- HPP per baris penjualan = snapshot `unit_cost` saat transaksi (rata-rata tertimbang).
-- Laporan berat dibuat via Celery lalu di-cache; frontend mengunduh Excel/PDF dari endpoint ekspor.
+- Ringkasan `/laporan/keuangan/` membaca sumber aktual, tanpa angka karangan:
+  - **Penjualan** = pesanan online berstatus dibayar/diproses/dikirim/selesai.
+  - **Nilai PO** = seluruh item yang diajukan (draf & batal tidak dihitung).
+  - **Pembelian diterima** = `Σ qty_diterima × unit_cost`.
+  - **Belum diterima** = sisa nilai PO yang masih berjalan (status diajukan/diterima sebagian).
+  - **Sisa dibatalkan** = sisa nilai PO yang ditutup sebagian (status `ditutup`).
+  - **Pengeluaran operasional** = `Expense` berstatus dikonfirmasi.
+- Pemasukan tercatat = penjualan online; pengeluaran tercatat = pengeluaran operasional. Nilai PO dan pembelian diterima **bukan** pembayaran ke pemasok.
+- **Laba kotor** dan **arus kas** dikembalikan `null` karena snapshot HPP per penjualan dan pembayaran pemasok belum dicatat. Transaksi kasir (POS) belum ada di sistem ini sehingga tidak ikut dihitung.
+- Ekspor CSV memakai mekanisme laporan yang sudah ada (`/laporan/{nama}/ekspor/`).
+- HPP stok saat ini tetap memakai `Varian.harga_beli` untuk valuasi persediaan; penerimaan barang tidak mengubahnya otomatis.
 
 ---
 

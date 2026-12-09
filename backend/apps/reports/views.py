@@ -1,5 +1,6 @@
 import csv
 
+from django.db.models import Sum
 from django.http import HttpResponse
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
@@ -8,20 +9,33 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.permissions import IsAdmin
+from apps.procurement.selectors import nilai_pesanan
 
 from . import selectors
 from .serializers import (
+    BarisPengadaanSerializer,
+    BarisPengeluaranSerializer,
+    BarisSupplierSerializer,
+    FilterKeuanganSerializer,
+    FilterLaporanPengadaanSerializer,
+    FilterLaporanPengeluaranSerializer,
+    FilterLaporanSupplierSerializer,
     FilterNilaiStokSerializer,
     FilterPeriodeSerializer,
     FilterProdukTerlarisSerializer,
     FilterStokMenipisSerializer,
     HalamanNilaiStokSerializer,
+    HalamanPengadaanSerializer,
+    HalamanPengeluaranLaporanSerializer,
     HalamanProdukTerlarisSerializer,
     HalamanStokMenipisSerializer,
+    HalamanSupplierSerializer,
     LaporanPenjualanSerializer,
     NilaiStokSerializer,
     ProdukTerlarisSerializer,
     RingkasanDasborSerializer,
+    RingkasanKeuanganSerializer,
+    RingkasanPengeluaranLaporanSerializer,
     StokMenipisSerializer,
 )
 
@@ -125,6 +139,100 @@ class StokMenipisView(APIView):
         return paginator.get_paginated_response(
             StokMenipisSerializer(halaman, many=True).data
         )
+
+
+# --- Laporan pengadaan & keuangan (tahap 7) --------------------------------
+
+
+class PengadaanView(APIView):
+    permission_classes = [IsAdmin]
+
+    @extend_schema(
+        parameters=[FilterLaporanPengadaanSerializer],
+        responses=HalamanPengadaanSerializer,
+    )
+    def get(self, request):
+        p = _validated(FilterLaporanPengadaanSerializer, request)
+        qs = selectors.laporan_pengadaan(
+            periode=p["periode"],
+            dari=p.get("dari"),
+            sampai=p.get("sampai"),
+            status=p.get("status", ""),
+            supplier_id=p.get("supplier"),
+            q=p.get("q", ""),
+        )
+        paginator = LaporanPagination()
+        halaman = paginator.paginate_queryset(qs, request)
+        return paginator.get_paginated_response(
+            BarisPengadaanSerializer(halaman, many=True).data
+        )
+
+
+class SupplierView(APIView):
+    permission_classes = [IsAdmin]
+
+    @extend_schema(
+        parameters=[FilterLaporanSupplierSerializer],
+        responses=HalamanSupplierSerializer,
+    )
+    def get(self, request):
+        p = _validated(FilterLaporanSupplierSerializer, request)
+        qs = selectors.laporan_supplier(
+            periode=p["periode"],
+            dari=p.get("dari"),
+            sampai=p.get("sampai"),
+            q=p.get("q", ""),
+        )
+        paginator = LaporanPagination()
+        halaman = paginator.paginate_queryset(qs, request)
+        return paginator.get_paginated_response(
+            BarisSupplierSerializer(halaman, many=True).data
+        )
+
+
+class PengeluaranView(APIView):
+    permission_classes = [IsAdmin]
+
+    @extend_schema(
+        parameters=[FilterLaporanPengeluaranSerializer],
+        responses=HalamanPengeluaranLaporanSerializer,
+    )
+    def get(self, request):
+        p = _validated(FilterLaporanPengeluaranSerializer, request)
+        qs = selectors.laporan_pengeluaran(
+            periode=p["periode"],
+            dari=p.get("dari"),
+            sampai=p.get("sampai"),
+            kategori=p.get("kategori", ""),
+            q=p.get("q", ""),
+        )
+        total = qs.aggregate(total=Sum("nominal"))["total"] or 0
+        paginator = LaporanPagination()
+        halaman = paginator.paginate_queryset(qs, request)
+        response = paginator.get_paginated_response(
+            BarisPengeluaranSerializer(halaman, many=True).data
+        )
+        response.data["ringkasan"] = RingkasanPengeluaranLaporanSerializer(
+            {"total_nominal": total}
+        ).data
+        return response
+
+
+class KeuanganView(APIView):
+    permission_classes = [IsAdmin]
+
+    @extend_schema(
+        parameters=[FilterKeuanganSerializer], responses=RingkasanKeuanganSerializer
+    )
+    def get(self, request):
+        p = _validated(FilterKeuanganSerializer, request)
+        data = selectors.ringkasan_keuangan(
+            periode=p["periode"],
+            dari=p.get("dari"),
+            sampai=p.get("sampai"),
+            pecahan=p["pecahan"],
+        )
+        return Response(RingkasanKeuanganSerializer(data).data)
 
 
 # --- Ekspor CSV (read-only, mengikuti filter yang sama dengan API) ----------
@@ -254,11 +362,141 @@ def _ekspor_stok_menipis(p):
     )
 
 
+def _ekspor_pengadaan(p):
+    qs = selectors.laporan_pengadaan(
+        periode=p["periode"],
+        dari=p.get("dari"),
+        sampai=p.get("sampai"),
+        status=p.get("status", ""),
+        supplier_id=p.get("supplier"),
+        q=p.get("q", ""),
+    )
+    rows = []
+    for po in qs:
+        nilai = nilai_pesanan(po)
+        rows.append(
+            (
+                po.nomor,
+                po.supplier.nama,
+                po.tanggal.isoformat(),
+                nilai["nilai_po"],
+                sum(item.qty for item in po.items.all()),
+                sum(item.qty_diterima for item in po.items.all()),
+                nilai["nilai_diterima"],
+                nilai["nilai_belum_diterima"],
+                nilai["nilai_dibatalkan"],
+                po.get_status_display(),
+            )
+        )
+    return _csv(
+        "pengadaan",
+        [
+            "Nomor",
+            "Pemasok",
+            "Tanggal",
+            "Nilai PO",
+            "Jumlah Item",
+            "Diterima",
+            "Nilai Diterima",
+            "Nilai Belum Diterima",
+            "Nilai Dibatalkan",
+            "Status",
+        ],
+        rows,
+    )
+
+
+def _ekspor_supplier(p):
+    qs = selectors.laporan_supplier(
+        periode=p["periode"],
+        dari=p.get("dari"),
+        sampai=p.get("sampai"),
+        q=p.get("q", ""),
+    )
+    return _csv(
+        "supplier",
+        ["Pemasok", "Kontak", "Telepon", "Transaksi", "Total Pembelian", "Terakhir"],
+        [
+            (
+                s.nama,
+                s.kontak,
+                s.telepon,
+                s.jumlah_transaksi,
+                s.total_pembelian or 0,
+                s.terakhir_pembelian.isoformat() if s.terakhir_pembelian else "",
+            )
+            for s in qs
+        ],
+    )
+
+
+def _ekspor_pengeluaran(p):
+    qs = selectors.laporan_pengeluaran(
+        periode=p["periode"],
+        dari=p.get("dari"),
+        sampai=p.get("sampai"),
+        kategori=p.get("kategori", ""),
+        q=p.get("q", ""),
+    )
+    return _csv(
+        "pengeluaran",
+        ["Nomor", "Tanggal", "Kategori", "Deskripsi", "Nominal", "Metode"],
+        [
+            (
+                e.nomor,
+                e.tanggal.isoformat(),
+                e.get_kategori_display(),
+                e.deskripsi,
+                e.nominal,
+                e.get_metode_display(),
+            )
+            for e in qs
+        ],
+    )
+
+
+def _ekspor_keuangan(p):
+    data = selectors.ringkasan_keuangan(
+        periode=p["periode"],
+        dari=p.get("dari"),
+        sampai=p.get("sampai"),
+        pecahan=p["pecahan"],
+    )
+    return _csv(
+        "keuangan",
+        [
+            "Tanggal",
+            "Penjualan",
+            "Nilai PO",
+            "Pembelian Diterima",
+            "Pembelian Belum Diterima",
+            "Pembelian Dibatalkan",
+            "Pengeluaran",
+        ],
+        [
+            (
+                b["tanggal"].isoformat(),
+                b["penjualan"],
+                b["nilai_po"],
+                b["pembelian_diterima"],
+                b["pembelian_belum_diterima"],
+                b["pembelian_dibatalkan"],
+                b["pengeluaran"],
+            )
+            for b in data["grafik"]
+        ],
+    )
+
+
 EKSPOR = {
     "penjualan": (FilterPeriodeSerializer, _ekspor_penjualan),
     "produk-terlaris": (FilterProdukTerlarisSerializer, _ekspor_produk_terlaris),
     "nilai-stok": (FilterNilaiStokSerializer, _ekspor_nilai_stok),
     "stok-menipis": (FilterStokMenipisSerializer, _ekspor_stok_menipis),
+    "pengadaan": (FilterLaporanPengadaanSerializer, _ekspor_pengadaan),
+    "supplier": (FilterLaporanSupplierSerializer, _ekspor_supplier),
+    "pengeluaran": (FilterLaporanPengeluaranSerializer, _ekspor_pengeluaran),
+    "keuangan": (FilterKeuanganSerializer, _ekspor_keuangan),
 }
 
 

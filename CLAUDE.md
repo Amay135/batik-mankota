@@ -101,6 +101,7 @@ npm run e2e            # Playwright (alur kasir & checkout)
 7. Void/retur = entri ledger baru, bukan menghapus riwayat.
 8. Fitur yang menyentuh stok **wajib** punya test, termasuk konkurensi (50 pembeli untuk stok 10 → tepat 10 sukses).
 9. Frontend tidak pernah menghitung atau mengubah stok; ia hanya menampilkan hasil API.
+10. Penerimaan pengadaan **hanya** lewat `procurement.services.terima_barang` → `inventory.add_stock` (ledger `PURCHASE_IN`). Jangan menambah stok langsung dari Purchase Order.
 
 ## Aturan Wajib: Uang & Transaksi
 
@@ -157,7 +158,7 @@ npm run e2e            # Playwright (alur kasir & checkout)
 - Logika bisnis di `services.py`; view DRF tipis; query baca di `selectors.py`; hindari N+1.
 - Type hints di service; linter/formatter **ruff**; keamanan `bandit`.
 - Nama model/field Inggris; label UI Indonesia lewat `verbose_name`/`gettext`.
-- `inventory` tidak boleh mengimpor `pos`/`orders`. `finance` dan `crm` mendengarkan event (`order_paid`, `goods_received`).
+- `inventory` tidak boleh mengimpor `pos`/`orders`. `reports`/`finance` membaca model transaksi lewat selector (query-based); `finance_transaction` event-driven belum diterapkan.
 - Migrasi: satu perubahan logis per migrasi; jangan edit migrasi yang sudah di-merge.
 
 ## Konvensi Frontend
@@ -204,6 +205,8 @@ npm run e2e            # Playwright (alur kasir & checkout)
 - Memakai `float` untuk uang; menghitung total di frontend untuk disimpan.
 - Hard delete transaksi, ledger stok, atau audit log.
 - Mengedit `frontend/src/types/api.d.ts` manual.
+- Menambah stok dari Purchase Order tanpa penerimaan yang valid.
+- Menghitung laba kotor/arus kas dari data yang belum tersedia; tampilkan status belum tersedia.
 - Membuat ulang atau mengubah `Variant.barcode` yang sudah ada.
 - Menambah dependensi besar tanpa alasan jelas.
 

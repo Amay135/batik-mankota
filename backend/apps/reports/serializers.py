@@ -1,8 +1,11 @@
 from rest_framework import serializers
 
 from apps.audit.models import AuditLog
+from apps.finance.models import Expense
+from apps.procurement.models import PurchaseOrder
+from apps.procurement.selectors import nilai_pesanan
 
-from .selectors import PERIODE
+from .selectors import PECAHAN, PERIODE
 
 
 class AktivitasDasborSerializer(serializers.ModelSerializer):
@@ -183,3 +186,162 @@ class HalamanNilaiStokSerializer(_HalamanSerializer):
 
 class HalamanStokMenipisSerializer(_HalamanSerializer):
     results = StokMenipisSerializer(many=True)
+
+
+# --- Laporan pengadaan & keuangan (tahap 7) ---------------------------------
+
+PECAHAN_CHOICES = [*PECAHAN, ("auto", "Otomatis")]
+
+
+class FilterLaporanPengadaanSerializer(FilterPeriodeSerializer):
+    status = serializers.ChoiceField(
+        choices=PurchaseOrder.Status.choices, required=False
+    )
+    supplier = serializers.IntegerField(required=False, min_value=1)
+    q = serializers.CharField(required=False, allow_blank=True)
+
+
+class FilterLaporanSupplierSerializer(FilterPeriodeSerializer):
+    q = serializers.CharField(required=False, allow_blank=True)
+
+
+class FilterLaporanPengeluaranSerializer(FilterPeriodeSerializer):
+    kategori = serializers.ChoiceField(choices=Expense.Kategori.choices, required=False)
+    q = serializers.CharField(required=False, allow_blank=True)
+
+
+class FilterKeuanganSerializer(FilterPeriodeSerializer):
+    pecahan = serializers.ChoiceField(
+        choices=PECAHAN_CHOICES, required=False, default="auto"
+    )
+
+
+class BarisPengadaanSerializer(serializers.ModelSerializer):
+    supplier = serializers.IntegerField(source="supplier_id", read_only=True)
+    supplier_nama = serializers.CharField(source="supplier.nama", read_only=True)
+    status_label = serializers.CharField(source="get_status_display", read_only=True)
+    jumlah_item = serializers.SerializerMethodField()
+    jumlah_diterima = serializers.SerializerMethodField()
+    nilai_diterima = serializers.SerializerMethodField()
+    nilai_belum_diterima = serializers.SerializerMethodField()
+    nilai_dibatalkan = serializers.SerializerMethodField()
+
+    class Meta:
+        model = PurchaseOrder
+        fields = [
+            "id",
+            "nomor",
+            "supplier",
+            "supplier_nama",
+            "tanggal",
+            "status",
+            "status_label",
+            "total",
+            "jumlah_item",
+            "jumlah_diterima",
+            "nilai_diterima",
+            "nilai_belum_diterima",
+            "nilai_dibatalkan",
+        ]
+        read_only_fields = fields
+
+    def get_jumlah_item(self, obj) -> int:
+        return sum(item.qty for item in obj.items.all())
+
+    def get_jumlah_diterima(self, obj) -> int:
+        return sum(item.qty_diterima for item in obj.items.all())
+
+    def get_nilai_diterima(self, obj) -> int:
+        return nilai_pesanan(obj)["nilai_diterima"]
+
+    def get_nilai_belum_diterima(self, obj) -> int:
+        return nilai_pesanan(obj)["nilai_belum_diterima"]
+
+    def get_nilai_dibatalkan(self, obj) -> int:
+        return nilai_pesanan(obj)["nilai_dibatalkan"]
+
+
+class HalamanPengadaanSerializer(_HalamanSerializer):
+    results = BarisPengadaanSerializer(many=True)
+
+
+class BarisSupplierSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    nama = serializers.CharField()
+    kontak = serializers.CharField()
+    telepon = serializers.CharField()
+    email = serializers.CharField()
+    aktif = serializers.BooleanField()
+    jumlah_transaksi = serializers.IntegerField()
+    total_pembelian = serializers.SerializerMethodField()
+    terakhir_pembelian = serializers.DateField(allow_null=True)
+
+    def get_total_pembelian(self, obj) -> int:
+        # SUM tanpa baris bernilai None; laporan menampilkan 0.
+        return obj.total_pembelian or 0
+
+
+class HalamanSupplierSerializer(_HalamanSerializer):
+    results = BarisSupplierSerializer(many=True)
+
+
+class BarisPengeluaranSerializer(serializers.ModelSerializer):
+    kategori_label = serializers.CharField(
+        source="get_kategori_display", read_only=True
+    )
+    metode_label = serializers.CharField(source="get_metode_display", read_only=True)
+    dibuat_oleh = serializers.EmailField(source="dibuat_oleh.email", read_only=True)
+
+    class Meta:
+        model = Expense
+        fields = [
+            "id",
+            "nomor",
+            "tanggal",
+            "kategori",
+            "kategori_label",
+            "deskripsi",
+            "nominal",
+            "metode",
+            "metode_label",
+            "dibuat_oleh",
+        ]
+        read_only_fields = fields
+
+
+class RingkasanPengeluaranLaporanSerializer(serializers.Serializer):
+    total_nominal = serializers.IntegerField()
+
+
+class HalamanPengeluaranLaporanSerializer(_HalamanSerializer):
+    results = BarisPengeluaranSerializer(many=True)
+    ringkasan = RingkasanPengeluaranLaporanSerializer()
+
+
+class GrafikKeuanganSerializer(serializers.Serializer):
+    tanggal = serializers.DateField()
+    penjualan = serializers.IntegerField()
+    nilai_po = serializers.IntegerField()
+    pembelian_diterima = serializers.IntegerField()
+    pembelian_belum_diterima = serializers.IntegerField()
+    pembelian_dibatalkan = serializers.IntegerField()
+    pengeluaran = serializers.IntegerField()
+
+
+class RingkasanKeuanganSerializer(serializers.Serializer):
+    periode = serializers.CharField()
+    dari = serializers.DateField()
+    sampai = serializers.DateField()
+    pecahan = serializers.CharField()
+    penjualan = serializers.IntegerField()
+    nilai_po = serializers.IntegerField()
+    pembelian_diterima = serializers.IntegerField()
+    pembelian_belum_diterima = serializers.IntegerField()
+    pembelian_dibatalkan = serializers.IntegerField()
+    pengeluaran_operasional = serializers.IntegerField()
+    pemasukan_tercatat = serializers.IntegerField()
+    pengeluaran_tercatat = serializers.IntegerField()
+    laba_kotor = serializers.IntegerField(allow_null=True)
+    arus_kas = serializers.IntegerField(allow_null=True)
+    catatan = serializers.ListField(child=serializers.CharField())
+    grafik = GrafikKeuanganSerializer(many=True)

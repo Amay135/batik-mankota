@@ -230,3 +230,31 @@ Hanya **3 role**. Pengunjung yang belum login bukan role, hanya status "tamu".
 4. Pajak (PPN) dikenakan atau tidak, dan format struk resmi.
 5. Apakah pelanggan online bisa ambil di toko (click & collect)? PRD mengasumsikan ya.
 6. Apakah perlu kasir bekerja saat internet putus (offline-first)? PRD v1 mengasumsikan **tidak**; jika perlu, masuk fase 6 (PWA + antrean sinkron).
+
+---
+
+## 12. Status Implementasi Tahap 7 — Pengadaan & Keuangan (9 Des 2026)
+
+### Fitur selesai
+- Master pemasok: daftar, tambah, ubah, cari, filter aktif/nonaktif, pagination. Pemasok tidak dihapus; gunakan status nonaktif agar riwayat pembelian tetap utuh.
+- Pengadaan: nomor otomatis, draf, ajukan, batal, penerimaan sebagian/penuh, penutupan sisa, detail item, snapshot harga beli, total dihitung backend.
+- Penerimaan barang: hanya lewat `procurement.services.terima_barang`; menambah stok via `inventory.add_stock` (ledger `PURCHASE_IN`), atomik dengan `select_for_update`, menolak jumlah melebihi sisa dan penerimaan ganda. PO yang diterima sebagian dapat ditutup; sisa dibatalkan tanpa mengubah histori penerimaan/stok.
+- Pengeluaran operasional: nomor otomatis, draf/dikonfirmasi, kategori, metode, filter tanggal/kategori/status, pencarian, pagination. Draf bisa diubah/dihapus; yang dikonfirmasi tidak.
+- Dashboard keuangan: ringkasan nilai PO, pembelian diterima, belum diterima, sisa dibatalkan, pengeluaran operasional, grafik, rekap harian/mingguan/bulanan/tahunan, filter periode, ekspor CSV.
+- Laporan pengadaan, pemasok, pengeluaran, dan keuangan memakai mekanisme ekspor CSV yang sudah ada.
+- Audit log untuk perubahan pengadaan, penerimaan barang, dan pengeluaran.
+
+### Sumber data keuangan (tanpa angka palsu)
+- Penjualan: pesanan online berstatus dibayar/diproses/dikirim/selesai.
+- Nilai PO: seluruh item yang diajukan; draf dan batal tidak dihitung.
+- Pembelian diterima: `Σ qty_diterima × unit_cost`.
+- Belum diterima: sisa nilai PO yang masih berjalan (diajukan/diterima sebagian).
+- Sisa dibatalkan: sisa nilai PO yang ditutup sebagian.
+- Pengeluaran operasional: hanya pengeluaran berstatus dikonfirmasi.
+- Laba kotor, arus kas, transaksi kasir, dan pembayaran pemasok belum tersedia sehingga dikembalikan kosong dengan catatan di API. Laporan dihitung query-based dari model transaksi aktual; belum ada event listener atau `finance_transaction`.
+
+### Batasan integrasi
+- Model transaksi POS belum tersedia; penjualan offline tidak dihitung.
+- Pembayaran/hutang pemasok belum dicatat, sehingga nilai PO tidak sama dengan uang keluar.
+- HPP saat penjualan belum disimpan; laba kotor belum dihitung. Valuasi stok tetap memakai `Varian.harga_beli`.
+- Koreksi penerimaan yang sudah tersimpan belum punya endpoint reversal; gunakan penutupan sisa PO atau penyesuaian stok dengan catatan (ledger tetap append-only).

@@ -19,7 +19,7 @@ async function masukAdmin(page: Page) {
   await page.waitForURL("**/dashboard");
 }
 
-test("admin: login, TOTP, dashboard overview, menu fase 1, kelola akun", async ({ page }) => {
+test("admin: login, TOTP, dashboard overview, menu admin, kelola akun", async ({ page }) => {
   await masukAdmin(page);
 
   await expect(page.getByRole("heading", { name: "Dashboard", exact: true })).toBeVisible();
@@ -34,7 +34,7 @@ test("admin: login, TOTP, dashboard overview, menu fase 1, kelola akun", async (
   ).toContainText("1");
   await expect(page.getByText("Aktivitas admin terbaru")).toBeVisible();
 
-  await expect(page.locator("[data-menu-id]")).toHaveCount(9);
+  await expect(page.locator("[data-menu-id]")).toHaveCount(13);
   const id = await page
     .locator("[data-menu-id]")
     .evaluateAll((els) => els.map((e) => e.getAttribute("data-menu-id")));
@@ -43,7 +43,11 @@ test("admin: login, TOTP, dashboard overview, menu fase 1, kelola akun", async (
     "ADM-12",
     "ADM-15",
     "ADM-16",
+    "ADM-21",
+    "ADM-22",
     "ADM-18",
+    "ADM-24",
+    "ADM-23",
     "ADM-17",
     "ADM-01",
     "ADM-03",
@@ -52,7 +56,7 @@ test("admin: login, TOTP, dashboard overview, menu fase 1, kelola akun", async (
 
   // Fitur yang belum ada ditandai "Segera" dan bukan tautan.
   await expect(page.getByRole("navigation", { name: "Menu dashboard" }).getByText("Pesanan")).toBeVisible();
-  await expect(page.getByText("Segera")).toHaveCount(3);
+  await expect(page.getByText("Segera")).toHaveCount(1);
 
   await page.goto("/dashboard/akun");
   await page.getByLabel("Nama lengkap").fill("Kasir Baru");
@@ -80,6 +84,18 @@ test("admin: login, TOTP, dashboard overview, menu fase 1, kelola akun", async (
   await expect(page.locator("dialog[open]")).toHaveCount(0);
 
   await page.screenshot({ path: "e2e/screenshots/adm-01.png", fullPage: true });
+});
+
+test("menu Tahap 7 membuka halaman admin baru", async ({ page }) => {
+  await masukAdmin(page);
+  const nav = page.getByRole("navigation", { name: "Menu dashboard" });
+
+  for (const label of ["Pemasok", "Pengadaan", "Keuangan", "Pengeluaran"]) {
+    await nav.getByRole("link", { name: label, exact: true }).click();
+    await expect(
+      page.getByRole("heading", { name: label, exact: true }),
+    ).toBeVisible();
+  }
 });
 
 test("navigasi mobile: drawer menu, pilih Inventaris, tanpa overflow", async ({ page }) => {

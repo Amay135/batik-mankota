@@ -380,3 +380,86 @@ ADMIN_CAPABILITIES += [
     _shift("shift/<int:pk>/tutup/", "POST"),
     _shift("shift/<int:pk>/pengeluaran/", "POST"),
 ]
+
+
+def _pengadaan(path, method, *, id_, rujukan):
+    # Tahap 7: pemasok, pesanan pengadaan, dan penerimaan barang.
+    return {
+        "id": id_,
+        "rujukan": rujukan,
+        "fase": 6,
+        "method": method,
+        "path": f"/api/v1/pengadaan/{path}",
+        "roles": ("admin",),
+        "requires_2fa": True,
+    }
+
+
+ADMIN_CAPABILITIES += [
+    _pengadaan("pemasok/", "GET", id_="ADM-21", rujukan="PRD F-PRC-01"),
+    _pengadaan("pemasok/", "POST", id_="ADM-21", rujukan="PRD F-PRC-01"),
+    _pengadaan("pemasok/<int:pk>/", "GET", id_="ADM-21", rujukan="PRD F-PRC-01"),
+    _pengadaan("pemasok/<int:pk>/", "PATCH", id_="ADM-21", rujukan="PRD F-PRC-01"),
+    _pengadaan("pesanan/", "GET", id_="ADM-22", rujukan="PRD F-PRC-02"),
+    _pengadaan("pesanan/", "POST", id_="ADM-22", rujukan="PRD F-PRC-02"),
+    _pengadaan("pesanan/<int:pk>/", "GET", id_="ADM-22", rujukan="PRD F-PRC-02"),
+    _pengadaan("pesanan/<int:pk>/", "PATCH", id_="ADM-22", rujukan="PRD F-PRC-02"),
+    _pengadaan(
+        "pesanan/<int:pk>/ajukan/", "POST", id_="ADM-22", rujukan="PRD F-PRC-02"
+    ),
+    _pengadaan("pesanan/<int:pk>/batal/", "POST", id_="ADM-22", rujukan="PRD F-PRC-02"),
+    _pengadaan("pesanan/<int:pk>/tutup/", "POST", id_="ADM-22", rujukan="PRD F-PRC-02"),
+    _pengadaan(
+        "pesanan/<int:pk>/terima/", "POST", id_="ADM-22", rujukan="PRD F-PRC-03"
+    ),
+    _pengadaan(
+        "pesanan/<int:pk>/penerimaan/", "GET", id_="ADM-22", rujukan="PRD F-PRC-03"
+    ),
+]
+
+
+def _keuangan(path, method, *, id_, rujukan):
+    return {
+        "id": id_,
+        "rujukan": rujukan,
+        "fase": 6,
+        "method": method,
+        "path": f"/api/v1/keuangan/{path}",
+        "roles": ("admin",),
+        "requires_2fa": True,
+    }
+
+
+ADMIN_CAPABILITIES += [
+    _keuangan("pengeluaran/", "GET", id_="ADM-23", rujukan="PRD F-FIN-02"),
+    _keuangan("pengeluaran/", "POST", id_="ADM-23", rujukan="PRD F-FIN-02"),
+    _keuangan("pengeluaran/<int:pk>/", "GET", id_="ADM-23", rujukan="PRD F-FIN-02"),
+    _keuangan("pengeluaran/<int:pk>/", "PATCH", id_="ADM-23", rujukan="PRD F-FIN-02"),
+    _keuangan("pengeluaran/<int:pk>/", "DELETE", id_="ADM-23", rujukan="PRD F-FIN-02"),
+    _keuangan(
+        "pengeluaran/<int:pk>/konfirmasi/",
+        "POST",
+        id_="ADM-23",
+        rujukan="PRD F-FIN-02",
+    ),
+]
+
+
+def _laporan_baru(path, *, id_, rujukan):
+    return {
+        "id": id_,
+        "rujukan": rujukan,
+        "fase": 6,
+        "method": "GET",
+        "path": f"/api/v1/laporan/{path}",
+        "roles": ("admin",),
+        "requires_2fa": True,
+    }
+
+
+ADMIN_CAPABILITIES += [
+    _laporan_baru("pengadaan/", id_="ADM-22", rujukan="PRD F-PRC-02"),
+    _laporan_baru("supplier/", id_="ADM-21", rujukan="PRD F-PRC-05"),
+    _laporan_baru("pengeluaran/", id_="ADM-23", rujukan="PRD F-FIN-02"),
+    _laporan_baru("keuangan/", id_="ADM-24", rujukan="PRD F-FIN-01; F-FIN-05"),
+]
