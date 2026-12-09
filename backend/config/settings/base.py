@@ -34,6 +34,8 @@ INSTALLED_APPS = [
     "apps.inventory",
     "apps.reports",
     "apps.store",
+    "apps.procurement",
+    "apps.finance",
 ]
 
 MIDDLEWARE = [
@@ -141,6 +143,32 @@ SPECTACULAR_SETTINGS = {
             ("user", "Pelanggan"),
         ],
         "StaffRoleEnum": [("admin", "admin"), ("kasir", "kasir")],
+        # Tahap 7: nama enum stabil untuk tipe hasil generate.
+        "PurchaseOrderStatusEnum": [
+            ("draft", "Draf"),
+            ("diajukan", "Diajukan"),
+            ("diterima_sebagian", "Diterima sebagian"),
+            ("ditutup", "Ditutup (sisa dibatalkan)"),
+            ("selesai", "Selesai"),
+            ("dibatalkan", "Dibatalkan"),
+        ],
+        "ExpenseStatusEnum": [("draft", "Draf"), ("dikonfirmasi", "Dikonfirmasi")],
+        "ExpenseKategoriEnum": [
+            ("perlengkapan", "Pembelian perlengkapan"),
+            ("operasional", "Operasional toko"),
+            ("transportasi", "Transportasi"),
+            ("pengemasan", "Pengemasan"),
+            ("listrik_air", "Listrik dan air"),
+            ("internet", "Internet"),
+            ("pemeliharaan", "Pemeliharaan"),
+            ("lainnya", "Lainnya"),
+        ],
+        "ExpenseMetodeEnum": [
+            ("tunai", "Tunai"),
+            ("transfer", "Transfer bank"),
+            ("qris", "QRIS"),
+            ("lainnya", "Lainnya"),
+        ],
     },
 }
 

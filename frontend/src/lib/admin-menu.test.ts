@@ -25,6 +25,10 @@ const FASE_MENU: Record<string, number> = {
   "ADM-17": 4,
   "ADM-18": 3,
   "ADM-31": 5,
+  "ADM-21": 6,
+  "ADM-22": 6,
+  "ADM-23": 6,
+  "ADM-24": 6,
 };
 
 const scope = readFileSync(
@@ -39,9 +43,11 @@ function faseDiRegistry() {
   for (const [, id, fase] of scope.matchAll(/"id":\s*"([^"]+)"[\s\S]*?"fase":\s*(\d+)/g)) {
     hasil[id] = Number(fase);
   }
-  // ADM-11..16 didefinisikan lewat helper yang memakai id_= dan fase 1.
-  for (const [, id] of scope.matchAll(/id_="([^"]+)"/g)) {
-    hasil[id] = 1;
+  // Helper memakai id_=...; fase diambil dari definisi helper terdekat sebelumnya.
+  for (const match of scope.matchAll(/id_="([^"]+)"/g)) {
+    const sebelum = scope.slice(0, match.index);
+    const fase = [...sebelum.matchAll(/"fase":\s*(\d+)/g)].at(-1)?.[1];
+    hasil[match[1]] = fase ? Number(fase) : 1;
   }
   return hasil;
 }
@@ -66,8 +72,6 @@ describe("ADMIN_MENU", () => {
   it("fitur yang belum tersedia tidak punya tautan", () => {
     expect(SEMUA_ITEM.filter((item) => !item.href).map((item) => item.label)).toEqual([
       "Pesanan",
-      "Pengadaan",
-      "Keuangan",
     ]);
   });
 

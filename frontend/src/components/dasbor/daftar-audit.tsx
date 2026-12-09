@@ -23,6 +23,9 @@ const LABEL_AKSI: Record<BarisAudit["action"], string> = {
   otp_reset: "Reset 2FA",
   review_moderate: "Moderasi ulasan",
   size_guide_change: "Ubah panduan ukuran",
+  purchase_order_change: "Ubah pengadaan",
+  goods_received: "Penerimaan barang",
+  expense_change: "Ubah pengeluaran",
 };
 
 // Sama dengan AuditPagination.page_size di backend.

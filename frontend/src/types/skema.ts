@@ -1,7 +1,6 @@
 import type { components } from "./api";
 
 type Skema = components["schemas"];
-
 export type Pengguna = Skema["User"];
 export type BarisAudit = Skema["AuditLog"];
 export type HalamanAudit = Skema["PaginatedAuditLogList"];
@@ -75,3 +74,37 @@ export type Galat = Skema["Galat"];
 export type Karyawan = Skema["Karyawan"];
 export type Absensi = Skema["Absensi"];
 export type ShiftApi = Skema["Shift"];
+
+// Tahap 7: pengadaan, pemasok, pengeluaran, keuangan.
+export type Pemasok = Skema["Pemasok"];
+export type PatchedPemasok = Skema["PatchedPemasok"];
+export type HalamanPemasok = Skema["HalamanPemasok"];
+
+export type Pengadaan = Skema["PesananRingkas"];
+export type PengadaanDetail = Skema["PesananDetail"];
+export type HalamanPengadaan = Skema["HalamanPesanan"];
+export type ItemPengadaan = Skema["ItemPengadaan"];
+export type BuatPengadaan = Skema["BuatPengadaan"];
+export type PatchedUbahPengadaan = Skema["PatchedUbahPesanan"];
+export type TerimaBarang = Skema["TerimaBarang"];
+export type Penerimaan = Skema["Penerimaan"];
+export type HalamanPenerimaan = Skema["HalamanPenerimaan"];
+export type StatusPengadaan = Skema["PurchaseOrderStatusEnum"];
+
+export type Pengeluaran = Skema["PengeluaranKeuangan"];
+export type HalamanPengeluaran = Skema["HalamanPengeluaran"];
+export type BuatPengeluaran = Skema["BuatPengeluaran"];
+export type PatchedUbahPengeluaran = Skema["PatchedUbahPengeluaran"];
+export type KategoriPengeluaran = Skema["ExpenseKategoriEnum"];
+export type MetodePengeluaran = Skema["ExpenseMetodeEnum"];
+export type StatusPengeluaran = Skema["ExpenseStatusEnum"];
+
+export type RingkasanKeuangan = Skema["RingkasanKeuangan"];
+export type GrafikKeuangan = Skema["GrafikKeuangan"];
+
+export type BarisPengadaan = Skema["BarisPengadaan"];
+export type HalamanPengadaanLaporan = Skema["HalamanPengadaan"];
+export type BarisSupplier = Skema["BarisSupplier"];
+export type HalamanSupplier = Skema["HalamanSupplier"];
+export type BarisPengeluaran = Skema["BarisPengeluaran"];
+export type HalamanPengeluaranLaporan = Skema["HalamanPengeluaranLaporan"];

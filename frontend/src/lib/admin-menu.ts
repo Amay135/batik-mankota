@@ -19,14 +19,16 @@ export const ADMIN_MENU: GrupMenu[] = [
       { id: "ADM-12", label: "Inventaris", href: "/dashboard/inventaris" },
       { id: "ADM-15", label: "Ulasan", href: "/dashboard/ulasan" },
       { id: "ADM-16", label: "Panduan Ukuran", href: "/dashboard/panduan-ukuran" },
-      { label: "Pengadaan" },
+      { id: "ADM-21", label: "Pemasok", href: "/dashboard/supplier" },
+      { id: "ADM-22", label: "Pengadaan", href: "/dashboard/pengadaan" },
       { id: "ADM-18", label: "Pelanggan", href: "/dashboard/pelanggan" },
     ],
   },
   {
     judul: "Bisnis",
     item: [
-      { label: "Keuangan" },
+      { id: "ADM-24", label: "Keuangan", href: "/dashboard/keuangan" },
+      { id: "ADM-23", label: "Pengeluaran", href: "/dashboard/pengeluaran" },
       { id: "ADM-17", label: "Laporan", href: "/dashboard/laporan" },
     ],
   },
