@@ -54,7 +54,43 @@ class Motif(models.Model):
         return self.nama
 
 
+class AtributProduk(models.Model):
+    """Master data untuk atribut yang belum punya tabel sendiri (teknik/bentuk/warna)."""
+
+    class Jenis(models.TextChoices):
+        TEKNIK = "teknik", "Teknik"
+        BENTUK = "bentuk", "Bentuk"
+        WARNA = "warna", "Warna"
+
+    jenis = models.CharField(max_length=10, choices=Jenis.choices)
+    nama = models.CharField(max_length=60)
+    slug = models.SlugField(max_length=60)
+    urutan = models.PositiveSmallIntegerField(default=0)
+    aktif = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["jenis", "urutan", "id"]
+        verbose_name_plural = "atribut produk"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["jenis", "slug"], name="atribut_jenis_slug_unik"
+            ),
+            models.UniqueConstraint(
+                Lower("jenis"),
+                Lower("nama"),
+                name="atribut_jenis_nama_ci_unik",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.jenis}: {self.nama}"
+
+
 class Produk(models.Model):
+    class Jenis(models.TextChoices):
+        BATIK = "batik", "Batik"
+        NON_BATIK = "non-batik", "Non-Batik"
+
     class Teknik(models.TextChoices):
         TULIS = "tulis", "Batik Tulis"
         CAP = "cap", "Batik Cap"
@@ -71,12 +107,17 @@ class Produk(models.Model):
     kategori = models.ForeignKey(
         Kategori, on_delete=models.PROTECT, related_name="produk"
     )
-    teknik = models.CharField(max_length=12, choices=Teknik.choices)
-    motif = models.ForeignKey(Motif, on_delete=models.PROTECT, related_name="produk")
+    jenis = models.CharField(max_length=10, choices=Jenis.choices, default=Jenis.BATIK)
+    # Motif dan teknik hanya untuk batik; produk non-batik boleh kosong.
+    # Nilai baru dari master AtributProduk boleh melebihi pilihan bawaan.
+    teknik = models.CharField(max_length=40, choices=Teknik.choices, blank=True)
+    motif = models.ForeignKey(
+        Motif, on_delete=models.PROTECT, related_name="produk", null=True, blank=True
+    )
     bentuk = models.SlugField(
         help_text="kemeja, blus, dress, rok, outer, kain, selendang, pouch"
     )
-    warna_utama = models.CharField(max_length=10, choices=Warna.choices)
+    warna_utama = models.CharField(max_length=40, choices=Warna.choices)
     koleksi = models.CharField(max_length=80, blank=True)
     perajin = models.CharField(max_length=80, blank=True)
     deskripsi = models.TextField(blank=True)
@@ -112,11 +153,12 @@ class Produk(models.Model):
 
     @property
     def label(self):
-        teknik = (
-            "Kombinasi"
-            if self.teknik == self.Teknik.KOMBINASI
-            else f"Batik {self.teknik}"
-        )
+        if self.jenis == self.Jenis.NON_BATIK:
+            teknik = "Non-batik"
+        elif self.teknik == self.Teknik.KOMBINASI:
+            teknik = "Kombinasi"
+        else:
+            teknik = f"Batik {self.teknik}"
         return f"{self.kategori.label_pendek} · {teknik}"
 
 

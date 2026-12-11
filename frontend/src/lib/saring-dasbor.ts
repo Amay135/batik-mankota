@@ -3,7 +3,7 @@ export type FilterUlasan = { produk: string; rating: string; tampil: string };
 
 /** Filter klien untuk tabel produk admin (endpoint kelola tidak punya parameter filter). */
 export function saringProduk<
-  T extends { nama: string; kategori: number; motif: string; aktif?: boolean },
+  T extends { nama: string; kategori: number; motif?: string | null; aktif?: boolean },
 >(daftar: T[], f: FilterProduk): T[] {
   const q = f.q.trim().toLowerCase();
   return daftar.filter(

@@ -22,7 +22,14 @@ from apps.accounts.permissions import (
 )
 from apps.audit.models import AuditLog
 from apps.catalog import services
-from apps.catalog.models import FotoProduk, Kategori, Motif, Produk, Varian
+from apps.catalog.models import (
+    AtributProduk,
+    FotoProduk,
+    Kategori,
+    Motif,
+    Produk,
+    Varian,
+)
 from apps.catalog.serializers import ProdukAdminSerializer, VarianAdminSerializer
 from apps.inventory.services import add_stock, reserve
 from apps.orders.models import ItemKeranjang, ItemPesanan, Keranjang, Pesanan
@@ -357,6 +364,58 @@ def _payload_produk(kategori, motif, **ubah):
     }
     data.update(ubah)
     return data
+
+
+def test_produk_non_batik_boleh_tanpa_motif_dan_teknik(admin, kategori):
+    response = admin.post(
+        "/api/v1/katalog/kelola/produk/",
+        {
+            "nama": "Kemeja Polos Katun",
+            "slug": "kemeja-polos-katun",
+            "kategori": kategori.pk,
+            "jenis": "non-batik",
+            "bentuk": "kemeja",
+            "warna_utama": "hitam",
+            "harga": 175_000,
+        },
+        format="json",
+    )
+    assert response.status_code == 201, response.content
+    body = response.json()
+    assert body["jenis"] == "non-batik"
+    assert body["motif"] is None
+    assert body["teknik"] == ""
+
+
+def test_produk_batik_tetap_wajib_motif(admin, kategori):
+    response = admin.post(
+        "/api/v1/katalog/kelola/produk/",
+        {
+            "nama": "Kemeja Batik Tanpa Motif",
+            "slug": "kemeja-batik-tanpa-motif",
+            "kategori": kategori.pk,
+            "jenis": "batik",
+            "bentuk": "kemeja",
+            "warna_utama": "indigo",
+            "harga": 250_000,
+        },
+        format="json",
+    )
+    assert response.status_code == 400
+    assert "motif" in response.json()
+
+
+def test_ubah_batik_menjadi_non_batik_menghapus_motif_dan_teknik(admin, produk):
+    response = admin.patch(
+        f"/api/v1/katalog/kelola/produk/{produk.pk}/",
+        {"jenis": "non-batik"},
+        format="json",
+    )
+    assert response.status_code == 200, response.content
+    produk.refresh_from_db()
+    assert produk.jenis == Produk.Jenis.NON_BATIK
+    assert produk.motif is None
+    assert produk.teknik == ""
 
 
 def test_sku_otomatis_saat_varian_dibuat(admin, produk):
@@ -892,6 +951,174 @@ def test_hapus_foto_yang_dibatalkan_tidak_menghapus_file(produk, tmp_path, monke
 
     assert FotoProduk.objects.filter(pk=foto_id).exists()
     assert lokasi.exists()
+
+
+# --- Master data langsung dari form & slug otomatis ---
+
+
+def test_kategori_baru_dari_form_idempoten_per_nama(admin):
+    pertama = admin.post(
+        "/api/v1/katalog/kelola/kategori/",
+        {"nama": "  Batik Wanita  ", "slug": "batik-wanita", "label_pendek": "Wanita"},
+        format="json",
+    )
+    assert pertama.status_code == 201, pertama.content
+    assert pertama.json()["nama"] == "Batik Wanita"
+
+    kedua = admin.post(
+        "/api/v1/katalog/kelola/kategori/",
+        {"nama": "batik wanita", "slug": "batik-wanita-lagi", "label_pendek": "Wanita"},
+        format="json",
+    )
+    assert kedua.status_code == 200, kedua.content
+    assert kedua.json()["id"] == pertama.json()["id"]
+    assert Kategori.objects.filter(nama__iexact="batik wanita").count() == 1
+
+
+def test_motif_baru_dari_form_idempoten_per_nama(admin):
+    pertama = admin.post(
+        "/api/v1/katalog/kelola/motif/",
+        {"nama": "Sekar Jagad", "slug": "sekar-jagad"},
+        format="json",
+    )
+    assert pertama.status_code == 201, pertama.content
+
+    kedua = admin.post(
+        "/api/v1/katalog/kelola/motif/",
+        {"nama": "SEKAR JAGAD", "slug": "sekar-jagad-lagi"},
+        format="json",
+    )
+    assert kedua.status_code == 200, kedua.content
+    assert kedua.json()["id"] == pertama.json()["id"]
+
+
+def test_atribut_baru_master_slug_otomatis_dan_unik_per_jenis(admin):
+    teknik = admin.post(
+        "/api/v1/katalog/kelola/atribut/",
+        {"jenis": "teknik", "nama": "Batik Printing"},
+        format="json",
+    )
+    assert teknik.status_code == 201, teknik.content
+    assert teknik.json()["slug"] == "batik-printing"
+
+    # Nama sama (beda kapital) dalam jenis yang sama mengembalikan baris lama.
+    ulang = admin.post(
+        "/api/v1/katalog/kelola/atribut/",
+        {"jenis": "teknik", "nama": "batik printing"},
+        format="json",
+    )
+    assert ulang.status_code == 200, ulang.content
+    assert ulang.json()["id"] == teknik.json()["id"]
+    assert (
+        AtributProduk.objects.filter(
+            jenis="teknik", nama__iexact="batik printing"
+        ).count()
+        == 1
+    )
+
+    # Slug sama boleh dipakai jenis lain.
+    bentuk = admin.post(
+        "/api/v1/katalog/kelola/atribut/",
+        {"jenis": "bentuk", "nama": "Batik Printing"},
+        format="json",
+    )
+    assert bentuk.status_code == 201, bentuk.content
+    assert bentuk.json()["slug"] == "batik-printing"
+
+    daftar = admin.get("/api/v1/katalog/kelola/atribut/?jenis=bentuk").json()
+    assert {baris["jenis"] for baris in daftar} == {"bentuk"}
+
+
+def test_alur_input_teks_master_sampai_produk(admin, motif):
+    """Simulasi form: teks baru dibuat jadi master, lalu dipakai produk berikutnya."""
+    kategori = admin.post(
+        "/api/v1/katalog/kelola/kategori/",
+        {"nama": "  Sarung ", "slug": "sarung", "label_pendek": "Sarung"},
+        format="json",
+    )
+    assert kategori.status_code == 201, kategori.content
+    bentuk = admin.post(
+        "/api/v1/katalog/kelola/atribut/",
+        {"jenis": "bentuk", "nama": "Sarung"},
+        format="json",
+    )
+    assert bentuk.status_code == 201, bentuk.content
+
+    def buat(nama, kategori_id):
+        return admin.post(
+            "/api/v1/katalog/kelola/produk/",
+            {
+                "nama": nama,
+                "slug": "",
+                "kategori": kategori_id,
+                "jenis": "batik",
+                "teknik": "cap",
+                "motif": motif.slug,
+                "bentuk": bentuk.json()["slug"],
+                "warna_utama": "indigo",
+                "harga": 150_000,
+            },
+            format="json",
+        )
+
+    pertama = buat("Sarung Batik Satu", kategori.json()["id"])
+    assert pertama.status_code == 201, pertama.content
+    assert pertama.json()["kategori"] == kategori.json()["id"]
+
+    # Input berikutnya beda kapital/spasi harus memakai master yang sama.
+    lagi = admin.post(
+        "/api/v1/katalog/kelola/kategori/",
+        {"nama": "sarung", "slug": "sarung-lagi", "label_pendek": "Sarung"},
+        format="json",
+    )
+    assert lagi.status_code == 200, lagi.content
+    assert lagi.json()["id"] == kategori.json()["id"]
+
+    kedua = buat("Sarung Batik Dua", lagi.json()["id"])
+    assert kedua.status_code == 201, kedua.content
+    assert Kategori.objects.filter(nama__iexact="sarung").count() == 1
+
+
+def test_slug_produk_otomatis_dan_unik(admin, kategori, motif):
+    def buat(nama):
+        body = _payload_produk(kategori, motif, nama=nama)
+        body.pop("slug")
+        return admin.post("/api/v1/katalog/kelola/produk/", body, format="json")
+
+    pertama = buat("Kemeja Batik Parang")
+    assert pertama.status_code == 201, pertama.content
+    assert pertama.json()["slug"] == "kemeja-batik-parang"
+
+    # Nama berbeda yang menghasilkan slug sama mendapat akhiran urut.
+    kedua = buat("Kemeja-Batik-Parang")
+    assert kedua.status_code == 201, kedua.content
+    assert kedua.json()["slug"] == "kemeja-batik-parang-2"
+
+
+def test_slug_lama_tetap_saat_form_edit_mengosongkan_slug(admin, produk):
+    response = admin.patch(
+        f"/api/v1/katalog/kelola/produk/{produk.pk}/",
+        {"slug": "", "harga": 400_000},
+        format="json",
+    )
+    assert response.status_code == 200, response.content
+    produk.refresh_from_db()
+    assert produk.slug == "kemeja-parang-indigo"
+
+
+def test_teknik_dan_warna_dari_master_diterima_produk(admin, kategori, motif):
+    body = _payload_produk(
+        kategori,
+        motif,
+        nama="Kemeja Printing Maroon",
+        teknik="batik-printing",
+        warna_utama="maroon",
+    )
+    response = admin.post("/api/v1/katalog/kelola/produk/", body, format="json")
+    assert response.status_code == 201, response.content
+    data = response.json()
+    assert data["teknik"] == "batik-printing"
+    assert data["warna_utama"] == "maroon"
 
 
 def test_edit_produk_tidak_menghapus_foto_lama(admin, produk, tmp_path, monkeypatch):

@@ -7,6 +7,7 @@ from uuid import uuid4
 from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.db.models import Avg, Count
+from django.utils.text import slugify
 from PIL import Image, UnidentifiedImageError
 from rest_framework.exceptions import ValidationError
 
@@ -47,6 +48,20 @@ def buat_sku(produk, warna: str, ukuran: str) -> str:
     while Varian.objects.filter(sku__iexact=kandidat).exists():
         akhiran = f"-{nomor}"
         kandidat = f"{dasar[: PANJANG_SKU - len(akhiran)]}{akhiran}"
+        nomor += 1
+    return kandidat
+
+
+def slug_unik(nama: str, queryset, *, instance=None, max_length: int = 160) -> str:
+    """Slug dari nama; tambah akhiran urut bila sudah dipakai (case-insensitive)."""
+    dasar = slugify(nama)[:max_length].strip("-") or "produk"
+    qs = queryset.all()
+    if instance:
+        qs = qs.exclude(pk=instance.pk)
+    kandidat, nomor = dasar, 2
+    while qs.filter(slug__iexact=kandidat).exists():
+        akhiran = f"-{nomor}"
+        kandidat = f"{dasar[: max_length - len(akhiran)]}{akhiran}"
         nomor += 1
     return kandidat
 

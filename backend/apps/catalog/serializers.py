@@ -9,7 +9,16 @@ from apps.inventory.selectors import available_for_variant
 
 from . import services
 from .barcode import BATAS_HALAMAN, UKURAN_LABEL
-from .models import FotoProduk, Kategori, Motif, PanduanUkuran, Produk, Ulasan, Varian
+from .models import (
+    AtributProduk,
+    FotoProduk,
+    Kategori,
+    Motif,
+    PanduanUkuran,
+    Produk,
+    Ulasan,
+    Varian,
+)
 
 AMBANG_STOK_SEDIKIT = 5
 
@@ -333,6 +342,36 @@ class MotifAdminSerializer(_MasterAdminSerializer):
         fields = ["id", "nama", "slug", "deskripsi"]
 
 
+class AtributAdminSerializer(serializers.ModelSerializer):
+    # Kosong = slug dibuat dari nama; klien cukup mengirim jenis + nama.
+    slug = serializers.SlugField(
+        max_length=60, required=False, allow_blank=True, validators=[]
+    )
+
+    class Meta:
+        model = AtributProduk
+        fields = ["id", "jenis", "nama", "slug", "urutan", "aktif"]
+        # Unik (jenis, slug) dicek di validate(); validator otomatis menuntut slug.
+        validators = []
+
+    def validate_nama(self, value):
+        return " ".join(value.split())
+
+    def validate(self, attrs):
+        jenis = attrs.get("jenis", getattr(self.instance, "jenis", None))
+        nama = attrs.get("nama", getattr(self.instance, "nama", ""))
+        slug = (attrs.get("slug") or "").strip().lower()
+        qs = AtributProduk.objects.filter(jenis=jenis)
+        if self.instance:
+            qs = qs.exclude(pk=self.instance.pk)
+        if not slug:
+            slug = services.slug_unik(nama, qs, max_length=60)
+        elif qs.filter(slug__iexact=slug).exists():
+            raise serializers.ValidationError({"slug": "Slug ini sudah digunakan."})
+        attrs["slug"] = slug
+        return attrs
+
+
 class FotoAdminSerializer(serializers.ModelSerializer):
     url = serializers.SerializerMethodField()
     # Foto urutan terkecil = foto utama. `utama` memindahkannya ke depan.
@@ -474,10 +513,15 @@ class VarianAdminSerializer(serializers.ModelSerializer):
 
 class ProdukAdminSerializer(serializers.ModelSerializer):
     motif = serializers.SlugRelatedField(
-        slug_field="slug", queryset=Motif.objects.all()
+        slug_field="slug", queryset=Motif.objects.all(), required=False, allow_null=True
     )
-    # Validator unik bawaan diganti agar pesannya Indonesia dan tidak peka huruf besar.
-    slug = serializers.SlugField(max_length=160, validators=[])
+    # Teknik/warna utama menerima nilai dari master AtributProduk, bukan hanya pilihan bawaan.
+    teknik = serializers.CharField(max_length=40, required=False, allow_blank=True)
+    warna_utama = serializers.CharField(max_length=40)
+    # Kosong saat create = slug dibuat dari nama; kosong saat update = slug lama dipertahankan.
+    slug = serializers.SlugField(
+        max_length=160, required=False, allow_blank=True, validators=[]
+    )
     varian = VarianAdminSerializer(many=True, read_only=True)
     foto = FotoAdminSerializer(many=True, read_only=True)
 
@@ -494,6 +538,8 @@ class ProdukAdminSerializer(serializers.ModelSerializer):
 
     def validate_slug(self, value):
         value = value.strip().lower()
+        if not value:
+            return ""
         qs = Produk.objects.filter(slug__iexact=value)
         if self.instance:
             qs = qs.exclude(pk=self.instance.pk)
@@ -501,7 +547,29 @@ class ProdukAdminSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Slug ini sudah digunakan produk lain.")
         return value
 
+    def validate(self, attrs):
+        jenis = attrs.get("jenis", getattr(self.instance, "jenis", Produk.Jenis.BATIK))
+        motif = attrs.get("motif", getattr(self.instance, "motif", None))
+        teknik = attrs.get("teknik", getattr(self.instance, "teknik", ""))
+        if jenis == Produk.Jenis.NON_BATIK:
+            # Non-batik tidak menyimpan motif/teknik batik, walau dikirim klien.
+            attrs["motif"] = None
+            attrs["teknik"] = ""
+        elif not motif:
+            raise serializers.ValidationError(
+                {"motif": ["Motif wajib untuk produk batik."]}
+            )
+        elif not teknik:
+            raise serializers.ValidationError(
+                {"teknik": ["Teknik wajib untuk produk batik."]}
+            )
+        return attrs
+
     def create(self, validated_data):
+        if not validated_data.get("slug"):
+            validated_data["slug"] = services.slug_unik(
+                validated_data["nama"], Produk.objects, max_length=160
+            )
         try:
             with transaction.atomic():
                 return super().create(validated_data)
@@ -512,6 +580,9 @@ class ProdukAdminSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(pesan) from err
 
     def update(self, instance, validated_data):
+        # Form edit boleh mengosongkan slug: pertahankan slug lama, jangan rusak URL publik.
+        if "slug" in validated_data and not validated_data["slug"]:
+            validated_data.pop("slug")
         try:
             with transaction.atomic():
                 return super().update(instance, validated_data)
@@ -528,6 +599,7 @@ class ProdukAdminSerializer(serializers.ModelSerializer):
             "nama",
             "slug",
             "kategori",
+            "jenis",
             "teknik",
             "motif",
             "bentuk",

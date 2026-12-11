@@ -6,11 +6,15 @@ import type { ColumnDef } from "@tanstack/react-table";
 
 import { api, pesanAksi } from "@/lib/api";
 import { rupiah } from "@/lib/format";
+import { rapikanNama } from "@/lib/master";
 import { saringProduk } from "@/lib/saring-dasbor";
+import { slugOtomatis } from "@/lib/slug";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { KategoriAdmin, MotifAdmin, ProdukAdmin } from "@/types/skema";
+import type { AtributAdmin, KategoriAdmin, MotifAdmin, ProdukAdmin } from "@/types/skema";
+
+import type { OpsiKreatif } from "./pilihan-kreatif";
 
 import { DataTable } from "./data-table";
 import { DialogKonfirmasi } from "./dialog-konfirmasi";
@@ -28,6 +32,7 @@ export function KelolaProduk() {
   const [daftar, setDaftar] = useState<ProdukAdmin[] | null>(null);
   const [kategori, setKategori] = useState<KategoriAdmin[]>([]);
   const [motif, setMotif] = useState<MotifAdmin[]>([]);
+  const [atribut, setAtribut] = useState<AtributAdmin[]>([]);
   const [galat, setGalat] = useState("");
   const [filter, setFilter] = useState(FILTER_AWAL);
   const [halaman, setHalaman] = useState(1);
@@ -43,14 +48,16 @@ export function KelolaProduk() {
 
   const muat = useCallback(async () => {
     try {
-      const [produk, semuaKategori, semuaMotif] = await Promise.all([
+      const [produk, semuaKategori, semuaMotif, semuaAtribut] = await Promise.all([
         api<ProdukAdmin[]>("/katalog/kelola/produk/"),
         api<KategoriAdmin[]>("/katalog/kelola/kategori/"),
         api<MotifAdmin[]>("/katalog/kelola/motif/"),
+        api<AtributAdmin[]>("/katalog/kelola/atribut/"),
       ]);
       setDaftar(produk);
       setKategori(semuaKategori);
       setMotif(semuaMotif);
+      setAtribut(semuaAtribut);
       setGalat("");
     } catch (err) {
       setGalat(pesanAksi(err) || "Gagal memuat produk.");
@@ -68,6 +75,52 @@ export function KelolaProduk() {
   function ubahFilter(nilai: Partial<typeof FILTER_AWAL>) {
     setFilter((f) => ({ ...f, ...nilai }));
     setHalaman(1);
+  }
+
+  async function buatKategori(nama: string): Promise<OpsiKreatif> {
+    const bersih = rapikanNama(nama);
+    const ada = kategori.find((k) => k.nama.toLowerCase() === bersih.toLowerCase());
+    if (ada) return { nilai: String(ada.id), label: ada.nama };
+    const baru = await api<KategoriAdmin>("/katalog/kelola/kategori/", {
+      method: "POST",
+      body: {
+        nama: bersih,
+        slug: slugOtomatis(bersih),
+        label_pendek: bersih.slice(0, 30),
+        urutan: 0,
+      },
+    });
+    setKategori((rows) => (rows.some((k) => k.id === baru.id) ? rows : [...rows, baru]));
+    return { nilai: String(baru.id), label: baru.nama };
+  }
+
+  async function buatMotif(nama: string): Promise<OpsiKreatif> {
+    const bersih = rapikanNama(nama);
+    const ada = motif.find((m) => m.nama.toLowerCase() === bersih.toLowerCase());
+    if (ada) return { nilai: ada.slug, label: ada.nama };
+    const baru = await api<MotifAdmin>("/katalog/kelola/motif/", {
+      method: "POST",
+      body: { nama: bersih, slug: slugOtomatis(bersih), deskripsi: "" },
+    });
+    setMotif((rows) => (rows.some((m) => m.id === baru.id) ? rows : [...rows, baru]));
+    return { nilai: baru.slug, label: baru.nama };
+  }
+
+  async function buatAtribut(
+    jenis: "teknik" | "bentuk" | "warna",
+    nama: string,
+  ): Promise<OpsiKreatif> {
+    const bersih = rapikanNama(nama);
+    const ada = atribut.find(
+      (a) => a.jenis === jenis && a.nama.toLowerCase() === bersih.toLowerCase(),
+    );
+    if (ada) return { nilai: ada.slug ?? slugOtomatis(bersih), label: ada.nama };
+    const baru = await api<AtributAdmin>("/katalog/kelola/atribut/", {
+      method: "POST",
+      body: { jenis, nama: bersih },
+    });
+    setAtribut((rows) => (rows.some((a) => a.id === baru.id) ? rows : [...rows, baru]));
+    return { nilai: baru.slug ?? slugOtomatis(bersih), label: baru.nama };
   }
 
   async function ubahStatus() {
@@ -108,7 +161,10 @@ export function KelolaProduk() {
     {
       id: "motif",
       header: "Motif",
-      cell: ({ row }) => namaMotif.get(row.original.motif) ?? row.original.motif,
+      cell: ({ row }) =>
+        row.original.motif
+          ? namaMotif.get(row.original.motif) ?? row.original.motif
+          : "—",
     },
     { id: "harga", header: "Harga", cell: ({ row }) => rupiah(row.original.harga) },
     {
@@ -274,6 +330,10 @@ export function KelolaProduk() {
           produk={form.produk}
           kategori={kategori}
           motif={motif}
+          atribut={atribut}
+          buatKategori={buatKategori}
+          buatMotif={buatMotif}
+          buatAtribut={buatAtribut}
           onTutup={() => setForm({ terbuka: false, produk: null })}
           onBerhasil={async (teks) => {
             setPesan(teks);

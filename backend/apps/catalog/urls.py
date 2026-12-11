@@ -14,6 +14,7 @@ urlpatterns = [
     path("kelola/kategori/<int:pk>/", views.KategoriAdminDetailView.as_view()),
     path("kelola/motif/", views.MotifAdminListCreateView.as_view()),
     path("kelola/motif/<int:pk>/", views.MotifAdminDetailView.as_view()),
+    path("kelola/atribut/", views.AtributAdminListCreateView.as_view()),
     path("kelola/produk/", views.ProdukAdminListCreateView.as_view()),
     path("kelola/produk/<int:pk>/", views.ProdukAdminDetailView.as_view()),
     path("kelola/produk/<int:pk>/varian/", views.VarianAdminListCreateView.as_view()),
