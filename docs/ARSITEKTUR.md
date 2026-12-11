@@ -179,7 +179,8 @@ erDiagram
 | Tabel | Kolom penting |
 |---|---|
 | `accounts_user` | id, email (unik), phone, password_hash, **role** (`admin`/`kasir`/`user`), is_active, otp_enabled |
-| `catalog_product` | id, name, slug, category_id, motif_id, description, material, care, is_published |
+| `catalog_product` | id, name, slug, category_id, motif_id, type, technique, shape, main_color, description, material, care, is_published |
+| `catalog_atributproduk` | id, type (`teknik`/`bentuk`/`warna`), name, slug, sort_order, is_active — master untuk pilihan yang dapat ditambah dari form produk |
 | `catalog_variant` | id, product_id, **sku (unik)**, size, color, price, cost_price, **barcode (10 digit, unik, tetap)**, qr_token (unik, tetap, transisi), is_active |
 | `inventory_stock` | variant_id (PK), **qty_on_hand**, **qty_reserved**, min_stock, version — `CHECK (qty_on_hand >= 0 AND qty_reserved >= 0 AND qty_reserved <= qty_on_hand)` |
 | `inventory_stockmovement` | id, variant_id, type (`PURCHASE_IN`, `POS_OUT`, `ONLINE_OUT`, `RETURN_IN`, `ADJUST`, `OPNAME`), qty_delta (+/−), ref_type, ref_id, actor_id, note, created_at — **append-only** |

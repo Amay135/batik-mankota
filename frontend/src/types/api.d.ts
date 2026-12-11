@@ -395,6 +395,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/katalog/kelola/atribut/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_katalog_kelola_atribut_list"];
+        put?: never;
+        post: operations["v1_katalog_kelola_atribut_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/katalog/kelola/foto/{id}/": {
         parameters: {
             query?: never;
@@ -1492,6 +1508,21 @@ export interface components {
             readonly is_active: boolean;
             readonly otp_enabled: boolean;
         };
+        AtributAdmin: {
+            readonly id: number;
+            jenis: components["schemas"]["AtributAdminJenisEnum"];
+            nama: string;
+            slug?: string;
+            urutan?: number;
+            aktif?: boolean;
+        };
+        /**
+         * @description * `teknik` - Teknik
+         *     * `bentuk` - Bentuk
+         *     * `warna` - Warna
+         * @enum {string}
+         */
+        AtributAdminJenisEnum: "teknik" | "bentuk" | "warna";
         AuditLog: {
             readonly id: number;
             readonly actor_id: number;
@@ -1644,12 +1675,12 @@ export interface components {
          */
         ExpenseStatusEnum: "draft" | "dikonfirmasi";
         Foto: {
-            jenis?: components["schemas"]["JenisEnum"];
+            jenis?: components["schemas"]["JenisFbdEnum"];
             readonly url: string;
         };
         FotoAdmin: {
             readonly id: number;
-            jenis?: components["schemas"]["JenisEnum"];
+            jenis?: components["schemas"]["JenisFbdEnum"];
             alt?: string;
             urutan?: number;
             readonly url: string | null;
@@ -1816,7 +1847,7 @@ export interface components {
          *     * `model` - Dikenakan
          * @enum {string}
          */
-        JenisEnum: "depan" | "detail" | "belakang" | "model";
+        JenisFbdEnum: "depan" | "detail" | "belakang" | "model";
         /** @description Daftar untuk layar kasir: tanpa nomor HP. */
         Karyawan: {
             readonly id: number;
@@ -2091,7 +2122,7 @@ export interface components {
         };
         PatchedFotoAdmin: {
             readonly id?: number;
-            jenis?: components["schemas"]["JenisEnum"];
+            jenis?: components["schemas"]["JenisFbdEnum"];
             alt?: string;
             urutan?: number;
             readonly url?: string | null;
@@ -2194,11 +2225,12 @@ export interface components {
             nama?: string;
             slug?: string;
             kategori?: number;
-            teknik?: components["schemas"]["TeknikEnum"];
-            motif?: string;
+            jenis?: components["schemas"]["ProdukAdminJenisEnum"];
+            teknik?: string;
+            motif?: string | null;
             /** @description kemeja, blus, dress, rok, outer, kain, selendang, pouch */
             bentuk?: string;
-            warna_utama?: components["schemas"]["WarnaUtamaEnum"];
+            warna_utama?: string;
             koleksi?: string;
             perajin?: string;
             deskripsi?: string;
@@ -2531,13 +2563,14 @@ export interface components {
         ProdukAdmin: {
             readonly id: number;
             nama: string;
-            slug: string;
+            slug?: string;
             kategori: number;
-            teknik: components["schemas"]["TeknikEnum"];
-            motif: string;
+            jenis?: components["schemas"]["ProdukAdminJenisEnum"];
+            teknik?: string;
+            motif?: string | null;
             /** @description kemeja, blus, dress, rok, outer, kain, selendang, pouch */
             bentuk: string;
-            warna_utama: components["schemas"]["WarnaUtamaEnum"];
+            warna_utama: string;
             koleksi?: string;
             perajin?: string;
             deskripsi?: string;
@@ -2559,12 +2592,18 @@ export interface components {
             readonly varian: components["schemas"]["VarianAdmin"][];
             readonly foto: components["schemas"]["FotoAdmin"][];
         };
+        /**
+         * @description * `batik` - Batik
+         *     * `non-batik` - Non-Batik
+         * @enum {string}
+         */
+        ProdukAdminJenisEnum: "batik" | "non-batik";
         ProdukDetailTamu: {
             readonly id: number;
             slug: string;
             nama: string;
             readonly kategori: string;
-            teknik: components["schemas"]["TeknikEnum"];
+            teknik?: components["schemas"]["TeknikEnum"] | components["schemas"]["BlankEnum"];
             readonly teknik_label: string;
             readonly label: string;
             readonly deskripsi_singkat: string;
@@ -2585,7 +2624,7 @@ export interface components {
             slug: string;
             nama: string;
             readonly kategori: string;
-            teknik: components["schemas"]["TeknikEnum"];
+            teknik?: components["schemas"]["TeknikEnum"] | components["schemas"]["BlankEnum"];
             readonly teknik_label: string;
             readonly label: string;
             readonly deskripsi_singkat: string;
@@ -2816,7 +2855,7 @@ export interface components {
             /** Format: uri */
             gambar: string;
             /** @default depan */
-            jenis: components["schemas"]["JenisEnum"];
+            jenis: components["schemas"]["JenisFbdEnum"];
             /** @default  */
             alt: string;
             /** @default 0 */
@@ -3683,6 +3722,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DaftarKategori"];
+                };
+            };
+        };
+    };
+    v1_katalog_kelola_atribut_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AtributAdmin"][];
+                };
+            };
+        };
+    };
+    v1_katalog_kelola_atribut_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AtributAdmin"];
+                "application/x-www-form-urlencoded": components["schemas"]["AtributAdmin"];
+                "multipart/form-data": components["schemas"]["AtributAdmin"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AtributAdmin"];
                 };
             };
         };

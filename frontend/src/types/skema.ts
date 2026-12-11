@@ -18,6 +18,7 @@ export type KategoriAdmin = Skema["KategoriAdmin"];
 export type PatchedKategoriAdmin = Skema["PatchedKategoriAdmin"];
 export type MotifAdmin = Skema["MotifAdmin"];
 export type PatchedMotifAdmin = Skema["PatchedMotifAdmin"];
+export type AtributAdmin = Skema["AtributAdmin"];
 export type ProdukAdmin = Skema["ProdukAdmin"];
 export type PatchedProdukAdmin = Skema["PatchedProdukAdmin"];
 export type VarianAdmin = Skema["VarianAdmin"];

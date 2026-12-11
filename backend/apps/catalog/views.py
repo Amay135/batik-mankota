@@ -31,9 +31,19 @@ from apps.inventory.selectors import available_stocks
 
 from . import services
 from .barcode import barcode_svg, render_label_pdf
-from .models import FotoProduk, Kategori, Motif, PanduanUkuran, Produk, Ulasan, Varian
+from .models import (
+    AtributProduk,
+    FotoProduk,
+    Kategori,
+    Motif,
+    PanduanUkuran,
+    Produk,
+    Ulasan,
+    Varian,
+)
 from .qr import qr_png, qr_svg
 from .serializers import (
+    AtributAdminSerializer,
     DaftarKategoriSerializer,
     DaftarMotifSerializer,
     FotoAdminSerializer,
@@ -308,10 +318,21 @@ def _masih_dipakai(pesan):
     )
 
 
+def _nama_bersih(nilai) -> str:
+    return " ".join(str(nilai or "").split())
+
+
 class KategoriAdminListCreateView(ListCreateAPIView):
     permission_classes = [IsAdmin]
     queryset = Kategori.objects.all()
     serializer_class = KategoriAdminSerializer
+
+    def create(self, request, *args, **kwargs):
+        """Nama yang sudah ada dikembalikan apa adanya agar tidak ada master ganda."""
+        nama = _nama_bersih(request.data.get("nama"))
+        if nama and (ada := Kategori.objects.filter(nama__iexact=nama).first()):
+            return Response(self.get_serializer(ada).data)
+        return super().create(request, *args, **kwargs)
 
 
 class KategoriAdminDetailView(RetrieveUpdateDestroyAPIView):
@@ -330,6 +351,32 @@ class MotifAdminListCreateView(ListCreateAPIView):
     permission_classes = [IsAdmin]
     queryset = Motif.objects.all()
     serializer_class = MotifAdminSerializer
+
+    def create(self, request, *args, **kwargs):
+        nama = _nama_bersih(request.data.get("nama"))
+        if nama and (ada := Motif.objects.filter(nama__iexact=nama).first()):
+            return Response(self.get_serializer(ada).data)
+        return super().create(request, *args, **kwargs)
+
+
+class AtributAdminListCreateView(ListCreateAPIView):
+    permission_classes = [IsAdmin]
+    serializer_class = AtributAdminSerializer
+
+    def get_queryset(self):
+        qs = AtributProduk.objects.all()
+        if jenis := self.request.query_params.get("jenis"):
+            qs = qs.filter(jenis=jenis)
+        return qs
+
+    def create(self, request, *args, **kwargs):
+        nama = _nama_bersih(request.data.get("nama"))
+        jenis = request.data.get("jenis")
+        if nama and jenis in AtributProduk.Jenis.values:
+            ada = AtributProduk.objects.filter(jenis=jenis, nama__iexact=nama).first()
+            if ada:
+                return Response(self.get_serializer(ada).data)
+        return super().create(request, *args, **kwargs)
 
 
 class MotifAdminDetailView(RetrieveUpdateDestroyAPIView):

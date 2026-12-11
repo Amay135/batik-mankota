@@ -5,39 +5,43 @@ import { useState } from "react";
 import { api, galatPerField, pesanAksi } from "@/lib/api";
 import { galatFoto, MAKS_FOTO } from "@/lib/foto";
 import { rupiah } from "@/lib/format";
+import { rapikanNama } from "@/lib/master";
 import { skuOtomatis } from "@/lib/sku";
+import { slugOtomatis } from "@/lib/slug";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { FotoAdmin, KategoriAdmin, MotifAdmin, ProdukAdmin, VarianAdmin } from "@/types/skema";
+import type {
+  AtributAdmin,
+  FotoAdmin,
+  KategoriAdmin,
+  MotifAdmin,
+  ProdukAdmin,
+  VarianAdmin,
+} from "@/types/skema";
 
 import { ModalDasbor } from "./modal-dasbor";
 import { ErrorState } from "./keadaan";
+import { PilihanKreatif, type OpsiKreatif } from "./pilihan-kreatif";
 
 const LABEL_KOLOM = "mb-1.5 block text-[11px] text-dash-text-muted";
-const TEKNIK = [
-  ["tulis", "Batik Tulis"],
-  ["cap", "Batik Cap"],
-  ["kombinasi", "Kombinasi"],
-] as const;
+// Warna varian tetap pilihan bawaan; warna utama produk memakai master AtributProduk.
 const WARNA = ["indigo", "soga", "krem", "hitam"] as const;
-const BENTUK = ["kemeja", "blus", "dress", "rok", "outer", "kain", "selendang", "pouch"];
 const UKURAN: VarianAdmin["ukuran"][] = ["S", "M", "L", "XL", "XXL", "ALL"];
 
 type Form = {
   nama: string;
   slug: string;
   kategori: string;
-  teknik: ProdukAdmin["teknik"];
+  jenis: NonNullable<ProdukAdmin["jenis"]>;
+  teknik: string;
   motif: string;
   bentuk: string;
-  warna_utama: ProdukAdmin["warna_utama"];
+  warna_utama: string;
   koleksi: string;
   perajin: string;
   deskripsi: string;
   bahan_detail: string;
   perawatan: string;
-  cerita_judul: string;
-  cerita_isi: string;
   harga: string;
   unggulan: boolean;
   aktif: boolean;
@@ -60,26 +64,57 @@ type Props = {
   produk: ProdukAdmin | null;
   kategori: KategoriAdmin[];
   motif: MotifAdmin[];
+  atribut: AtributAdmin[];
+  buatKategori: (nama: string) => Promise<OpsiKreatif>;
+  buatMotif: (nama: string) => Promise<OpsiKreatif>;
+  buatAtribut: (
+    jenis: "teknik" | "bentuk" | "warna",
+    nama: string,
+  ) => Promise<OpsiKreatif>;
   onTutup: () => void;
   onBerhasil: (pesan: string) => Promise<void>;
 };
 
-function formAwal(p: ProdukAdmin | null): Form {
+function labelAtribut(
+  atribut: AtributAdmin[],
+  jenis: "teknik" | "bentuk" | "warna",
+  slug: string,
+  fallback: string = slug,
+): string {
+  return atribut.find((a) => a.jenis === jenis && a.slug === slug)?.nama ?? fallback;
+}
+
+function formAwal(
+  p: ProdukAdmin | null,
+  kategori: KategoriAdmin[],
+  motif: MotifAdmin[],
+  atribut: AtributAdmin[],
+): Form {
   return {
     nama: p?.nama ?? "",
     slug: p?.slug ?? "",
-    kategori: p ? String(p.kategori) : "",
-    teknik: p?.teknik ?? "tulis",
-    motif: p?.motif ?? "",
-    bentuk: p?.bentuk ?? "kemeja",
-    warna_utama: p?.warna_utama ?? "indigo",
+    // Field master disimpan sebagai teks; ID/slug diresolusi saat simpan.
+    kategori: p
+      ? (kategori.find((k) => String(k.id) === String(p.kategori))?.nama ?? "")
+      : "",
+    jenis: p?.jenis ?? "batik",
+    teknik: p
+      ? labelAtribut(atribut, "teknik", p.teknik ?? "")
+      : labelAtribut(atribut, "teknik", "tulis", "Batik Tulis"),
+    motif: p
+      ? (motif.find((m) => m.slug === (p.motif ?? ""))?.nama ?? (p.motif ?? ""))
+      : "",
+    bentuk: p
+      ? labelAtribut(atribut, "bentuk", p.bentuk)
+      : labelAtribut(atribut, "bentuk", "kemeja", "Kemeja"),
+    warna_utama: p
+      ? labelAtribut(atribut, "warna", p.warna_utama)
+      : labelAtribut(atribut, "warna", "indigo", "Indigo"),
     koleksi: p?.koleksi ?? "",
     perajin: p?.perajin ?? "",
     deskripsi: p?.deskripsi ?? "",
     bahan_detail: p?.bahan_detail ?? "",
     perawatan: p?.perawatan ?? "",
-    cerita_judul: p?.cerita_judul ?? "",
-    cerita_isi: p?.cerita_isi ?? "",
     harga: p ? String(p.harga) : "",
     unggulan: p?.unggulan ?? false,
     aktif: p?.aktif ?? true,
@@ -102,8 +137,22 @@ function buangUrl(unggahan: Unggahan) {
   URL.revokeObjectURL(unggahan.url);
 }
 
-export function FormProduk({ produk, kategori, motif, onTutup, onBerhasil }: Props) {
-  const [form, setForm] = useState<Form>(() => formAwal(produk));
+export function FormProduk({
+  produk,
+  kategori,
+  motif,
+  atribut,
+  buatKategori,
+  buatMotif,
+  buatAtribut,
+  onTutup,
+  onBerhasil,
+}: Props) {
+  const [form, setForm] = useState<Form>(() =>
+    formAwal(produk, kategori, motif, atribut),
+  );
+  // Slug produk lama dianggap manual agar URL publik tidak berubah saat nama diedit.
+  const [slugManual, setSlugManual] = useState(produk !== null);
   const [varian, setVarian] = useState<FormVarian[]>(() => varianAwal(produk));
   const [foto, setFoto] = useState<FotoAdmin[]>(() => produk?.foto ?? []);
   const [galatField, setGalatField] = useState<Record<string, string>>({});
@@ -118,7 +167,11 @@ export function FormProduk({ produk, kategori, motif, onTutup, onBerhasil }: Pro
   }
 
   function ubahNama(nilai: string) {
-    setForm((f) => ({ ...f, nama: nilai }));
+    setForm((f) => ({
+      ...f,
+      nama: nilai,
+      ...(slugManual ? {} : { slug: slugOtomatis(nilai) }),
+    }));
     // SKU yang belum disentuh admin mengikuti nama produk; SKU manual dibiarkan.
     setVarian((rows) =>
       rows.map((row) =>
@@ -178,27 +231,53 @@ export function FormProduk({ produk, kategori, motif, onTutup, onBerhasil }: Pro
       return;
     }
 
+    const batik = form.jenis === "batik";
+    const kategoriTeks = rapikanNama(form.kategori);
+    const motifTeks = rapikanNama(form.motif);
+    const teknikTeks = rapikanNama(form.teknik);
+    const bentukTeks = rapikanNama(form.bentuk);
+    const warnaTeks = rapikanNama(form.warna_utama);
+    const wajib: Record<string, string> = {};
+    if (!kategoriTeks) wajib.kategori = "Isi kategori.";
+    if (!bentukTeks) wajib.bentuk = "Isi bentuk.";
+    if (!warnaTeks) wajib.warna_utama = "Isi warna utama.";
+    if (batik && !teknikTeks) wajib.teknik = "Isi teknik.";
+    if (batik && !motifTeks) wajib.motif = "Isi motif.";
+    if (Object.keys(wajib).length > 0) {
+      setGalatField(wajib);
+      return;
+    }
+
     setProses(true);
-    const body = {
-      nama: form.nama,
-      slug: form.slug,
-      kategori: Number(form.kategori),
-      teknik: form.teknik,
-      motif: form.motif,
-      bentuk: form.bentuk,
-      warna_utama: form.warna_utama,
-      koleksi: form.koleksi,
-      perajin: form.perajin,
-      deskripsi: form.deskripsi,
-      bahan_detail: form.bahan_detail,
-      perawatan: form.perawatan,
-      cerita_judul: form.cerita_judul,
-      cerita_isi: form.cerita_isi,
-      harga: Number(form.harga),
-      unggulan: form.unggulan,
-      aktif: form.aktif,
-    };
     try {
+      // Teks bebas diresolusi ke master yang ada (case/spasi diabaikan) atau dibuat baru.
+      const kategori = await buatKategori(kategoriTeks);
+      const bentuk = await buatAtribut("bentuk", bentukTeks);
+      const warna = await buatAtribut("warna", warnaTeks);
+      const teknik = batik ? await buatAtribut("teknik", teknikTeks) : null;
+      const motif = batik ? await buatMotif(motifTeks) : null;
+
+      const body = {
+        nama: form.nama,
+        // Slug kosong saat create = backend membuat slug unik dari nama.
+        slug: produk ? form.slug : slugManual ? form.slug : "",
+        kategori: Number(kategori.nilai),
+        jenis: form.jenis,
+        // Motif/teknik hanya untuk batik; backend juga membersihkannya untuk non-batik.
+        ...(batik && teknik && motif
+          ? { teknik: teknik.nilai, motif: motif.nilai }
+          : {}),
+        bentuk: bentuk.nilai,
+        warna_utama: warna.nilai,
+        koleksi: form.koleksi,
+        perajin: form.perajin,
+        deskripsi: form.deskripsi,
+        bahan_detail: form.bahan_detail,
+        perawatan: form.perawatan,
+        harga: Number(form.harga),
+        unggulan: form.unggulan,
+        aktif: form.aktif,
+      };
       if (!produk) {
         // Produk, varian, dan foto lahir dalam satu transaksi backend.
         const fd = new FormData();
@@ -357,6 +436,21 @@ export function FormProduk({ produk, kategori, motif, onTutup, onBerhasil }: Pro
   const indeksUtamaBaru =
     utamaBaru ?? (foto.length === 0 && unggahan.length > 0 ? 0 : null);
 
+  const opsiKategori: OpsiKreatif[] = kategori.map((k) => ({
+    nilai: String(k.id),
+    label: k.nama,
+  }));
+  const opsiMotif: OpsiKreatif[] = motif.map((m) => ({
+    nilai: m.slug,
+    label: m.nama,
+  }));
+  const opsiAtribut = (jenis: "teknik" | "bentuk" | "warna"): OpsiKreatif[] =>
+    atribut.flatMap((a) =>
+      a.jenis === jenis && a.slug
+        ? [{ nilai: a.slug, label: a.nama }]
+        : [],
+    );
+
   return (
     <ModalDasbor terbuka judul={produk ? `Ubah ${produk.nama}` : "Tambah produk"} onTutup={onTutup}>
       <form onSubmit={simpan} className="space-y-5">
@@ -373,7 +467,17 @@ export function FormProduk({ produk, kategori, motif, onTutup, onBerhasil }: Pro
           {kolom(
             "Slug",
             <>
-              <Input value={form.slug} onChange={(e) => ubah("slug", e.target.value)} required />
+              <Input
+                value={form.slug}
+                onChange={(e) => {
+                  setSlugManual(true);
+                  ubah("slug", e.target.value);
+                }}
+              />
+              <span className="mt-1 block text-[10.5px] text-dash-text-muted">
+                Dibuat otomatis dari nama. Slug produk lama tidak berubah saat nama
+                diedit.
+              </span>
               {galatField.slug && (
                 <span role="alert" className="galat-dasbor">{galatField.slug}</span>
               )}
@@ -381,67 +485,68 @@ export function FormProduk({ produk, kategori, motif, onTutup, onBerhasil }: Pro
           )}
           {kolom(
             "Kategori",
-            <select
-              className="input-dasbor"
-              value={form.kategori}
-              onChange={(e) => ubah("kategori", e.target.value)}
+            <PilihanKreatif
+              id="produk-kategori"
+              opsi={opsiKategori}
+              nilai={form.kategori}
+              onUbah={(teks) => ubah("kategori", teks)}
+              placeholder="Ketik kategori"
               required
-            >
-              <option value="">Pilih kategori</option>
-              {kategori.map((k) => (
-                <option key={k.id} value={String(k.id)}>{k.nama}</option>
-              ))}
-            </select>,
+            />,
           )}
           {kolom(
-            "Motif",
+            "Jenis produk",
             <select
               className="input-dasbor"
-              value={form.motif}
-              onChange={(e) => ubah("motif", e.target.value)}
-              required
+              value={form.jenis}
+              onChange={(e) => ubah("jenis", e.target.value as Form["jenis"])}
             >
-              <option value="">Pilih motif</option>
-              {motif.map((m) => (
-                <option key={m.id} value={m.slug}>{m.nama}</option>
-              ))}
+              <option value="batik">Batik</option>
+              <option value="non-batik">Non-Batik</option>
             </select>,
           )}
-          {kolom(
-            "Teknik",
-            <select
-              className="input-dasbor"
-              value={form.teknik}
-              onChange={(e) => ubah("teknik", e.target.value as ProdukAdmin["teknik"])}
-            >
-              {TEKNIK.map(([nilai, label]) => (
-                <option key={nilai} value={nilai}>{label}</option>
-              ))}
-            </select>,
-          )}
+          {form.jenis === "batik" &&
+            kolom(
+              "Motif",
+              <PilihanKreatif
+                id="produk-motif"
+                opsi={opsiMotif}
+                nilai={form.motif}
+                onUbah={(teks) => ubah("motif", teks)}
+                placeholder="Ketik motif"
+                required
+              />,
+            )}
+          {form.jenis === "batik" &&
+            kolom(
+              "Teknik",
+              <PilihanKreatif
+                id="produk-teknik"
+                opsi={opsiAtribut("teknik")}
+                nilai={form.teknik}
+                onUbah={(teks) => ubah("teknik", teks)}
+                placeholder="Ketik teknik"
+              />,
+            )}
           {kolom(
             "Bentuk",
-            <select
-              className="input-dasbor"
-              value={form.bentuk}
-              onChange={(e) => ubah("bentuk", e.target.value)}
-            >
-              {BENTUK.map((b) => (
-                <option key={b} value={b}>{b}</option>
-              ))}
-            </select>,
+            <PilihanKreatif
+              id="produk-bentuk"
+              opsi={opsiAtribut("bentuk")}
+              nilai={form.bentuk}
+              onUbah={(teks) => ubah("bentuk", teks)}
+              placeholder="Ketik bentuk"
+            />,
           )}
           {kolom(
             "Warna utama",
-            <select
-              className="input-dasbor"
-              value={form.warna_utama}
-              onChange={(e) => ubah("warna_utama", e.target.value as ProdukAdmin["warna_utama"])}
-            >
-              {WARNA.map((w) => (
-                <option key={w} value={w}>{w}</option>
-              ))}
-            </select>,
+            <PilihanKreatif
+              id="produk-warna"
+              opsi={opsiAtribut("warna")}
+              nilai={form.warna_utama}
+              onUbah={(teks) => ubah("warna_utama", teks)}
+              placeholder="Ketik warna"
+            />,
           )}
           {kolom(
             "Harga jual (Rupiah)",
@@ -491,18 +596,6 @@ export function FormProduk({ produk, kategori, motif, onTutup, onBerhasil }: Pro
               className="input-dasbor min-h-16"
               value={form.perawatan}
               onChange={(e) => ubah("perawatan", e.target.value)}
-            />,
-          )}
-          {kolom(
-            "Cerita judul",
-            <Input value={form.cerita_judul} onChange={(e) => ubah("cerita_judul", e.target.value)} />,
-          )}
-          {kolom(
-            "Cerita isi",
-            <textarea
-              className="input-dasbor min-h-20"
-              value={form.cerita_isi}
-              onChange={(e) => ubah("cerita_isi", e.target.value)}
             />,
           )}
         </div>

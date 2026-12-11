@@ -106,7 +106,7 @@ Hanya **3 role**. Pengunjung yang belum login bukan role, hanya status "tamu".
 - **F-POS-07** Cari/daftarkan member di kasir; poin otomatis bertambah.
 
 ### 4.4 Persediaan & Stok (Inventory)
-- **F-INV-01** Master produk → varian (SKU unik, ukuran, warna), kategori, motif, foto, harga jual, harga beli. SKU dibuat otomatis dari inisial nama produk + kode warna + ukuran (dapat diedit admin, tidak berubah saat data produk diedit), dan produk baru dapat disimpan bersama banyak foto dalam satu transaksi.
+- **F-INV-01** Master produk → varian (SKU unik, ukuran, warna), kategori, motif, foto, harga jual, harga beli. SKU dibuat otomatis dari inisial nama produk + kode warna + ukuran (dapat diedit admin, tidak berubah saat data produk diedit), dan produk baru dapat disimpan bersama banyak foto dalam satu transaksi. Slug produk dibuat otomatis dari nama (unik; slug produk lama tidak berubah saat nama diedit). Kategori, motif, teknik, bentuk, dan warna utama dapat ditambah langsung dari form produk dan tersimpan sebagai master data.
 - **F-INV-02** **Barcode Code 128 per varian**: dibuat otomatis dan permanen (tidak berubah saat SKU/harga diedit), unik di seluruh varian, dapat dicetak sebagai label (ukuran label dipilih, cetak massal per produk/penerimaan). QR lama tetap dilayani selama masa transisi.
 - **F-INV-03** Buku stok (stock ledger): semua perubahan stok tercatat (masuk, keluar online, keluar POS, retur, opname, penyesuaian) lengkap dengan siapa, kapan, dan referensi dokumen.
 - **F-INV-04** Stok opname: hitung fisik vs sistem, selisih menjadi penyesuaian (butuh admin).

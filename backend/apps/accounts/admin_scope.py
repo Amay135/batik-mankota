@@ -146,6 +146,7 @@ ADMIN_CAPABILITIES += [
     *_katalog("kategori/<int:pk>/", ("GET", "PUT", "PATCH", "DELETE")),
     *_katalog("motif/", ("GET", "POST")),
     *_katalog("motif/<int:pk>/", ("GET", "PUT", "PATCH", "DELETE")),
+    *_katalog("atribut/", ("GET", "POST")),
     *_katalog("produk/", ("GET", "POST")),
     *_katalog("produk/<int:pk>/", ("GET", "PUT", "PATCH", "DELETE")),
     *_katalog("produk/<int:pk>/varian/", ("GET", "POST")),
