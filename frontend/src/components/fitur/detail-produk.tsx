@@ -114,7 +114,7 @@ export function DetailProduk({ p, role }: { p: ProdukDetail; role: "admin" | "ka
         <p className="mt-3 max-w-[440px] text-[12px] leading-relaxed text-tinta-lembut">{p.deskripsi}</p>
 
         <div className="mt-5 border-t border-garis pt-4">
-          <p className="mb-2 text-[11.5px]"><span className="text-tinta-lembut">Warna:</span> <span className="font-semibold">{NAMA_WARNA[warna]}</span></p>
+          <p className="mb-2 text-[11.5px]"><span className="text-tinta-lembut">Warna:</span> <span className="font-semibold">{NAMA_WARNA[warna] ?? warna}</span></p>
           <div className="flex gap-2.5">
             {warnaList.map((w) => (
               <button key={w} onClick={() => gantiWarna(w)} aria-label={NAMA_WARNA[w]} aria-pressed={w === warna}

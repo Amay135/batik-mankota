@@ -8,9 +8,11 @@ export type Product = {
   size: string;
   tone: string;
   img: string;
+  /** Hanya diisi varian hasil scan barcode; produk contoh memakai warna tetap. */
+  warna?: string;
 };
 
-export type CartLine = { id: number; qty: number };
+export type CartLine = { id: number; qty: number; produk?: Product };
 
 export const PRODUCTS: Product[] = [
   { id: 1, name: "Kemeja Parang Indigo", price: 385000, stock: 76, cat: "Pria", type: "Batik cap", size: "L", tone: "#6d7fa6", img: "/products/kemeja-parang-indigo.jpg" },

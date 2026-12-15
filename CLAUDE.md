@@ -22,7 +22,7 @@ Bahasa UI/produk: **Bahasa Indonesia**. Kode, nama variabel, commit: **bahasa In
 backend/
   config/              settings (base/dev/prod), urls, celery
   apps/accounts/       User kustom, role, auth cookie, 2FA
-  apps/catalog/        Product, Variant (SKU, QR token)
+  apps/catalog/        Product, Variant (SKU, barcode, qr_token lama)
   apps/inventory/      Stock, StockMovement, reservasi, opname   ← INTI STOK
   apps/pos/            shift, pembayaran offline, struk
   apps/orders/         checkout, pesanan, pembayaran
@@ -101,6 +101,7 @@ npm run e2e            # Playwright (alur kasir & checkout)
 7. Void/retur = entri ledger baru, bukan menghapus riwayat.
 8. Fitur yang menyentuh stok **wajib** punya test, termasuk konkurensi (50 pembeli untuk stok 10 → tepat 10 sukses).
 9. Frontend tidak pernah menghitung atau mengubah stok; ia hanya menampilkan hasil API.
+10. Penerimaan pengadaan **hanya** lewat `procurement.services.terima_barang` → `inventory.add_stock` (ledger `PURCHASE_IN`). Jangan menambah stok langsung dari Purchase Order.
 
 ## Aturan Wajib: Uang & Transaksi
 
@@ -143,19 +144,21 @@ npm run e2e            # Playwright (alur kasir & checkout)
 - Jangan log password, token, atau data kartu. Jangan commit `.env`, kunci API, data pelanggan asli.
 - Tindakan sensitif (ubah harga, penyesuaian stok, void/retur, ubah role) → `audit_log`.
 
-## QR Code
+## Barcode Code 128 & QR Lama
 
-- `Variant.qr_token` unik dan permanen, dibuat sekali; tidak berubah saat harga/nama berubah.
-- Isi QR: `https://<SITE_URL>/q/<qr_token>`. Halaman `frontend /q/[token]`: kasir → tambah ke keranjang POS; user → halaman produk; tamu → ringkasan + ajakan login.
-- Layar kasir menerima hasil scan kamera (`html5-qrcode`) **dan** scanner USB (mode keyboard); ekstrak token dari URL atau terima SKU/token mentah.
-- Label cetak: nama, SKU, ukuran, harga, QR.
+- `Variant.barcode` = 10 digit angka, unik (constraint DB), dibuat sekali oleh `generate_barcode()` saat varian dibuat, `editable=False`. Jangan pernah membuat ulang atau mengubah barcode varian yang sudah ada.
+- Barcode Code 128 dibuat `apps/catalog/barcode.py` (ReportLab): SVG `GET /katalog/varian/{id}/barcode/`, label PDF `POST /katalog/label/`. Zona sunyi 10 modul; jangan menaruh teks di atas batang.
+- Label cetak: nama, SKU + ukuran, harga, barcode + nilai 10 digit. Maksimal 500 halaman per cetak, salinan 1–100 per varian.
+- Scan kasir: scanner USB/Bluetooth mode keyboard (akhiran Enter) atau input manual. Ekstrak token dari URL `/q/<token>` atau terima nilai mentah; backend `GET /kasir/varian/{token}/` mencari barcode → `qr_token` → SKU. Varian/produk nonaktif = 409 `VARIAN_NONAKTIF`; tidak ditemukan = 404.
+- QR lama: `qr_token` dan endpoint `GET /katalog/varian/{id}/qr/` tetap ada selama transisi. Isi QR `https://<SITE_URL>/q/<qr_token>`. Jangan hapus `qr_token`, endpoint QR, atau kolomnya sebelum label fisik lama habis dan semua klien lama dimatikan.
+- Scan/barcode hanya mencari varian; tidak mengubah stok dan tidak membuat transaksi.
 
 ## Konvensi Backend
 
 - Logika bisnis di `services.py`; view DRF tipis; query baca di `selectors.py`; hindari N+1.
 - Type hints di service; linter/formatter **ruff**; keamanan `bandit`.
 - Nama model/field Inggris; label UI Indonesia lewat `verbose_name`/`gettext`.
-- `inventory` tidak boleh mengimpor `pos`/`orders`. `finance` dan `crm` mendengarkan event (`order_paid`, `goods_received`).
+- `inventory` tidak boleh mengimpor `pos`/`orders`. `reports`/`finance` membaca model transaksi lewat selector (query-based); `finance_transaction` event-driven belum diterapkan.
 - Migrasi: satu perubahan logis per migrasi; jangan edit migrasi yang sudah di-merge.
 
 ## Konvensi Frontend
@@ -202,6 +205,9 @@ npm run e2e            # Playwright (alur kasir & checkout)
 - Memakai `float` untuk uang; menghitung total di frontend untuk disimpan.
 - Hard delete transaksi, ledger stok, atau audit log.
 - Mengedit `frontend/src/types/api.d.ts` manual.
+- Menambah stok dari Purchase Order tanpa penerimaan yang valid.
+- Menghitung laba kotor/arus kas dari data yang belum tersedia; tampilkan status belum tersedia.
+- Membuat ulang atau mengubah `Variant.barcode` yang sudah ada.
 - Menambah dependensi besar tanpa alasan jelas.
 
 ## Pertanyaan Terbuka (konfirmasi pemilik sebelum fase terkait)

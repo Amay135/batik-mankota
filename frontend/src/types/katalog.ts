@@ -12,7 +12,7 @@ export interface ProdukRingkas {
   label: string;
   harga: number;
   unggulan: boolean;
-  motif: string;
+  motif: string | null;
   bentuk: string;
   warna_utama: Warna;
   foto_utama: string | null;

@@ -1,25 +1,45 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
+import KartuSaldoAwal from "@/components/kasir/kartu-saldo-awal";
 import PanelKeranjang from "@/components/kasir/panel-keranjang";
 import PanelProduk from "@/components/kasir/panel-produk";
-import { namaTampil, usePengguna } from "@/components/kasir/pengguna-context";
-import type { CartLine } from "@/components/kasir/data";
+import { PRODUCTS, type CartLine, type Product } from "@/components/kasir/data";
+import type { VarianScan } from "@/types/skema";
 
 export default function KasirPage() {
-  const status = usePengguna();
   const [cart, setCart] = useState<CartLine[]>([
     { id: 1, qty: 1 },
     { id: 2, qty: 1 },
   ]);
 
-  const addItem = (id: number) =>
+  function addProduk(produk: Product) {
     setCart((c) =>
-      c.some((i) => i.id === id)
-        ? c.map((i) => (i.id === id ? { ...i, qty: i.qty + 1 } : i))
-        : [...c, { id, qty: 1 }]
+      c.some((i) => i.id === produk.id)
+        ? c.map((i) => (i.id === produk.id ? { ...i, qty: i.qty + 1 } : i))
+        : [...c, { id: produk.id, qty: 1, produk }]
     );
+  }
+
+  const addItem = (id: number) => {
+    const produk = PRODUCTS.find((p) => p.id === id);
+    if (produk) addProduk(produk);
+  };
+
+  const tambahVarian = (varian: VarianScan) =>
+    addProduk({
+      // Beda namespace dari produk contoh agar tidak bertabrakan.
+      id: 1_000_000 + varian.id,
+      name: varian.nama,
+      price: varian.harga,
+      stock: varian.stok,
+      cat: "",
+      type: "Varian",
+      size: varian.ukuran,
+      tone: "#e8dfcf",
+      img: "",
+      warna: varian.warna,
+    });
   const changeQty = (id: number, d: number) =>
     setCart((c) =>
       c.map((i) => (i.id === id ? { ...i, qty: i.qty + d } : i)).filter((i) => i.qty > 0)
@@ -33,21 +53,10 @@ export default function KasirPage() {
         Transaksi cepat, perayaan hangat. Semua penjualan tercatat di satu tempat.
       </p>
 
-      <div className="mb-[18px] flex items-center justify-between border-y border-garis px-1 py-2.5 text-[11px] text-tinta-lembut">
-        <span>
-          Shift aktif{" "}
-          <b className="ml-2.5 font-medium text-tinta">
-            Kasir: {namaTampil(status)} · Dibuka 09.00 WIB · Saldo awal Rp500.000
-          </b>
-        </span>
-        <span className="flex gap-[22px] text-tinta">
-          <Link href="/kasir/riwayat">Riwayat transaksi</Link>
-          <span className="font-medium text-marun">Tutup shift →</span>
-        </span>
-      </div>
+      <KartuSaldoAwal />
 
       <div className="grid grid-cols-1 items-start gap-[22px] min-[1101px]:grid-cols-[minmax(0,1fr)_320px]">
-        <PanelProduk onAdd={addItem} />
+        <PanelProduk onAdd={addItem} onScan={tambahVarian} />
         <PanelKeranjang
           cart={cart}
           onChangeQty={changeQty}

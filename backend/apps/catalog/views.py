@@ -1,3 +1,5 @@
+import json
+
 from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Exists, Max, Min, OuterRef, Prefetch, Q
@@ -7,8 +9,8 @@ from django.shortcuts import get_object_or_404
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
+from rest_framework.exceptions import ValidationError
 from rest_framework.generics import (
-    DestroyAPIView,
     ListAPIView,
     ListCreateAPIView,
     RetrieveAPIView,
@@ -28,9 +30,20 @@ from apps.accounts.services import client_ip
 from apps.inventory.selectors import available_stocks
 
 from . import services
-from .models import FotoProduk, Kategori, Motif, PanduanUkuran, Produk, Ulasan, Varian
-from .qr import qr_png, qr_svg, render_label_pdf
+from .barcode import barcode_svg, render_label_pdf
+from .models import (
+    AtributProduk,
+    FotoProduk,
+    Kategori,
+    Motif,
+    PanduanUkuran,
+    Produk,
+    Ulasan,
+    Varian,
+)
+from .qr import qr_png, qr_svg
 from .serializers import (
+    AtributAdminSerializer,
     DaftarKategoriSerializer,
     DaftarMotifSerializer,
     FotoAdminSerializer,
@@ -305,10 +318,21 @@ def _masih_dipakai(pesan):
     )
 
 
+def _nama_bersih(nilai) -> str:
+    return " ".join(str(nilai or "").split())
+
+
 class KategoriAdminListCreateView(ListCreateAPIView):
     permission_classes = [IsAdmin]
     queryset = Kategori.objects.all()
     serializer_class = KategoriAdminSerializer
+
+    def create(self, request, *args, **kwargs):
+        """Nama yang sudah ada dikembalikan apa adanya agar tidak ada master ganda."""
+        nama = _nama_bersih(request.data.get("nama"))
+        if nama and (ada := Kategori.objects.filter(nama__iexact=nama).first()):
+            return Response(self.get_serializer(ada).data)
+        return super().create(request, *args, **kwargs)
 
 
 class KategoriAdminDetailView(RetrieveUpdateDestroyAPIView):
@@ -327,6 +351,32 @@ class MotifAdminListCreateView(ListCreateAPIView):
     permission_classes = [IsAdmin]
     queryset = Motif.objects.all()
     serializer_class = MotifAdminSerializer
+
+    def create(self, request, *args, **kwargs):
+        nama = _nama_bersih(request.data.get("nama"))
+        if nama and (ada := Motif.objects.filter(nama__iexact=nama).first()):
+            return Response(self.get_serializer(ada).data)
+        return super().create(request, *args, **kwargs)
+
+
+class AtributAdminListCreateView(ListCreateAPIView):
+    permission_classes = [IsAdmin]
+    serializer_class = AtributAdminSerializer
+
+    def get_queryset(self):
+        qs = AtributProduk.objects.all()
+        if jenis := self.request.query_params.get("jenis"):
+            qs = qs.filter(jenis=jenis)
+        return qs
+
+    def create(self, request, *args, **kwargs):
+        nama = _nama_bersih(request.data.get("nama"))
+        jenis = request.data.get("jenis")
+        if nama and jenis in AtributProduk.Jenis.values:
+            ada = AtributProduk.objects.filter(jenis=jenis, nama__iexact=nama).first()
+            if ada:
+                return Response(self.get_serializer(ada).data)
+        return super().create(request, *args, **kwargs)
 
 
 class MotifAdminDetailView(RetrieveUpdateDestroyAPIView):
@@ -347,10 +397,81 @@ def _produk_admin():
     )
 
 
+def _baca_varian(nilai):
+    """FormData mengirim `varian` sebagai string JSON; JSON body mengirim list."""
+    if nilai in (None, ""):
+        return []
+    if isinstance(nilai, str):
+        try:
+            nilai = json.loads(nilai)
+        except json.JSONDecodeError:
+            raise ValidationError({"varian": ["Format varian tidak valid."]})
+    if not isinstance(nilai, list):
+        raise ValidationError({"varian": ["Varian harus berupa daftar."]})
+    return nilai
+
+
 class ProdukAdminListCreateView(ListCreateAPIView):
     permission_classes = [IsAdmin]
     queryset = _produk_admin()
     serializer_class = ProdukAdminSerializer
+
+    def create(self, request, *args, **kwargs):
+        """Create produk + varian + foto dalam satu request multipart.
+
+        Request JSON biasa tetap dilayani seperti sebelumnya.
+        """
+        foto_files = request.FILES.getlist("foto")
+        varian_rows = _baca_varian(request.data.get("varian"))
+        if not foto_files and not varian_rows:
+            return super().create(request, *args, **kwargs)
+
+        if len(foto_files) > services.BATAS_FOTO_PRODUK:
+            raise ValidationError(
+                {"foto": [f"Maksimal {services.BATAS_FOTO_PRODUK} foto per produk."]}
+            )
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        tersimpan = []
+        try:
+            with transaction.atomic():
+                produk = serializer.save()
+                for i, row in enumerate(varian_rows, start=1):
+                    data = VarianAdminSerializer(
+                        data=row, context={"request": request, "produk": produk}
+                    )
+                    try:
+                        data.is_valid(raise_exception=True)
+                        data.save(produk=produk)
+                    except ValidationError as galat:
+                        pesan = "; ".join(
+                            str(item)
+                            for nilai in galat.detail.values()
+                            for item in (nilai if isinstance(nilai, list) else [nilai])
+                        )
+                        raise ValidationError(
+                            {"varian": [f"Varian {i}: {pesan}"]}
+                        ) from galat
+                for i, berkas in enumerate(foto_files):
+                    tersimpan.append(
+                        services.simpan_foto(
+                            produk=produk,
+                            berkas=berkas,
+                            alt=produk.nama,
+                            urutan=i,
+                            kunci="foto",
+                        )
+                    )
+        except Exception:
+            # Transaksi DB sudah rollback, tetapi berkas yang sudah ditulis tidak.
+            for foto in tersimpan:
+                foto.gambar.delete(save=False)
+            raise
+
+        hasil = _produk_admin().get(pk=produk.pk)
+        return Response(self.get_serializer(hasil).data, status=status.HTTP_201_CREATED)
 
 
 class ProdukAdminDetailView(RetrieveUpdateDestroyAPIView):
@@ -385,6 +506,12 @@ class VarianAdminListCreateView(ListCreateAPIView):
             .order_by("id")
         )
 
+    def get_serializer_context(self):
+        return {
+            **super().get_serializer_context(),
+            "produk": get_object_or_404(Produk, pk=self.kwargs["pk"]),
+        }
+
     def perform_create(self, serializer):
         serializer.save(produk=get_object_or_404(Produk, pk=self.kwargs["pk"]))
 
@@ -415,6 +542,10 @@ class FotoAdminCreateView(APIView):
     @extend_schema(request=UnggahFotoSerializer, responses={201: FotoAdminSerializer})
     def post(self, request, pk):
         produk = get_object_or_404(Produk, pk=pk)
+        if produk.foto.count() >= services.BATAS_FOTO_PRODUK:
+            raise ValidationError(
+                {"foto": [f"Maksimal {services.BATAS_FOTO_PRODUK} foto per produk."]}
+            )
         data = UnggahFotoSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         foto = services.simpan_foto(
@@ -430,9 +561,9 @@ class FotoAdminCreateView(APIView):
         )
 
 
-class FotoAdminDetailView(DestroyAPIView):
+class FotoAdminDetailView(RetrieveUpdateDestroyAPIView):
     permission_classes = [IsAdmin]
-    queryset = FotoProduk.objects.all()
+    queryset = FotoProduk.objects.select_related("produk")
     serializer_class = FotoAdminSerializer
 
 
@@ -467,8 +598,27 @@ class QrGambarView(APIView):
         )
 
 
+class BarcodeGambarView(APIView):
+    permission_classes = [IsAdmin]
+
+    def perform_content_negotiation(self, request, force=False):
+        # Endpoint ini hanya mengembalikan SVG, bukan renderer DRF (JSON).
+        return (JSONRenderer(), "json")
+
+    @extend_schema(
+        responses={(200, "image/svg+xml"): OpenApiTypes.BINARY, 404: GalatSerializer}
+    )
+    def get(self, request, pk):
+        varian = get_object_or_404(Varian.objects.exclude(barcode=""), pk=pk)
+        return HttpResponse(barcode_svg(varian), content_type="image/svg+xml")
+
+
 class LabelCetakView(APIView):
     permission_classes = [IsAdmin]
+
+    def perform_content_negotiation(self, request, force=False):
+        # Respons PDF dibuat HttpResponse langsung; negotiation DRF (JSON saja) akan menolak Accept: application/pdf.
+        return (JSONRenderer(), "json")
 
     @extend_schema(
         request=LabelCetakSerializer,

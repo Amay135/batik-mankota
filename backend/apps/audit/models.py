@@ -13,11 +13,14 @@ class AuditLog(models.Model):
         OTP_RESET = "otp_reset", "Reset 2FA"
         REVIEW_MODERATE = "review_moderate", "Moderasi ulasan"
         SIZE_GUIDE_CHANGE = "size_guide_change", "Ubah panduan ukuran"
+        PURCHASE_ORDER_CHANGE = "purchase_order_change", "Ubah pengadaan"
+        GOODS_RECEIVED = "goods_received", "Penerimaan barang"
+        EXPENSE_CHANGE = "expense_change", "Ubah pengeluaran"
 
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="audit_log"
     )
-    action = models.CharField(max_length=20, choices=Action.choices)
+    action = models.CharField(max_length=32, choices=Action.choices)
     entity = models.CharField(max_length=50, blank=True)
     entity_id = models.CharField(max_length=50, blank=True)
     before = models.JSONField(default=dict, blank=True)

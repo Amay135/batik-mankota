@@ -10,6 +10,7 @@ export type BarisStruk = { id: number; name: string; qty: number; price: number 
 
 export type Transaksi = {
   nomor: string;
+  shiftId?: string;
   waktu: string; // ISO
   kasir: string;
   metode: string;

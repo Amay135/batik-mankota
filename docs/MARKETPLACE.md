@@ -74,6 +74,8 @@ python manage.py batalkan_pesanan_kedaluwarsa
 ```
 
 Jadwalkan tiap 5-10 menit (cron di server, atau Task Scheduler di Windows). Perintah ini aman dijalankan berulang dan bersamaan dengan webhook: pesanan yang sudah punya transaksi di Midtrans mengikuti status resmi Midtrans (bisa saja sudah dibayar di menit terakhir), gagal menghubungi Midtrans = dilewati dan dicoba lagi, dan stok hanya dikembalikan sekali. Tanpa `MIDTRANS_SERVER_KEY`, semua pesanan akan dilewati.
+- Item pesanan menyimpan snapshot nama, harga, SKU.
+- Identifikasi varian di katalog publik tetap memakai `sku`/slug. Barcode Code 128 per varian bersifat operasional (label & POS) dan tidak dikirim ke endpoint katalog publik.
 
 ## Gambar produk
 

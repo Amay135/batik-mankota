@@ -269,6 +269,150 @@ export interface paths {
         patch: operations["v1_auth_saya_partial_update"];
         trace?: never;
     };
+    "/api/v1/kasir/absensi/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_kasir_absensi_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kasir/absensi/masuk/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1_kasir_absensi_masuk_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kasir/absensi/pulang/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1_kasir_absensi_pulang_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kasir/karyawan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_kasir_karyawan_list"];
+        put?: never;
+        post: operations["v1_kasir_karyawan_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kasir/karyawan/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["v1_kasir_karyawan_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/kasir/shift/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_kasir_shift_list"];
+        put?: never;
+        post: operations["v1_kasir_shift_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kasir/shift/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["v1_kasir_shift_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/kasir/shift/{id}/pengeluaran/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1_kasir_shift_pengeluaran_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kasir/shift/{id}/tutup/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1_kasir_shift_tutup_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/kasir/varian/{token}/": {
         parameters: {
             query?: never;
@@ -301,6 +445,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/katalog/kelola/atribut/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_katalog_kelola_atribut_list"];
+        put?: never;
+        post: operations["v1_katalog_kelola_atribut_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/katalog/kelola/foto/{id}/": {
         parameters: {
             query?: never;
@@ -308,13 +468,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put?: never;
+        get: operations["v1_katalog_kelola_foto_retrieve"];
+        put: operations["v1_katalog_kelola_foto_update"];
         post?: never;
         delete: operations["v1_katalog_kelola_foto_destroy"];
         options?: never;
         head?: never;
-        patch?: never;
+        patch: operations["v1_katalog_kelola_foto_partial_update"];
         trace?: never;
     };
     "/api/v1/katalog/kelola/kategori/": {
@@ -621,6 +781,22 @@ export interface paths {
         patch: operations["v1_katalog_ulasan_partial_update"];
         trace?: never;
     };
+    "/api/v1/katalog/varian/{id}/barcode/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_katalog_varian_barcode_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/katalog/varian/{id}/qr/": {
         parameters: {
             query?: never;
@@ -718,6 +894,214 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/keuangan/pengeluaran/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_keuangan_pengeluaran_retrieve"];
+        put?: never;
+        post: operations["v1_keuangan_pengeluaran_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/keuangan/pengeluaran/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_keuangan_pengeluaran_retrieve_2"];
+        put?: never;
+        post?: never;
+        delete: operations["v1_keuangan_pengeluaran_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["v1_keuangan_pengeluaran_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/keuangan/pengeluaran/{id}/konfirmasi/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1_keuangan_pengeluaran_konfirmasi_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/laporan/{nama}/ekspor/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_laporan_ekspor_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/laporan/keuangan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_laporan_keuangan_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/laporan/nilai-stok/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_laporan_nilai_stok_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/laporan/pengadaan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_laporan_pengadaan_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/laporan/pengeluaran/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_laporan_pengeluaran_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/laporan/penjualan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_laporan_penjualan_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/laporan/produk-terlaris/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_laporan_produk_terlaris_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/laporan/ringkasan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_laporan_ringkasan_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/laporan/stok-menipis/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_laporan_stok_menipis_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/laporan/supplier/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_laporan_supplier_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ongkir/opsi/": {
         parameters: {
             query?: never;
@@ -727,6 +1111,70 @@ export interface paths {
         };
         /** @description Daftar kurir + tarif dari Biteship untuk isi keranjang -> kode pos tujuan. */
         get: operations["v1_ongkir_opsi_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pelanggan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_pelanggan_list"];
+        put?: never;
+        post: operations["v1_pelanggan_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pelanggan/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_pelanggan_retrieve"];
+        put: operations["v1_pelanggan_update"];
+        post?: never;
+        delete: operations["v1_pelanggan_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["v1_pelanggan_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/pelanggan/{id}/pesanan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_pelanggan_pesanan_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pelanggan/ringkasan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_pelanggan_ringkasan_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -778,6 +1226,198 @@ export interface paths {
         put?: never;
         /** @description Notifikasi Midtrans. Tanpa sesi/CSRF; keamanan = signature + cek ulang status ke Midtrans. */
         post: operations["v1_pembayaran_webhook_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pengadaan/pemasok/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_pengadaan_pemasok_retrieve"];
+        put?: never;
+        post: operations["v1_pengadaan_pemasok_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pengadaan/pemasok/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_pengadaan_pemasok_retrieve_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["v1_pengadaan_pemasok_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/pengadaan/pesanan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_pengadaan_pesanan_retrieve"];
+        put?: never;
+        post: operations["v1_pengadaan_pesanan_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pengadaan/pesanan/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_pengadaan_pesanan_retrieve_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["v1_pengadaan_pesanan_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/pengadaan/pesanan/{id}/ajukan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1_pengadaan_pesanan_ajukan_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pengadaan/pesanan/{id}/batal/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1_pengadaan_pesanan_batal_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pengadaan/pesanan/{id}/penerimaan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_pengadaan_pesanan_penerimaan_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pengadaan/pesanan/{id}/terima/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1_pengadaan_pesanan_terima_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pengadaan/pesanan/{id}/tutup/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1_pengadaan_pesanan_tutup_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pengaturan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_pengaturan_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["v1_pengaturan_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/pengaturan/logo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["v1_pengaturan_logo_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pengaturan/publik/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_pengaturan_publik_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -940,7 +1580,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["v1_stok_opname_list"];
         put?: never;
         post: operations["v1_stok_opname_create"];
         delete?: never;
@@ -1001,6 +1641,18 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Absen: {
+            karyawan_id: number;
+        };
+        Absensi: {
+            karyawan_id: number;
+            /** Format: date */
+            tanggal: string;
+            /** Format: date-time */
+            masuk: string;
+            /** Format: date-time */
+            pulang: string | null;
+        };
         /**
          * @description * `price_change` - Ubah harga
          *     * `stock_adjust` - Penyesuaian stok
@@ -1011,9 +1663,23 @@ export interface components {
          *     * `otp_reset` - Reset 2FA
          *     * `review_moderate` - Moderasi ulasan
          *     * `size_guide_change` - Ubah panduan ukuran
+         *     * `purchase_order_change` - Ubah pengadaan
+         *     * `goods_received` - Penerimaan barang
+         *     * `expense_change` - Ubah pengeluaran
          * @enum {string}
          */
-        ActionEnum: "price_change" | "stock_adjust" | "min_stock_change" | "void_return" | "role_change" | "admin_login" | "otp_reset" | "review_moderate" | "size_guide_change";
+        ActionEnum: "price_change" | "stock_adjust" | "min_stock_change" | "void_return" | "role_change" | "admin_login" | "otp_reset" | "review_moderate" | "size_guide_change" | "purchase_order_change" | "goods_received" | "expense_change";
+        AktivitasDasbor: {
+            readonly id: number;
+            readonly action: components["schemas"]["ActionEnum"];
+            readonly aksi_label: string;
+            /** Format: email */
+            readonly pelaku: string;
+            readonly entity: string;
+            readonly entity_id: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
         AkunAdmin: {
             readonly id: number;
             /** Format: email */
@@ -1041,6 +1707,21 @@ export interface components {
             kode_pos: string;
             utama?: boolean;
         };
+        AtributAdmin: {
+            readonly id: number;
+            jenis: components["schemas"]["AtributAdminJenisEnum"];
+            nama: string;
+            slug?: string;
+            urutan?: number;
+            aktif?: boolean;
+        };
+        /**
+         * @description * `teknik` - Teknik
+         *     * `bentuk` - Bentuk
+         *     * `warna` - Warna
+         * @enum {string}
+         */
+        AtributAdminJenisEnum: "teknik" | "bentuk" | "warna";
         AuditLog: {
             readonly id: number;
             readonly actor_id: number;
@@ -1054,6 +1735,49 @@ export interface components {
             readonly ip: string | null;
             /** Format: date-time */
             readonly created_at: string;
+        };
+        BarisPengadaan: {
+            readonly id: number;
+            readonly nomor: string;
+            readonly supplier: number;
+            readonly supplier_nama: string;
+            /** Format: date */
+            readonly tanggal: string;
+            readonly status: components["schemas"]["PurchaseOrderStatusEnum"];
+            readonly status_label: string;
+            readonly total: number;
+            readonly jumlah_item: number;
+            readonly jumlah_diterima: number;
+            readonly nilai_diterima: number;
+            readonly nilai_belum_diterima: number;
+            readonly nilai_dibatalkan: number;
+        };
+        BarisPengeluaran: {
+            readonly id: number;
+            readonly nomor: string;
+            /** Format: date */
+            readonly tanggal: string;
+            readonly kategori: components["schemas"]["ExpenseKategoriEnum"];
+            readonly kategori_label: string;
+            readonly deskripsi: string;
+            readonly nominal: number;
+            /** Metode pembayaran */
+            readonly metode: components["schemas"]["ExpenseMetodeEnum"];
+            readonly metode_label: string;
+            /** Format: email */
+            readonly dibuat_oleh: string;
+        };
+        BarisSupplier: {
+            id: number;
+            nama: string;
+            kontak: string;
+            telepon: string;
+            email: string;
+            aktif: boolean;
+            jumlah_transaksi: number;
+            readonly total_pembelian: number;
+            /** Format: date */
+            terakhir_pembelian: string | null;
         };
         /** @enum {unknown} */
         BlankEnum: "";
@@ -1069,6 +1793,23 @@ export interface components {
             catatan: string;
             items: components["schemas"]["OpnameItemMasuk"][];
         };
+        BuatPengadaan: {
+            supplier: number;
+            /** Format: date */
+            tanggal?: string;
+            catatan?: string;
+            items: components["schemas"]["ItemMasuk"][];
+        };
+        BuatPengeluaran: {
+            /** Format: date */
+            tanggal?: string;
+            kategori: components["schemas"]["ExpenseKategoriEnum"];
+            deskripsi: string;
+            /** Format: int64 */
+            nominal: number;
+            metode: components["schemas"]["ExpenseMetodeEnum"];
+            catatan?: string;
+        };
         BuatPesanan: {
             nama_lengkap: string;
             whatsapp: string;
@@ -1082,6 +1823,11 @@ export interface components {
             kurir_kode: string;
             layanan_kode: string;
         };
+        BukaShift: {
+            karyawan_id: number;
+            /** Format: int64 */
+            saldo_awal: number;
+        };
         Csrf: {
             readonly csrf: string;
         };
@@ -1093,16 +1839,43 @@ export interface components {
             total: number;
             motif: components["schemas"]["Motif"][];
         };
+        /**
+         * @description * `perlengkapan` - Pembelian perlengkapan
+         *     * `operasional` - Operasional toko
+         *     * `transportasi` - Transportasi
+         *     * `pengemasan` - Pengemasan
+         *     * `listrik_air` - Listrik dan air
+         *     * `internet` - Internet
+         *     * `pemeliharaan` - Pemeliharaan
+         *     * `lainnya` - Lainnya
+         * @enum {string}
+         */
+        ExpenseKategoriEnum: "perlengkapan" | "operasional" | "transportasi" | "pengemasan" | "listrik_air" | "internet" | "pemeliharaan" | "lainnya";
+        /**
+         * @description * `tunai` - Tunai
+         *     * `transfer` - Transfer bank
+         *     * `qris` - QRIS
+         *     * `lainnya` - Lainnya
+         * @enum {string}
+         */
+        ExpenseMetodeEnum: "tunai" | "transfer" | "qris" | "lainnya";
+        /**
+         * @description * `draft` - Draf
+         *     * `dikonfirmasi` - Dikonfirmasi
+         * @enum {string}
+         */
+        ExpenseStatusEnum: "draft" | "dikonfirmasi";
         Foto: {
-            jenis?: components["schemas"]["JenisEnum"];
+            jenis?: components["schemas"]["JenisFbdEnum"];
             readonly url: string;
         };
         FotoAdmin: {
             readonly id: number;
-            jenis?: components["schemas"]["JenisEnum"];
+            jenis?: components["schemas"]["JenisFbdEnum"];
             alt?: string;
             urutan?: number;
             readonly url: string | null;
+            utama?: boolean;
         };
         Galat: {
             readonly code: string;
@@ -1111,6 +1884,96 @@ export interface components {
         GalatVerifikasi: {
             readonly code: string[];
         };
+        GrafikKeuangan: {
+            /** Format: date */
+            tanggal: string;
+            penjualan: number;
+            nilai_po: number;
+            pembelian_diterima: number;
+            pembelian_belum_diterima: number;
+            pembelian_dibatalkan: number;
+            pengeluaran: number;
+        };
+        GrafikPenjualan: {
+            /** Format: date */
+            tanggal: string;
+            omzet: number;
+            jumlah_transaksi: number;
+        };
+        HalamanNilaiStok: {
+            count: number;
+            next: string | null;
+            previous: string | null;
+            results: components["schemas"]["NilaiStok"][];
+            ringkasan: components["schemas"]["RingkasanNilaiStok"];
+        };
+        HalamanPemasok: {
+            count: number;
+            next: string | null;
+            previous: string | null;
+            results: components["schemas"]["Pemasok"][];
+        };
+        HalamanPenerimaan: {
+            count: number;
+            next: string | null;
+            previous: string | null;
+            results: components["schemas"]["Penerimaan"][];
+        };
+        HalamanPengadaan: {
+            count: number;
+            next: string | null;
+            previous: string | null;
+            results: components["schemas"]["BarisPengadaan"][];
+        };
+        HalamanPengeluaran: {
+            count: number;
+            next: string | null;
+            previous: string | null;
+            results: components["schemas"]["PengeluaranKeuangan"][];
+            ringkasan: components["schemas"]["RingkasanPengeluaran"];
+        };
+        HalamanPengeluaranLaporan: {
+            count: number;
+            next: string | null;
+            previous: string | null;
+            results: components["schemas"]["BarisPengeluaran"][];
+            ringkasan: components["schemas"]["RingkasanPengeluaranLaporan"];
+        };
+        HalamanPesanan: {
+            count: number;
+            next: string | null;
+            previous: string | null;
+            results: components["schemas"]["PesananRingkas"][];
+        };
+        HalamanProdukTerlaris: {
+            count: number;
+            next: string | null;
+            previous: string | null;
+            results: components["schemas"]["ProdukTerlaris"][];
+        };
+        HalamanStokMenipis: {
+            count: number;
+            next: string | null;
+            previous: string | null;
+            results: components["schemas"]["StokMenipis"][];
+        };
+        HalamanSupplier: {
+            count: number;
+            next: string | null;
+            previous: string | null;
+            results: components["schemas"]["BarisSupplier"][];
+        };
+        /**
+         * @description * `senin` - senin
+         *     * `selasa` - selasa
+         *     * `rabu` - rabu
+         *     * `kamis` - kamis
+         *     * `jumat` - jumat
+         *     * `sabtu` - sabtu
+         *     * `minggu` - minggu
+         * @enum {string}
+         */
+        HariOperasionalEnum: "senin" | "selasa" | "rabu" | "kamis" | "jumat" | "sabtu" | "minggu";
         HasilVerifikasi2fa: {
             readonly otp_enabled: boolean;
         };
@@ -1121,6 +1984,36 @@ export interface components {
             readonly produk: string;
             readonly harga: string;
             readonly subtotal: string;
+        };
+        ItemMasuk: {
+            varian: number;
+            qty: number;
+            /** Format: int64 */
+            unit_cost: number;
+        };
+        ItemPenerimaan: {
+            readonly id: number;
+            readonly item: number;
+            readonly varian: number;
+            readonly sku: string;
+            /** Jumlah diterima */
+            readonly qty: number;
+        };
+        ItemPengadaan: {
+            readonly id: number;
+            readonly varian: number;
+            readonly produk: string;
+            readonly sku: string;
+            readonly ukuran: string;
+            readonly warna: string;
+            /** Jumlah dipesan */
+            readonly qty: number;
+            /** Jumlah diterima */
+            readonly qty_diterima: number;
+            readonly sisa: number;
+            /** Harga beli per unit */
+            readonly unit_cost: number;
+            readonly subtotal: number;
         };
         ItemPesanan: {
             nama: string;
@@ -1134,6 +2027,10 @@ export interface components {
             jumlah: number;
             readonly subtotal: number;
         };
+        ItemTerima: {
+            item: number;
+            qty: number;
+        };
         /**
          * @description * `depan` - Tampak depan
          *     * `detail` - Detail motif
@@ -1141,7 +2038,19 @@ export interface components {
          *     * `model` - Dikenakan
          * @enum {string}
          */
-        JenisEnum: "depan" | "detail" | "belakang" | "model";
+        JenisFbdEnum: "depan" | "detail" | "belakang" | "model";
+        /** @description Daftar untuk layar kasir: tanpa nomor HP. */
+        Karyawan: {
+            readonly id: number;
+            readonly nama: string;
+        };
+        KaryawanAdmin: {
+            readonly id: number;
+            nama: string;
+            hp?: string;
+            /** @default true */
+            aktif: boolean;
+        };
         Kategori: {
             slug: string;
             nama: string;
@@ -1149,6 +2058,7 @@ export interface components {
             label_pendek: string;
             readonly jumlah: number;
         };
+        /** @description Nama dirapikan dan slug dinormalisasi agar duplikat huruf besar/kecil tertangkap. */
         KategoriAdmin: {
             readonly id: number;
             nama: string;
@@ -1189,6 +2099,19 @@ export interface components {
             status: string;
             riwayat: components["schemas"]["RiwayatLacak"][];
         };
+        LaporanPenjualan: {
+            periode: string;
+            /** Format: date */
+            dari: string;
+            /** Format: date */
+            sampai: string;
+            omzet: number;
+            jumlah_transaksi: number;
+            rata_rata_transaksi: number;
+            total_item: number;
+            granularitas: string;
+            grafik: components["schemas"]["GrafikPenjualan"][];
+        };
         Login: {
             /** Format: email */
             email: string;
@@ -1201,11 +2124,16 @@ export interface components {
          * @enum {string}
          */
         MetodeBayarEnum: "transfer_bank" | "qris" | "dompet_digital";
+        MetodePembayaran: {
+            readonly kode: string;
+            readonly label: string;
+        };
         Motif: {
             slug: string;
             nama: string;
             readonly jumlah: number;
         };
+        /** @description Nama dirapikan dan slug dinormalisasi agar duplikat huruf besar/kecil tertangkap. */
         MotifAdmin: {
             readonly id: number;
             nama: string;
@@ -1227,9 +2155,21 @@ export interface components {
             /** Format: date-time */
             readonly dibuat: string;
         };
+        NilaiStok: {
+            varian: number;
+            produk: string;
+            sku: string;
+            ukuran: string;
+            warna: string;
+            stok_fisik: number;
+            stok_terpesan: number;
+            stok_tersedia: number;
+            harga_beli: number;
+            nilai_stok: number;
+        };
         Opname: {
             readonly id: number;
-            status?: components["schemas"]["OpnameStatusEnum"];
+            status?: components["schemas"]["Status41dEnum"];
             readonly status_label: string;
             readonly catatan: string;
             /** Format: email */
@@ -1254,12 +2194,20 @@ export interface components {
             varian_id: number;
             qty_fisik: number;
         };
-        /**
-         * @description * `DRAFT` - Draf
-         *     * `APPLIED` - Diterapkan
-         * @enum {string}
-         */
-        OpnameStatusEnum: "DRAFT" | "APPLIED";
+        OpnameRingkas: {
+            readonly id: number;
+            readonly status: components["schemas"]["Status41dEnum"];
+            readonly status_label: string;
+            readonly catatan: string;
+            /** Format: email */
+            readonly dibuat_oleh: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly applied_at: string | null;
+            readonly jumlah_varian: number;
+            readonly jumlah_selisih: number;
+        };
         OpsiPengiriman: {
             kurir_kode: string;
             kurir_nama: string;
@@ -1300,6 +2248,51 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Mutasi"][];
+        };
+        PaginatedOpnameRingkasList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["OpnameRingkas"][];
+        };
+        PaginatedPelangganList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Pelanggan"][];
+        };
+        PaginatedPesananPelangganList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["PesananPelanggan"][];
         };
         PaginatedProdukListList: {
             jumlah: number;
@@ -1345,6 +2338,22 @@ export interface components {
             kode_pos?: string;
             utama?: boolean;
         };
+        PatchedFotoAdmin: {
+            readonly id?: number;
+            jenis?: components["schemas"]["JenisFbdEnum"];
+            alt?: string;
+            urutan?: number;
+            readonly url?: string | null;
+            utama?: boolean;
+        };
+        PatchedKaryawanAdmin: {
+            readonly id?: number;
+            nama?: string;
+            hp?: string;
+            /** @default true */
+            aktif: boolean;
+        };
+        /** @description Nama dirapikan dan slug dinormalisasi agar duplikat huruf besar/kecil tertangkap. */
         PatchedKategoriAdmin: {
             readonly id?: number;
             nama?: string;
@@ -1357,6 +2366,7 @@ export interface components {
             min_stock?: number;
             alasan?: string;
         };
+        /** @description Nama dirapikan dan slug dinormalisasi agar duplikat huruf besar/kecil tertangkap. */
         PatchedMotifAdmin: {
             readonly id?: number;
             nama?: string;
@@ -1370,16 +2380,75 @@ export interface components {
             /** Format: date-time */
             readonly diperbarui?: string;
         };
+        /** @description Data pelanggan + statistik pesanan (dihitung, tidak disimpan sebagai snapshot). */
+        PatchedPelangganDetail: {
+            readonly id?: number;
+            nama?: string;
+            telepon?: string;
+            email?: string;
+            alamat?: string;
+            catatan?: string;
+            /** Format: date-time */
+            readonly dibuat?: string;
+            /** Format: date-time */
+            readonly diperbarui?: string;
+            readonly jumlah_transaksi?: number;
+            readonly total_belanja?: number;
+            /** Format: date-time */
+            readonly terakhir_belanja?: string | null;
+            readonly statistik?: components["schemas"]["StatistikPelanggan"];
+        };
+        PatchedPemasok: {
+            readonly id?: number;
+            nama?: string;
+            /** Nama kontak */
+            kontak?: string;
+            /** Nomor telepon */
+            telepon?: string;
+            email?: string;
+            alamat?: string;
+            catatan?: string;
+            aktif?: boolean;
+            /** Format: date-time */
+            readonly dibuat?: string;
+            /** Format: date-time */
+            readonly diperbarui?: string;
+        };
+        PatchedPengaturan: {
+            nama_toko?: string;
+            /** Format: uri */
+            logo?: string | null;
+            readonly logo_url?: string | null;
+            deskripsi?: string;
+            alamat?: string;
+            kota?: string;
+            provinsi?: string;
+            kode_pos?: string;
+            telepon?: string;
+            email?: string;
+            /** Format: time */
+            jam_buka?: string | null;
+            /** Format: time */
+            jam_tutup?: string | null;
+            hari_operasional?: components["schemas"]["HariOperasionalEnum"][];
+            pengumuman?: string;
+            readonly zona_waktu?: string;
+            readonly pengiriman?: components["schemas"]["Pengiriman"];
+            readonly pembayaran?: components["schemas"]["MetodePembayaran"][];
+            /** Format: date-time */
+            readonly diperbarui?: string;
+        };
         PatchedProdukAdmin: {
             readonly id?: number;
             nama?: string;
             slug?: string;
             kategori?: number;
-            teknik?: components["schemas"]["TeknikEnum"];
-            motif?: string;
+            jenis?: components["schemas"]["ProdukAdminJenisEnum"];
+            teknik?: string;
+            motif?: string | null;
             /** @description kemeja, blus, dress, rok, outer, kain, selendang, pouch */
             bentuk?: string;
-            warna_utama?: components["schemas"]["WarnaUtamaEnum"];
+            warna_utama?: string;
             koleksi?: string;
             perajin?: string;
             deskripsi?: string;
@@ -1422,6 +2491,27 @@ export interface components {
         PatchedUbahJumlah: {
             jumlah?: number;
         };
+        PatchedUbahPengeluaran: {
+            /** Format: date */
+            tanggal?: string;
+            kategori?: components["schemas"]["ExpenseKategoriEnum"];
+            deskripsi?: string;
+            /** Format: int64 */
+            nominal?: number;
+            metode?: components["schemas"]["ExpenseMetodeEnum"];
+            catatan?: string;
+        };
+        PatchedUbahPesanan: {
+            supplier?: number;
+            /** Format: date */
+            tanggal?: string;
+            catatan?: string;
+            items?: components["schemas"]["ItemMasuk"][];
+        };
+        PatchedUbahShift: {
+            /** Format: int64 */
+            saldo_awal?: number;
+        };
         PatchedUlasanAdmin: {
             readonly id?: number;
             readonly produk?: string;
@@ -1456,9 +2546,158 @@ export interface components {
             /** @description Harga beli/HPP, Rupiah tanpa desimal; hanya untuk admin */
             harga_beli?: number;
             readonly qr_token?: string;
+            readonly barcode?: string;
             aktif?: boolean;
             readonly stok?: number;
             readonly status_stok?: string;
+        };
+        /** @description Data pelanggan + statistik pesanan (dihitung, tidak disimpan sebagai snapshot). */
+        Pelanggan: {
+            readonly id: number;
+            nama: string;
+            telepon?: string;
+            email?: string;
+            alamat?: string;
+            catatan?: string;
+            /** Format: date-time */
+            readonly dibuat: string;
+            /** Format: date-time */
+            readonly diperbarui: string;
+            readonly jumlah_transaksi: number;
+            readonly total_belanja: number;
+            /** Format: date-time */
+            readonly terakhir_belanja: string | null;
+        };
+        /** @description Data pelanggan + statistik pesanan (dihitung, tidak disimpan sebagai snapshot). */
+        PelangganDetail: {
+            readonly id: number;
+            nama: string;
+            telepon?: string;
+            email?: string;
+            alamat?: string;
+            catatan?: string;
+            /** Format: date-time */
+            readonly dibuat: string;
+            /** Format: date-time */
+            readonly diperbarui: string;
+            readonly jumlah_transaksi: number;
+            readonly total_belanja: number;
+            /** Format: date-time */
+            readonly terakhir_belanja: string | null;
+            readonly statistik: components["schemas"]["StatistikPelanggan"];
+        };
+        Pemasok: {
+            readonly id: number;
+            nama: string;
+            /** Nama kontak */
+            kontak?: string;
+            /** Nomor telepon */
+            telepon?: string;
+            email?: string;
+            alamat?: string;
+            catatan?: string;
+            aktif?: boolean;
+            /** Format: date-time */
+            readonly dibuat: string;
+            /** Format: date-time */
+            readonly diperbarui: string;
+        };
+        Penerimaan: {
+            readonly id: number;
+            readonly nomor: string;
+            /** Format: date */
+            readonly tanggal: string;
+            readonly catatan: string;
+            /** Format: email */
+            readonly dibuat_oleh: string;
+            /** Format: date-time */
+            readonly dibuat: string;
+            readonly items: components["schemas"]["ItemPenerimaan"][];
+        };
+        Pengaturan: {
+            nama_toko?: string;
+            /** Format: uri */
+            logo?: string | null;
+            readonly logo_url: string | null;
+            deskripsi?: string;
+            alamat?: string;
+            kota?: string;
+            provinsi?: string;
+            kode_pos?: string;
+            telepon?: string;
+            email?: string;
+            /** Format: time */
+            jam_buka?: string | null;
+            /** Format: time */
+            jam_tutup?: string | null;
+            hari_operasional?: components["schemas"]["HariOperasionalEnum"][];
+            pengumuman?: string;
+            readonly zona_waktu: string;
+            readonly pengiriman: components["schemas"]["Pengiriman"];
+            readonly pembayaran: components["schemas"]["MetodePembayaran"][];
+            /** Format: date-time */
+            readonly diperbarui: string;
+        };
+        /** @description Hanya data profil toko yang aman tampil publik (tanpa nilai admin). */
+        PengaturanPublik: {
+            nama_toko?: string;
+            readonly logo_url: string | null;
+            deskripsi?: string;
+            alamat?: string;
+            kota?: string;
+            provinsi?: string;
+            kode_pos?: string;
+            telepon?: string;
+            email?: string;
+            /** Format: time */
+            jam_buka?: string | null;
+            /** Format: time */
+            jam_tutup?: string | null;
+            readonly hari_operasional: components["schemas"]["HariOperasionalEnum"][];
+            pengumuman?: string;
+        };
+        Pengeluaran: {
+            readonly id: number;
+            /** Format: date-time */
+            waktu: string;
+            jumlah: number;
+            keterangan: string;
+        };
+        PengeluaranBaru: {
+            /** Format: int64 */
+            jumlah: number;
+            keterangan: string;
+        };
+        PengeluaranKeuangan: {
+            readonly id: number;
+            readonly nomor: string;
+            /** Format: date */
+            readonly tanggal: string;
+            readonly kategori: components["schemas"]["ExpenseKategoriEnum"];
+            readonly kategori_label: string;
+            readonly deskripsi: string;
+            readonly nominal: number;
+            /** Metode pembayaran */
+            readonly metode: components["schemas"]["ExpenseMetodeEnum"];
+            readonly metode_label: string;
+            readonly catatan: string;
+            readonly status: components["schemas"]["ExpenseStatusEnum"];
+            readonly status_label: string;
+            /** Format: email */
+            readonly dibuat_oleh: string;
+            /** Format: email */
+            readonly dikonfirmasi_oleh: string | null;
+            /** Format: date-time */
+            readonly dikonfirmasi_pada: string | null;
+            /** Format: date-time */
+            readonly dibuat: string;
+            /** Format: date-time */
+            readonly diperbarui: string;
+        };
+        Pengiriman: {
+            readonly penyedia: string;
+            readonly kurir: string[];
+            readonly gratis_ongkir_min: number;
         };
         Penyesuaian: {
             varian_id: number;
@@ -1467,7 +2706,7 @@ export interface components {
         };
         Pesanan: {
             nomor: string;
-            status?: components["schemas"]["PesananStatusEnum"];
+            status?: components["schemas"]["Status61aEnum"];
             readonly status_label: string;
             nama_lengkap: string;
             whatsapp: string;
@@ -1503,26 +2742,70 @@ export interface components {
             status_kirim?: string;
             link_lacak?: string;
         };
-        /**
-         * @description * `menunggu_pembayaran` - Menunggu pembayaran
-         *     * `dibayar` - Sudah dibayar
-         *     * `diproses` - Sedang diproses
-         *     * `dikirim` - Dalam pengiriman
-         *     * `selesai` - Selesai
-         *     * `dibatalkan` - Dibatalkan
-         * @enum {string}
-         */
-        PesananStatusEnum: "menunggu_pembayaran" | "dibayar" | "diproses" | "dikirim" | "selesai" | "dibatalkan";
+        PesananDetail: {
+            readonly id: number;
+            readonly nomor: string;
+            readonly supplier: number;
+            readonly supplier_nama: string;
+            /** Format: date */
+            readonly tanggal: string;
+            readonly status: components["schemas"]["PurchaseOrderStatusEnum"];
+            readonly status_label: string;
+            readonly total: number;
+            readonly jumlah_item: number;
+            readonly jumlah_diterima: number;
+            /** Format: date-time */
+            readonly dibuat: string;
+            readonly nilai_po: number;
+            readonly nilai_diterima: number;
+            readonly nilai_belum_diterima: number;
+            readonly nilai_dibatalkan: number;
+            readonly catatan: string;
+            /** Format: email */
+            readonly dibuat_oleh: string;
+            /** Format: date-time */
+            readonly diperbarui: string;
+            readonly items: components["schemas"]["ItemPengadaan"][];
+            readonly penerimaan: components["schemas"]["Penerimaan"][];
+        };
+        PesananPelanggan: {
+            nomor: string;
+            status?: components["schemas"]["Status61aEnum"];
+            readonly status_label: string;
+            /** Format: date-time */
+            readonly dibuat: string;
+            total: number;
+            metode_bayar?: components["schemas"]["MetodeBayarEnum"] | components["schemas"]["BlankEnum"];
+            readonly metode_label: string;
+            readonly produk: string[];
+            readonly jumlah_item: number;
+        };
+        PesananRingkas: {
+            readonly id: number;
+            readonly nomor: string;
+            readonly supplier: number;
+            readonly supplier_nama: string;
+            /** Format: date */
+            readonly tanggal: string;
+            readonly status: components["schemas"]["PurchaseOrderStatusEnum"];
+            readonly status_label: string;
+            readonly total: number;
+            readonly jumlah_item: number;
+            readonly jumlah_diterima: number;
+            /** Format: date-time */
+            readonly dibuat: string;
+        };
         ProdukAdmin: {
             readonly id: number;
             nama: string;
-            slug: string;
+            slug?: string;
             kategori: number;
-            teknik: components["schemas"]["TeknikEnum"];
-            motif: string;
+            jenis?: components["schemas"]["ProdukAdminJenisEnum"];
+            teknik?: string;
+            motif?: string | null;
             /** @description kemeja, blus, dress, rok, outer, kain, selendang, pouch */
             bentuk: string;
-            warna_utama: components["schemas"]["WarnaUtamaEnum"];
+            warna_utama: string;
             koleksi?: string;
             perajin?: string;
             deskripsi?: string;
@@ -1546,12 +2829,18 @@ export interface components {
             readonly varian: components["schemas"]["VarianAdmin"][];
             readonly foto: components["schemas"]["FotoAdmin"][];
         };
+        /**
+         * @description * `batik` - Batik
+         *     * `non-batik` - Non-Batik
+         * @enum {string}
+         */
+        ProdukAdminJenisEnum: "batik" | "non-batik";
         ProdukDetailTamu: {
             readonly id: number;
             slug: string;
             nama: string;
             readonly kategori: string;
-            teknik: components["schemas"]["TeknikEnum"];
+            teknik?: components["schemas"]["TeknikEnum"] | components["schemas"]["BlankEnum"];
             readonly teknik_label: string;
             readonly label: string;
             readonly deskripsi_singkat: string;
@@ -1572,7 +2861,7 @@ export interface components {
             slug: string;
             nama: string;
             readonly kategori: string;
-            teknik: components["schemas"]["TeknikEnum"];
+            teknik?: components["schemas"]["TeknikEnum"] | components["schemas"]["BlankEnum"];
             readonly teknik_label: string;
             readonly label: string;
             readonly deskripsi_singkat: string;
@@ -1586,6 +2875,27 @@ export interface components {
             warna_utama: components["schemas"]["WarnaUtamaEnum"];
             readonly foto_utama: string;
         };
+        ProdukTerlaris: {
+            varian: number;
+            produk: string;
+            sku: string;
+            ukuran: string;
+            warna: string;
+            readonly gambar: string | null;
+            jumlah_terjual: number;
+            omzet: number;
+            kontribusi_persen: number;
+        };
+        /**
+         * @description * `draft` - Draf
+         *     * `diajukan` - Diajukan
+         *     * `diterima_sebagian` - Diterima sebagian
+         *     * `ditutup` - Ditutup (sisa dibatalkan)
+         *     * `selesai` - Selesai
+         *     * `dibatalkan` - Dibatalkan
+         * @enum {string}
+         */
+        PurchaseOrderStatusEnum: "draft" | "diajukan" | "diterima_sebagian" | "ditutup" | "selesai" | "dibatalkan";
         Register: {
             /** Format: email */
             email: string;
@@ -1611,6 +2921,55 @@ export interface components {
             estimasi_kirim: string;
             kurir: string;
         };
+        RingkasanDasbor: {
+            /** Format: date */
+            tanggal: string;
+            penjualan_hari_ini: number;
+            pesanan_hari_ini: number;
+            pesanan_menunggu_pembayaran: number;
+            produk_terjual_hari_ini: number;
+            varian_stok_menipis: number;
+            varian_stok_habis: number;
+            aktivitas: components["schemas"]["AktivitasDasbor"][];
+        };
+        RingkasanKeuangan: {
+            periode: string;
+            /** Format: date */
+            dari: string;
+            /** Format: date */
+            sampai: string;
+            pecahan: string;
+            penjualan: number;
+            nilai_po: number;
+            pembelian_diterima: number;
+            pembelian_belum_diterima: number;
+            pembelian_dibatalkan: number;
+            pengeluaran_operasional: number;
+            pemasukan_tercatat: number;
+            pengeluaran_tercatat: number;
+            laba_kotor: number | null;
+            arus_kas: number | null;
+            catatan: string[];
+            grafik: components["schemas"]["GrafikKeuangan"][];
+        };
+        RingkasanNilaiStok: {
+            jumlah_sku: number;
+            total_unit: number;
+            total_nilai: number;
+            varian_tanpa_harga_modal: number;
+        };
+        RingkasanPelanggan: {
+            total_pelanggan: number;
+            pelanggan_dengan_transaksi: number;
+            total_transaksi: number;
+            total_nilai_transaksi: number;
+        };
+        RingkasanPengeluaran: {
+            total_nominal: number;
+        };
+        RingkasanPengeluaranLaporan: {
+            total_nominal: number;
+        };
         RiwayatLacak: {
             waktu: string;
             status: string;
@@ -1627,6 +2986,17 @@ export interface components {
             readonly secret: string;
             readonly otpauth_uri: string;
         };
+        Shift: {
+            readonly id: number;
+            pemegang: string;
+            saldo_awal: number;
+            uang_aktual: number | null;
+            /** Format: date-time */
+            dibuka: string;
+            /** Format: date-time */
+            ditutup: string | null;
+            pengeluaran: components["schemas"]["Pengeluaran"][];
+        };
         Snap: {
             snap_token: string;
             client_key: string;
@@ -1638,6 +3008,30 @@ export interface components {
          * @enum {string}
          */
         StaffRoleEnum: "admin" | "kasir";
+        StatistikPelanggan: {
+            jumlah_transaksi: number;
+            total_belanja: number;
+            rata_rata_transaksi: number;
+            transaksi_selesai: number;
+            /** Format: date-time */
+            terakhir_belanja: string | null;
+        };
+        /**
+         * @description * `DRAFT` - Draf
+         *     * `APPLIED` - Diterapkan
+         * @enum {string}
+         */
+        Status41dEnum: "DRAFT" | "APPLIED";
+        /**
+         * @description * `menunggu_pembayaran` - Menunggu pembayaran
+         *     * `dibayar` - Sudah dibayar
+         *     * `diproses` - Sedang diproses
+         *     * `dikirim` - Dalam pengiriman
+         *     * `selesai` - Selesai
+         *     * `dibatalkan` - Dibatalkan
+         * @enum {string}
+         */
+        Status61aEnum: "menunggu_pembayaran" | "dibayar" | "diproses" | "dikirim" | "selesai" | "dibatalkan";
         /**
          * @description * `belum_dipilih` - belum_dipilih
          *     * `ok` - ok
@@ -1657,6 +3051,18 @@ export interface components {
             readonly stok_minimum: number;
             readonly status_stok: string;
         };
+        StokMenipis: {
+            varian: number;
+            produk: string;
+            sku: string;
+            ukuran: string;
+            warna: string;
+            stok_fisik: number;
+            stok_terpesan: number;
+            stok_tersedia: number;
+            stok_minimum: number;
+            status: string;
+        };
         TambahItem: {
             varian_id: number;
             /** @default 1 */
@@ -1669,12 +3075,22 @@ export interface components {
          * @enum {string}
          */
         TeknikEnum: "tulis" | "cap" | "kombinasi";
+        TerimaBarang: {
+            /** Format: date */
+            tanggal?: string;
+            catatan?: string;
+            items: components["schemas"]["ItemTerima"][];
+        };
         TujuanKeranjang: {
             kode_pos: string;
             /** @default  */
             kurir_kode: string;
             /** @default  */
             layanan_kode: string;
+        };
+        TutupShift: {
+            /** Format: int64 */
+            uang_aktual: number;
         };
         Ulasan: {
             readonly id: number;
@@ -1703,7 +3119,7 @@ export interface components {
             /** Format: uri */
             gambar: string;
             /** @default depan */
-            jenis: components["schemas"]["JenisEnum"];
+            jenis: components["schemas"]["JenisFbdEnum"];
             /** @default  */
             alt: string;
             /** @default 0 */
@@ -1728,6 +3144,7 @@ export interface components {
             /** @description Harga beli/HPP, Rupiah tanpa desimal; hanya untuk admin */
             harga_beli?: number;
             readonly qr_token: string;
+            readonly barcode: string;
             aktif?: boolean;
             readonly stok: number;
             readonly status_stok: string;
@@ -1746,6 +3163,7 @@ export interface components {
             readonly id: number;
             nama: string;
             sku: string;
+            readonly barcode: string;
             warna: string;
             ukuran: string;
             harga: number;
@@ -1822,8 +3240,11 @@ export interface operations {
                  *     * `otp_reset` - Reset 2FA
                  *     * `review_moderate` - Moderasi ulasan
                  *     * `size_guide_change` - Ubah panduan ukuran
+                 *     * `purchase_order_change` - Ubah pengadaan
+                 *     * `goods_received` - Penerimaan barang
+                 *     * `expense_change` - Ubah pengeluaran
                  */
-                aksi?: "price_change" | "stock_adjust" | "min_stock_change" | "void_return" | "role_change" | "admin_login" | "otp_reset" | "review_moderate" | "size_guide_change";
+                aksi?: "price_change" | "stock_adjust" | "min_stock_change" | "void_return" | "role_change" | "admin_login" | "otp_reset" | "review_moderate" | "size_guide_change" | "purchase_order_change" | "goods_received" | "expense_change";
                 dari?: string;
                 /** @description A page number within the paginated result set. */
                 page?: number;
@@ -2324,6 +3745,330 @@ export interface operations {
             };
         };
     };
+    v1_kasir_absensi_list: {
+        parameters: {
+            query?: {
+                /** @description YYYY-MM-DD */
+                tanggal?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Absensi"][];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Galat"];
+                };
+            };
+        };
+    };
+    v1_kasir_absensi_masuk_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Absen"];
+                "application/x-www-form-urlencoded": components["schemas"]["Absen"];
+                "multipart/form-data": components["schemas"]["Absen"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Absensi"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Galat"];
+                };
+            };
+        };
+    };
+    v1_kasir_absensi_pulang_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Absen"];
+                "application/x-www-form-urlencoded": components["schemas"]["Absen"];
+                "multipart/form-data": components["schemas"]["Absen"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Absensi"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Galat"];
+                };
+            };
+        };
+    };
+    v1_kasir_karyawan_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Karyawan"][];
+                };
+            };
+        };
+    };
+    v1_kasir_karyawan_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KaryawanAdmin"];
+                "application/x-www-form-urlencoded": components["schemas"]["KaryawanAdmin"];
+                "multipart/form-data": components["schemas"]["KaryawanAdmin"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaryawanAdmin"];
+                };
+            };
+        };
+    };
+    v1_kasir_karyawan_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedKaryawanAdmin"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedKaryawanAdmin"];
+                "multipart/form-data": components["schemas"]["PatchedKaryawanAdmin"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaryawanAdmin"];
+                };
+            };
+        };
+    };
+    v1_kasir_shift_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shift"][];
+                };
+            };
+        };
+    };
+    v1_kasir_shift_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BukaShift"];
+                "application/x-www-form-urlencoded": components["schemas"]["BukaShift"];
+                "multipart/form-data": components["schemas"]["BukaShift"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shift"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Galat"];
+                };
+            };
+        };
+    };
+    v1_kasir_shift_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedUbahShift"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedUbahShift"];
+                "multipart/form-data": components["schemas"]["PatchedUbahShift"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shift"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Galat"];
+                };
+            };
+        };
+    };
+    v1_kasir_shift_pengeluaran_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PengeluaranBaru"];
+                "application/x-www-form-urlencoded": components["schemas"]["PengeluaranBaru"];
+                "multipart/form-data": components["schemas"]["PengeluaranBaru"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shift"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Galat"];
+                };
+            };
+        };
+    };
+    v1_kasir_shift_tutup_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TutupShift"];
+                "application/x-www-form-urlencoded": components["schemas"]["TutupShift"];
+                "multipart/form-data": components["schemas"]["TutupShift"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shift"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Galat"];
+                };
+            };
+        };
+    };
     v1_kasir_varian_retrieve: {
         parameters: {
             query?: never;
@@ -2344,6 +4089,14 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Galat"];
+                };
+            };
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2372,6 +4125,98 @@ export interface operations {
             };
         };
     };
+    v1_katalog_kelola_atribut_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AtributAdmin"][];
+                };
+            };
+        };
+    };
+    v1_katalog_kelola_atribut_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AtributAdmin"];
+                "application/x-www-form-urlencoded": components["schemas"]["AtributAdmin"];
+                "multipart/form-data": components["schemas"]["AtributAdmin"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AtributAdmin"];
+                };
+            };
+        };
+    };
+    v1_katalog_kelola_foto_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FotoAdmin"];
+                };
+            };
+        };
+    };
+    v1_katalog_kelola_foto_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FotoAdmin"];
+                "application/x-www-form-urlencoded": components["schemas"]["FotoAdmin"];
+                "multipart/form-data": components["schemas"]["FotoAdmin"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FotoAdmin"];
+                };
+            };
+        };
+    };
     v1_katalog_kelola_foto_destroy: {
         parameters: {
             query?: never;
@@ -2389,6 +4234,33 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    v1_katalog_kelola_foto_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedFotoAdmin"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedFotoAdmin"];
+                "multipart/form-data": components["schemas"]["PatchedFotoAdmin"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FotoAdmin"];
+                };
             };
         };
     };
@@ -3383,6 +5255,35 @@ export interface operations {
             };
         };
     };
+    v1_katalog_varian_barcode_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/svg+xml": string;
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Galat"];
+                };
+            };
+        };
+    };
     v1_katalog_varian_qr_retrieve: {
         parameters: {
             query?: never;
@@ -3580,6 +5481,507 @@ export interface operations {
             };
         };
     };
+    v1_keuangan_pengeluaran_retrieve: {
+        parameters: {
+            query?: {
+                dari?: string;
+                /**
+                 * @description * `perlengkapan` - Pembelian perlengkapan
+                 *     * `operasional` - Operasional toko
+                 *     * `transportasi` - Transportasi
+                 *     * `pengemasan` - Pengemasan
+                 *     * `listrik_air` - Listrik dan air
+                 *     * `internet` - Internet
+                 *     * `pemeliharaan` - Pemeliharaan
+                 *     * `lainnya` - Lainnya
+                 */
+                kategori?: "perlengkapan" | "operasional" | "transportasi" | "pengemasan" | "listrik_air" | "internet" | "pemeliharaan" | "lainnya";
+                q?: string;
+                sampai?: string;
+                /**
+                 * @description * `draft` - Draf
+                 *     * `dikonfirmasi` - Dikonfirmasi
+                 */
+                status?: "draft" | "dikonfirmasi";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HalamanPengeluaran"];
+                };
+            };
+        };
+    };
+    v1_keuangan_pengeluaran_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuatPengeluaran"];
+                "application/x-www-form-urlencoded": components["schemas"]["BuatPengeluaran"];
+                "multipart/form-data": components["schemas"]["BuatPengeluaran"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PengeluaranKeuangan"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Galat"];
+                };
+            };
+        };
+    };
+    v1_keuangan_pengeluaran_retrieve_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PengeluaranKeuangan"];
+                };
+            };
+        };
+    };
+    v1_keuangan_pengeluaran_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Galat"];
+                };
+            };
+        };
+    };
+    v1_keuangan_pengeluaran_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedUbahPengeluaran"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedUbahPengeluaran"];
+                "multipart/form-data": components["schemas"]["PatchedUbahPengeluaran"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PengeluaranKeuangan"];
+                };
+            };
+        };
+    };
+    v1_keuangan_pengeluaran_konfirmasi_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PengeluaranKeuangan"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Galat"];
+                };
+            };
+        };
+    };
+    v1_laporan_ekspor_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                nama: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    v1_laporan_keuangan_retrieve: {
+        parameters: {
+            query?: {
+                dari?: string;
+                /**
+                 * @description * `harian` - Harian
+                 *     * `mingguan` - Mingguan
+                 *     * `bulanan` - Bulanan
+                 *     * `tahunan` - Tahunan
+                 *     * `auto` - Otomatis
+                 */
+                pecahan?: "harian" | "mingguan" | "bulanan" | "tahunan" | "auto";
+                /**
+                 * @description * `hari-ini` - Hari ini
+                 *     * `7-hari` - 7 hari terakhir
+                 *     * `30-hari` - 30 hari terakhir
+                 *     * `bulan-ini` - Bulan ini
+                 *     * `bulan-lalu` - Bulan sebelumnya
+                 *     * `tahun-ini` - Tahun ini
+                 *     * `custom` - Rentang tanggal
+                 */
+                periode?: "hari-ini" | "7-hari" | "30-hari" | "bulan-ini" | "bulan-lalu" | "tahun-ini" | "custom";
+                sampai?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RingkasanKeuangan"];
+                };
+            };
+        };
+    };
+    v1_laporan_nilai_stok_retrieve: {
+        parameters: {
+            query?: {
+                kategori?: string;
+                q?: string;
+                /**
+                 * @description * `nilai` - nilai
+                 *     * `stok` - stok
+                 */
+                urut?: "nilai" | "stok";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HalamanNilaiStok"];
+                };
+            };
+        };
+    };
+    v1_laporan_pengadaan_retrieve: {
+        parameters: {
+            query?: {
+                dari?: string;
+                /**
+                 * @description * `hari-ini` - Hari ini
+                 *     * `7-hari` - 7 hari terakhir
+                 *     * `30-hari` - 30 hari terakhir
+                 *     * `bulan-ini` - Bulan ini
+                 *     * `bulan-lalu` - Bulan sebelumnya
+                 *     * `tahun-ini` - Tahun ini
+                 *     * `custom` - Rentang tanggal
+                 */
+                periode?: "hari-ini" | "7-hari" | "30-hari" | "bulan-ini" | "bulan-lalu" | "tahun-ini" | "custom";
+                q?: string;
+                sampai?: string;
+                /**
+                 * @description * `draft` - Draf
+                 *     * `diajukan` - Diajukan
+                 *     * `diterima_sebagian` - Diterima sebagian
+                 *     * `ditutup` - Ditutup (sisa dibatalkan)
+                 *     * `selesai` - Selesai
+                 *     * `dibatalkan` - Dibatalkan
+                 */
+                status?: "draft" | "diajukan" | "diterima_sebagian" | "ditutup" | "selesai" | "dibatalkan";
+                supplier?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HalamanPengadaan"];
+                };
+            };
+        };
+    };
+    v1_laporan_pengeluaran_retrieve: {
+        parameters: {
+            query?: {
+                dari?: string;
+                /**
+                 * @description * `perlengkapan` - Pembelian perlengkapan
+                 *     * `operasional` - Operasional toko
+                 *     * `transportasi` - Transportasi
+                 *     * `pengemasan` - Pengemasan
+                 *     * `listrik_air` - Listrik dan air
+                 *     * `internet` - Internet
+                 *     * `pemeliharaan` - Pemeliharaan
+                 *     * `lainnya` - Lainnya
+                 */
+                kategori?: "perlengkapan" | "operasional" | "transportasi" | "pengemasan" | "listrik_air" | "internet" | "pemeliharaan" | "lainnya";
+                /**
+                 * @description * `hari-ini` - Hari ini
+                 *     * `7-hari` - 7 hari terakhir
+                 *     * `30-hari` - 30 hari terakhir
+                 *     * `bulan-ini` - Bulan ini
+                 *     * `bulan-lalu` - Bulan sebelumnya
+                 *     * `tahun-ini` - Tahun ini
+                 *     * `custom` - Rentang tanggal
+                 */
+                periode?: "hari-ini" | "7-hari" | "30-hari" | "bulan-ini" | "bulan-lalu" | "tahun-ini" | "custom";
+                q?: string;
+                sampai?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HalamanPengeluaranLaporan"];
+                };
+            };
+        };
+    };
+    v1_laporan_penjualan_retrieve: {
+        parameters: {
+            query?: {
+                dari?: string;
+                /**
+                 * @description * `hari-ini` - Hari ini
+                 *     * `7-hari` - 7 hari terakhir
+                 *     * `30-hari` - 30 hari terakhir
+                 *     * `bulan-ini` - Bulan ini
+                 *     * `bulan-lalu` - Bulan sebelumnya
+                 *     * `tahun-ini` - Tahun ini
+                 *     * `custom` - Rentang tanggal
+                 */
+                periode?: "hari-ini" | "7-hari" | "30-hari" | "bulan-ini" | "bulan-lalu" | "tahun-ini" | "custom";
+                sampai?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LaporanPenjualan"];
+                };
+            };
+        };
+    };
+    v1_laporan_produk_terlaris_retrieve: {
+        parameters: {
+            query?: {
+                dari?: string;
+                kategori?: string;
+                /**
+                 * @description * `hari-ini` - Hari ini
+                 *     * `7-hari` - 7 hari terakhir
+                 *     * `30-hari` - 30 hari terakhir
+                 *     * `bulan-ini` - Bulan ini
+                 *     * `bulan-lalu` - Bulan sebelumnya
+                 *     * `tahun-ini` - Tahun ini
+                 *     * `custom` - Rentang tanggal
+                 */
+                periode?: "hari-ini" | "7-hari" | "30-hari" | "bulan-ini" | "bulan-lalu" | "tahun-ini" | "custom";
+                sampai?: string;
+                /**
+                 * @description * `jumlah` - jumlah
+                 *     * `omzet` - omzet
+                 */
+                urut?: "jumlah" | "omzet";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HalamanProdukTerlaris"];
+                };
+            };
+        };
+    };
+    v1_laporan_ringkasan_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RingkasanDasbor"];
+                };
+            };
+        };
+    };
+    v1_laporan_stok_menipis_retrieve: {
+        parameters: {
+            query?: {
+                q?: string;
+                /**
+                 * @description * `menipis` - menipis
+                 *     * `kritis` - kritis
+                 *     * `habis` - habis
+                 */
+                status?: "menipis" | "kritis" | "habis";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HalamanStokMenipis"];
+                };
+            };
+        };
+    };
+    v1_laporan_supplier_retrieve: {
+        parameters: {
+            query?: {
+                dari?: string;
+                /**
+                 * @description * `hari-ini` - Hari ini
+                 *     * `7-hari` - 7 hari terakhir
+                 *     * `30-hari` - 30 hari terakhir
+                 *     * `bulan-ini` - Bulan ini
+                 *     * `bulan-lalu` - Bulan sebelumnya
+                 *     * `tahun-ini` - Tahun ini
+                 *     * `custom` - Rentang tanggal
+                 */
+                periode?: "hari-ini" | "7-hari" | "30-hari" | "bulan-ini" | "bulan-lalu" | "tahun-ini" | "custom";
+                q?: string;
+                sampai?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HalamanSupplier"];
+                };
+            };
+        };
+    };
     v1_ongkir_opsi_list: {
         parameters: {
             query: {
@@ -3597,6 +5999,224 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OpsiPengiriman"][];
+                };
+            };
+        };
+    };
+    v1_pelanggan_list: {
+        parameters: {
+            query?: {
+                /**
+                 * @description * `asc` - asc
+                 *     * `desc` - desc
+                 */
+                arah?: "asc" | "desc";
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                per_halaman?: number;
+                q?: string;
+                /**
+                 * @description * `nama` - nama
+                 *     * `dibuat` - dibuat
+                 *     * `transaksi` - transaksi
+                 *     * `belanja` - belanja
+                 *     * `terakhir` - terakhir
+                 */
+                sortir?: "nama" | "dibuat" | "transaksi" | "belanja" | "terakhir";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedPelangganList"];
+                };
+            };
+        };
+    };
+    v1_pelanggan_create: {
+        parameters: {
+            query?: {
+                /**
+                 * @description * `asc` - asc
+                 *     * `desc` - desc
+                 */
+                arah?: "asc" | "desc";
+                q?: string;
+                /**
+                 * @description * `nama` - nama
+                 *     * `dibuat` - dibuat
+                 *     * `transaksi` - transaksi
+                 *     * `belanja` - belanja
+                 *     * `terakhir` - terakhir
+                 */
+                sortir?: "nama" | "dibuat" | "transaksi" | "belanja" | "terakhir";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Pelanggan"];
+                "application/x-www-form-urlencoded": components["schemas"]["Pelanggan"];
+                "multipart/form-data": components["schemas"]["Pelanggan"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pelanggan"];
+                };
+            };
+        };
+    };
+    v1_pelanggan_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PelangganDetail"];
+                };
+            };
+        };
+    };
+    v1_pelanggan_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PelangganDetail"];
+                "application/x-www-form-urlencoded": components["schemas"]["PelangganDetail"];
+                "multipart/form-data": components["schemas"]["PelangganDetail"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PelangganDetail"];
+                };
+            };
+        };
+    };
+    v1_pelanggan_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    v1_pelanggan_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedPelangganDetail"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedPelangganDetail"];
+                "multipart/form-data": components["schemas"]["PatchedPelangganDetail"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PelangganDetail"];
+                };
+            };
+        };
+    };
+    v1_pelanggan_pesanan_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                per_halaman?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedPesananPelangganList"];
+                };
+            };
+        };
+    };
+    v1_pelanggan_ringkasan_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RingkasanPelanggan"];
                 };
             };
         };
@@ -3658,6 +6278,457 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    v1_pengadaan_pemasok_retrieve: {
+        parameters: {
+            query?: {
+                /**
+                 * @description * `true` - true
+                 *     * `false` - false
+                 */
+                aktif?: "true" | "false";
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HalamanPemasok"];
+                };
+            };
+        };
+    };
+    v1_pengadaan_pemasok_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Pemasok"];
+                "application/x-www-form-urlencoded": components["schemas"]["Pemasok"];
+                "multipart/form-data": components["schemas"]["Pemasok"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pemasok"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Galat"];
+                };
+            };
+        };
+    };
+    v1_pengadaan_pemasok_retrieve_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pemasok"];
+                };
+            };
+        };
+    };
+    v1_pengadaan_pemasok_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedPemasok"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedPemasok"];
+                "multipart/form-data": components["schemas"]["PatchedPemasok"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pemasok"];
+                };
+            };
+        };
+    };
+    v1_pengadaan_pesanan_retrieve: {
+        parameters: {
+            query?: {
+                q?: string;
+                /**
+                 * @description * `draft` - Draf
+                 *     * `diajukan` - Diajukan
+                 *     * `diterima_sebagian` - Diterima sebagian
+                 *     * `ditutup` - Ditutup (sisa dibatalkan)
+                 *     * `selesai` - Selesai
+                 *     * `dibatalkan` - Dibatalkan
+                 */
+                status?: "draft" | "diajukan" | "diterima_sebagian" | "ditutup" | "selesai" | "dibatalkan";
+                supplier?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HalamanPesanan"];
+                };
+            };
+        };
+    };
+    v1_pengadaan_pesanan_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuatPengadaan"];
+                "application/x-www-form-urlencoded": components["schemas"]["BuatPengadaan"];
+                "multipart/form-data": components["schemas"]["BuatPengadaan"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PesananDetail"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Galat"];
+                };
+            };
+        };
+    };
+    v1_pengadaan_pesanan_retrieve_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PesananDetail"];
+                };
+            };
+        };
+    };
+    v1_pengadaan_pesanan_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedUbahPesanan"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedUbahPesanan"];
+                "multipart/form-data": components["schemas"]["PatchedUbahPesanan"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PesananDetail"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Galat"];
+                };
+            };
+        };
+    };
+    v1_pengadaan_pesanan_ajukan_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PesananDetail"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Galat"];
+                };
+            };
+        };
+    };
+    v1_pengadaan_pesanan_batal_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PesananDetail"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Galat"];
+                };
+            };
+        };
+    };
+    v1_pengadaan_pesanan_penerimaan_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HalamanPenerimaan"];
+                };
+            };
+        };
+    };
+    v1_pengadaan_pesanan_terima_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TerimaBarang"];
+                "application/x-www-form-urlencoded": components["schemas"]["TerimaBarang"];
+                "multipart/form-data": components["schemas"]["TerimaBarang"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Penerimaan"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Galat"];
+                };
+            };
+        };
+    };
+    v1_pengadaan_pesanan_tutup_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PesananDetail"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Galat"];
+                };
+            };
+        };
+    };
+    v1_pengaturan_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pengaturan"];
+                };
+            };
+        };
+    };
+    v1_pengaturan_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedPengaturan"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedPengaturan"];
+                "multipart/form-data": components["schemas"]["PatchedPengaturan"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pengaturan"];
+                };
+            };
+        };
+    };
+    v1_pengaturan_logo_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    v1_pengaturan_publik_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PengaturanPublik"];
+                };
             };
         };
     };
@@ -3937,6 +7008,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginatedMutasiList"];
+                };
+            };
+        };
+    };
+    v1_stok_opname_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                per_halaman?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedOpnameRingkasList"];
                 };
             };
         };

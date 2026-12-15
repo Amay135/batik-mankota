@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { BellIcon, CartIcon, Chevron, Logo, ReceiptIcon } from "./icons";
+import {CartIcon, Chevron, Logo, ReceiptIcon } from "./icons";
 import { PenggunaProvider } from "./pengguna-context";
 import ProfilPengguna from "./profil-pengguna";
 import { RiwayatProvider } from "./riwayat-context";
@@ -13,6 +13,9 @@ import WaktuSekarang from "./waktu-sekarang";
 const NAV = [
   { href: "/kasir", label: "Kasir & Penjualan", Icon: CartIcon },
   { href: "/kasir/riwayat", label: "Riwayat Transaksi", Icon: ReceiptIcon },
+  { href: "/kasir/pengeluaran", label: "Pengeluaran", Icon: ReceiptIcon },
+  { href: "/kasir/pembukuan", label: "Pembukuan", Icon: ReceiptIcon },
+  { href: "/kasir/absensi", label: "Absensi", Icon: ReceiptIcon },
 ];
 
 export default function KasirShell({ children }: { children: ReactNode }) {
@@ -31,12 +34,6 @@ export default function KasirShell({ children }: { children: ReactNode }) {
                 <div className="mt-1 text-[7px] tracking-[1.2px] text-[#e9c58a]">BATIK • BANGUN KUASATARA</div>
               </div>
             </div>
-
-            <div className="mb-1.5 ml-0.5 text-[9px] tracking-[1px] text-[#d9b9ac]">TOKO AKTIF</div>
-            <button className="flex w-full cursor-pointer items-center justify-between rounded-md border border-white/30 bg-transparent px-2.5 py-2 text-xs text-white">
-              <span>Mankota · Laweyan</span>
-              <Chevron size={14} />
-            </button>
 
             <div className="mb-1.5 ml-0.5 mt-[18px] text-[9px] tracking-[1px] text-[#d9b9ac]">RUANG KERJA</div>
             <nav className="flex flex-col gap-1.5">
@@ -62,9 +59,6 @@ export default function KasirShell({ children }: { children: ReactNode }) {
                 Operasional / <b className="font-medium text-[#2b2420]">{current.label}</b>
               </div>
               <div className="flex items-center gap-[18px]">
-                <button className="cursor-pointer border-0 bg-transparent text-[#6b2430]">
-                  <BellIcon size={17} />
-                </button>
                 <ProfilPengguna />
                 <TombolKeluar />
               </div>

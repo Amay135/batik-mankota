@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("catalog", "0005_panduanukuran_ulasan"),
+        ("catalog", "0010_seed_atribut_produk"),
     ]
 
     operations = [

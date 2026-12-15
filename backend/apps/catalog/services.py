@@ -1,3 +1,5 @@
+import re
+import unicodedata
 from decimal import ROUND_HALF_UP, Decimal
 from io import BytesIO
 from uuid import uuid4
@@ -5,18 +7,63 @@ from uuid import uuid4
 from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.db.models import Avg, Count
+from django.utils.text import slugify
 from PIL import Image, UnidentifiedImageError
 from rest_framework.exceptions import ValidationError
 
 from apps.audit.models import AuditLog
 from apps.audit.services import catat
 
-from .models import FotoProduk
+from .models import FotoProduk, Varian
 
 BATAS_FOTO_BYTE = 5 * 1024 * 1024
+BATAS_FOTO_PRODUK = 10
 FORMAT_FOTO = {"JPEG": ".jpg", "PNG": ".png", "WEBP": ".webp"}
 SISI_MAKS_FOTO = 1600
+PANJANG_SKU = 40
+KODE_WARNA_SKU = {"indigo": "IND", "soga": "SGA", "krem": "KRM", "hitam": "HTM"}
 KUNCI_VERSI_KATALOG = "katalog:versi"
+
+
+def normalisasi_sku(nilai: str) -> str:
+    """Huruf kapital, tanpa spasi/karakter khusus, pemisah tunggal '-'."""
+    bersih = re.sub(r"[^A-Za-z0-9]+", "-", nilai.strip()).strip("-").upper()
+    return re.sub(r"-{2,}", "-", bersih)[:PANJANG_SKU]
+
+
+def buat_sku(produk, warna: str, ukuran: str) -> str:
+    """SKU otomatis: inisial nama produk + kode warna + ukuran.
+
+    Cek keunikan di sini mengurangi tabrakan; unique constraint DB tetap penjaga akhir.
+    """
+    bersih = (
+        unicodedata.normalize("NFKD", produk.nama).encode("ascii", "ignore").decode()
+    )
+    kata = re.findall(r"[A-Za-z0-9]+", bersih)
+    inisial = "".join(k[0] for k in kata).upper()[:8] or "PRD"
+    kode_warna = KODE_WARNA_SKU.get(warna, warna.upper()[:3])
+    dasar = f"{inisial}-{kode_warna}-{ukuran}".upper()[:PANJANG_SKU]
+
+    kandidat, nomor = dasar, 2
+    while Varian.objects.filter(sku__iexact=kandidat).exists():
+        akhiran = f"-{nomor}"
+        kandidat = f"{dasar[: PANJANG_SKU - len(akhiran)]}{akhiran}"
+        nomor += 1
+    return kandidat
+
+
+def slug_unik(nama: str, queryset, *, instance=None, max_length: int = 160) -> str:
+    """Slug dari nama; tambah akhiran urut bila sudah dipakai (case-insensitive)."""
+    dasar = slugify(nama)[:max_length].strip("-") or "produk"
+    qs = queryset.all()
+    if instance:
+        qs = qs.exclude(pk=instance.pk)
+    kandidat, nomor = dasar, 2
+    while qs.filter(slug__iexact=kandidat).exists():
+        akhiran = f"-{nomor}"
+        kandidat = f"{dasar[: max_length - len(akhiran)]}{akhiran}"
+        nomor += 1
+    return kandidat
 
 
 def versi_katalog() -> int:
@@ -103,33 +150,43 @@ def catat_panduan_ukuran(*, actor, entity_id, before=None, after=None, ip=None):
     )
 
 
-def simpan_foto(*, produk, berkas, jenis=FotoProduk.Jenis.DEPAN, alt="", urutan=0):
-    """Validasi jenis/ukuran, proses ulang dengan Pillow, simpan dengan nama acak."""
+def proses_gambar(berkas, *, sisi_maks, folder, kunci="gambar"):
+    """Validasi jenis/ukuran, proses ulang dengan Pillow; kembalikan ContentFile bernama acak."""
     if berkas.size > BATAS_FOTO_BYTE:
-        raise ValidationError({"gambar": ["Ukuran foto maksimal 5 MB."]})
+        raise ValidationError({kunci: ["Ukuran foto maksimal 5 MB."]})
     try:
         with Image.open(berkas) as gambar:
             format_ = gambar.format
             gambar.verify()
     except (UnidentifiedImageError, OSError):
-        raise ValidationError({"gambar": ["Berkas bukan gambar yang valid."]})
+        raise ValidationError({kunci: ["Berkas bukan gambar yang valid."]})
     if format_ not in FORMAT_FOTO:
-        raise ValidationError({"gambar": ["Format foto harus JPEG, PNG, atau WEBP."]})
+        raise ValidationError({kunci: ["Format foto harus JPEG, PNG, atau WEBP."]})
 
     berkas.seek(0)
     with Image.open(berkas) as gambar:
         gambar.load()
-        gambar.thumbnail((SISI_MAKS_FOTO, SISI_MAKS_FOTO))
+        gambar.thumbnail((sisi_maks, sisi_maks))
         if format_ == "JPEG" and gambar.mode != "RGB":
             gambar = gambar.convert("RGB")
         buffer = BytesIO()
         gambar.save(buffer, format=format_)
 
-    nama = f"produk/{uuid4().hex}{FORMAT_FOTO[format_]}"
-    return FotoProduk.objects.create(
-        produk=produk,
-        jenis=jenis,
-        alt=alt,
-        urutan=urutan,
-        gambar=ContentFile(buffer.getvalue(), name=nama),
+    nama = f"{folder}/{uuid4().hex}{FORMAT_FOTO[format_]}"
+    return ContentFile(buffer.getvalue(), name=nama)
+
+
+def simpan_foto(
+    *, produk, berkas, jenis=FotoProduk.Jenis.DEPAN, alt="", urutan=0, kunci="gambar"
+):
+    gambar = proses_gambar(
+        berkas, sisi_maks=SISI_MAKS_FOTO, folder="produk", kunci=kunci
     )
+    foto = FotoProduk(produk=produk, jenis=jenis, alt=alt, urutan=urutan, gambar=gambar)
+    try:
+        foto.save()
+    except Exception:
+        # File sudah ditulis sebelum INSERT gagal; jangan tinggalkan file yatim.
+        foto.gambar.delete(save=False)
+        raise
+    return foto

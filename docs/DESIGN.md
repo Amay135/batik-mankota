@@ -191,3 +191,27 @@ Dibuat dari screenshot Figma. Nilai warna, ukuran, dan teks adalah **estimasi vi
 - Teks asli di announcement bar, menu navbar, nama produk, harga, angka statistik, dan isi testimoni (di screenshot terlalu kecil untuk dibaca akurat).
 - Apakah kartu hero mengambang punya aksi (tombol) atau hanya info.
 - Nilai radius dan spacing yang tepat.
+
+---
+
+## 9. Label Produk (Dashboard Inventaris)
+
+Dicetak dari tab **Inventaris → Label Barcode**. Ukuran 40x30 mm dan 58x40 mm.
+
+- Atas: nama produk (maks. 2 baris), lalu `SKU · Ukuran`, lalu harga jual.
+- Bawah: barcode Code 128 selebar area label, zona sunyi 10 modul di kiri/kanan, nilai 10 digit dicetak kecil di bawahnya.
+- Tanpa harga beli/HPP. Batang tidak boleh tertutup teks.
+- Nama/SKU yang terlalu panjang dipotong dengan elipsis agar tetap di dalam label; ukuran font label tidak dikecilkan dan barcode tidak diubah.
+- Pratinjau layar memakai SVG dari API; PDF memakai vektor yang sama. Salinan 1–100 per varian, maksimal 500 halaman per cetak.
+
+---
+
+## 13. Dashboard Admin — Navigasi Tahap 7
+
+- Grup **Manajemen**: Pemasok, Pengadaan. Grup **Bisnis**: Keuangan, Pengeluaran.
+- Halaman memakai komponen dashboard yang sudah ada: `panel-dasbor`, `input-dasbor`, `DataTable`, `ModalDasbor`, `DialogKonfirmasi`, `KartuKpi`, dan token warna `dash-*`.
+- Status memakai teks Bahasa Indonesia dan lencana garis tipis (bukan warna status baru).
+- Tabel selalu menyediakan pencarian, filter, pagination server, loading skeleton, empty state, dan error state.
+- Halaman Keuangan menampilkan angka kosong sebagai "Belum tersedia" beserta catatan sumber data; tidak menaksir laba kotor.
+- KPI keuangan memisahkan **Nilai PO**, **Pembelian diterima**, **Belum diterima**, dan **Sisa dibatalkan**. Grafik memakai pembelian diterima agar tidak menyamakan PO dengan pembelian aktual.
+- Detail pengadaan menampilkan nilai PO, nilai diterima, sisa, dan tombol **Tutup sisa** untuk PO yang diterima sebagian.

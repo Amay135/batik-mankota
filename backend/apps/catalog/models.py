@@ -1,13 +1,28 @@
 import secrets
 
 from django.conf import settings
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
+from django.db.models.functions import Lower
+
+BARCODE_PANJANG = 10
+BARCODE_RE = rf"^\d{{{BARCODE_PANJANG}}}$"
 
 
 def generate_qr_token():
     """Token acak aman URL; hanya dipakai saat varian dibuat (permanen)."""
     return secrets.token_urlsafe(12)
+
+
+def generate_barcode() -> str:
+    """Barcode 10 digit, dibuat sekali saat varian dibuat dan tidak pernah diubah.
+
+    Cek keunikan di sini mengurangi tabrakan; yang menjamin tetap unique constraint DB.
+    """
+    while True:
+        nilai = f"{secrets.randbelow(10**BARCODE_PANJANG):0{BARCODE_PANJANG}d}"
+        if not Varian.objects.filter(barcode=nilai).exists():
+            return nilai
 
 
 class Kategori(models.Model):
@@ -39,7 +54,43 @@ class Motif(models.Model):
         return self.nama
 
 
+class AtributProduk(models.Model):
+    """Master data untuk atribut yang belum punya tabel sendiri (teknik/bentuk/warna)."""
+
+    class Jenis(models.TextChoices):
+        TEKNIK = "teknik", "Teknik"
+        BENTUK = "bentuk", "Bentuk"
+        WARNA = "warna", "Warna"
+
+    jenis = models.CharField(max_length=10, choices=Jenis.choices)
+    nama = models.CharField(max_length=60)
+    slug = models.SlugField(max_length=60)
+    urutan = models.PositiveSmallIntegerField(default=0)
+    aktif = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["jenis", "urutan", "id"]
+        verbose_name_plural = "atribut produk"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["jenis", "slug"], name="atribut_jenis_slug_unik"
+            ),
+            models.UniqueConstraint(
+                Lower("jenis"),
+                Lower("nama"),
+                name="atribut_jenis_nama_ci_unik",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.jenis}: {self.nama}"
+
+
 class Produk(models.Model):
+    class Jenis(models.TextChoices):
+        BATIK = "batik", "Batik"
+        NON_BATIK = "non-batik", "Non-Batik"
+
     class Teknik(models.TextChoices):
         TULIS = "tulis", "Batik Tulis"
         CAP = "cap", "Batik Cap"
@@ -56,12 +107,17 @@ class Produk(models.Model):
     kategori = models.ForeignKey(
         Kategori, on_delete=models.PROTECT, related_name="produk"
     )
-    teknik = models.CharField(max_length=12, choices=Teknik.choices)
-    motif = models.ForeignKey(Motif, on_delete=models.PROTECT, related_name="produk")
+    jenis = models.CharField(max_length=10, choices=Jenis.choices, default=Jenis.BATIK)
+    # Motif dan teknik hanya untuk batik; produk non-batik boleh kosong.
+    # Nilai baru dari master AtributProduk boleh melebihi pilihan bawaan.
+    teknik = models.CharField(max_length=40, choices=Teknik.choices, blank=True)
+    motif = models.ForeignKey(
+        Motif, on_delete=models.PROTECT, related_name="produk", null=True, blank=True
+    )
     bentuk = models.SlugField(
         help_text="kemeja, blus, dress, rok, outer, kain, selendang, pouch"
     )
-    warna_utama = models.CharField(max_length=10, choices=Warna.choices)
+    warna_utama = models.CharField(max_length=40, choices=Warna.choices)
     koleksi = models.CharField(max_length=80, blank=True)
     perajin = models.CharField(max_length=80, blank=True)
     deskripsi = models.TextField(blank=True)
@@ -87,6 +143,11 @@ class Produk(models.Model):
     class Meta:
         ordering = ["-terjual", "id"]
         verbose_name_plural = "produk"
+        constraints = [
+            # Unique biasa peka kapitalisasi; index fungsional menutup celah itu.
+            models.UniqueConstraint(Lower("nama"), name="produk_nama_ci_unik"),
+            models.UniqueConstraint(Lower("slug"), name="produk_slug_ci_unik"),
+        ]
 
     def __str__(self):
         return self.nama
@@ -97,11 +158,12 @@ class Produk(models.Model):
 
     @property
     def label(self):
-        teknik = (
-            "Kombinasi"
-            if self.teknik == self.Teknik.KOMBINASI
-            else f"Batik {self.teknik}"
-        )
+        if self.jenis == self.Jenis.NON_BATIK:
+            teknik = "Non-batik"
+        elif self.teknik == self.Teknik.KOMBINASI:
+            teknik = "Kombinasi"
+        else:
+            teknik = f"Batik {self.teknik}"
         return f"{self.kategori.label_pendek} · {teknik}"
 
 
@@ -125,6 +187,14 @@ class Varian(models.Model):
     qr_token = models.CharField(
         max_length=32, unique=True, editable=False, default=generate_qr_token
     )
+    # Identitas permanen untuk barcode Code 128; SKU bisa diedit, jadi tidak dipakai.
+    barcode = models.CharField(
+        max_length=BARCODE_PANJANG,
+        unique=True,
+        editable=False,
+        default=generate_barcode,
+        validators=[RegexValidator(BARCODE_RE, "Barcode harus berupa 10 digit angka.")],
+    )
     aktif = models.BooleanField(default=True)
 
     class Meta:
@@ -133,6 +203,7 @@ class Varian(models.Model):
             models.UniqueConstraint(
                 fields=["produk", "warna", "ukuran"], name="varian_unik"
             ),
+            models.UniqueConstraint(Lower("sku"), name="varian_sku_ci_unik"),
         ]
         verbose_name_plural = "varian"
 

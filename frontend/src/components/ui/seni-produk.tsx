@@ -12,7 +12,15 @@ const DINDING: Record<Jenis, [string, string]> = {
   model: ["#8E9A7B", "#56614A"],
 };
 
-function Motif({ id, motif, dasar, garis }: { id: string; motif: string; dasar: string; garis: string }) {
+function Motif({ id, motif, dasar, garis }: { id: string; motif: string | null; dasar: string; garis: string }) {
+  // Produk non-batik tidak punya motif: kain polos, bukan pola batik bawaan.
+  if (!motif) {
+    return (
+      <pattern id={id} width="40" height="40" patternUnits="userSpaceOnUse">
+        <rect width="40" height="40" fill={dasar} />
+      </pattern>
+    );
+  }
   switch (motif) {
     case "parang":
       return (
@@ -86,7 +94,7 @@ const SIL: Record<string, string> = {
 export function SeniProduk({
   motif, bentuk, warna, jenis = "depan", className = "", foto,
 }: {
-  motif: string; bentuk: string; warna: string; jenis?: Jenis; className?: string; foto?: string | null;
+  motif: string | null; bentuk: string; warna: string; jenis?: Jenis; className?: string; foto?: string | null;
 }) {
   const uid = useId().replace(/:/g, "");
   if (foto) {
@@ -103,7 +111,7 @@ export function SeniProduk({
   const selendang = bentuk === "selendang";
 
   return (
-    <svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" className={`h-full w-full ${className}`} role="img" aria-label={`${bentuk} motif ${motif}`}>
+    <svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" className={`h-full w-full ${className}`} role="img" aria-label={motif ? `${bentuk} motif ${motif}` : bentuk}>
       <defs>
         <linearGradient id={grad} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor={a} />

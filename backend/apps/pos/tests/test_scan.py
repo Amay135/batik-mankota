@@ -91,16 +91,34 @@ def test_scan_sku_mentah(kasir, varian):
     assert response.json()["id"] == varian.pk
 
 
+def test_scan_barcode(kasir, varian):
+    response = kasir.get(f"/api/v1/kasir/varian/{varian.barcode}/")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["id"] == varian.pk
+    assert data["barcode"] == varian.barcode
+
+
 def test_token_tak_dikenal_404(kasir):
     response = kasir.get("/api/v1/kasir/varian/tidak-ada/")
     assert response.status_code == 404
     assert response.json()["code"] == "VARIAN_TIDAK_DITEMUKAN"
 
 
-def test_varian_nonaktif_404(kasir, varian):
+def test_varian_nonaktif_409(kasir, varian):
     varian.aktif = False
     varian.save(update_fields=["aktif"])
-    assert kasir.get(f"/api/v1/kasir/varian/{varian.qr_token}/").status_code == 404
+    response = kasir.get(f"/api/v1/kasir/varian/{varian.barcode}/")
+    assert response.status_code == 409
+    assert response.json()["code"] == "VARIAN_NONAKTIF"
+
+
+def test_produk_nonaktif_ditolak(kasir, varian):
+    varian.produk.aktif = False
+    varian.produk.save(update_fields=["aktif"])
+    response = kasir.get(f"/api/v1/kasir/varian/{varian.barcode}/")
+    assert response.status_code == 409
+    assert response.json()["code"] == "VARIAN_NONAKTIF"
 
 
 def test_user_dan_tamu_ditolak(user, varian):

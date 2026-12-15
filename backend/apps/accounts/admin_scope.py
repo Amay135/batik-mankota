@@ -2,6 +2,10 @@
 
 Hanya entri fase yang sedang dikerjakan yang boleh ditambahkan. Endpoint admin
 baru tanpa entri di sini akan membuat tes pengunci gagal.
+
+Fase 2: riwayat opname (GET /stok/opname/) dan ringkasan dashboard admin
+(GET /laporan/ringkasan/). Ringkasan tidak memuat HPP karena snapshot biaya
+belum tersedia.
 """
 
 ADMIN_CAPABILITIES = [
@@ -90,7 +94,7 @@ ADMIN_CAPABILITIES = [
 
 
 def _katalog(path, methods):
-    # ADM-10 = kelola katalog (PRD F-INV-01). Nomor 31 dipakai rencana pengaturan toko.
+    # ADM-10 = kelola katalog (PRD F-INV-01). ADM-31 = pengaturan toko (lihat bawah).
     return [
         {
             "id": "ADM-10",
@@ -142,20 +146,21 @@ ADMIN_CAPABILITIES += [
     *_katalog("kategori/<int:pk>/", ("GET", "PUT", "PATCH", "DELETE")),
     *_katalog("motif/", ("GET", "POST")),
     *_katalog("motif/<int:pk>/", ("GET", "PUT", "PATCH", "DELETE")),
+    *_katalog("atribut/", ("GET", "POST")),
     *_katalog("produk/", ("GET", "POST")),
     *_katalog("produk/<int:pk>/", ("GET", "PUT", "PATCH", "DELETE")),
     *_katalog("produk/<int:pk>/varian/", ("GET", "POST")),
     *_katalog("produk/<int:pk>/foto/", ("POST",)),
     *_katalog("varian/<int:pk>/", ("GET", "PUT", "PATCH", "DELETE")),
-    *_katalog("foto/<int:pk>/", ("DELETE",)),
+    *_katalog("foto/<int:pk>/", ("GET", "PUT", "PATCH", "DELETE")),
 ]
 
 
-def _stok(path, method, *, id_, rujukan, roles):
+def _stok(path, method, *, id_, rujukan, roles, fase=1):
     return {
         "id": id_,
         "rujukan": rujukan,
-        "fase": 1,
+        "fase": fase,
         "method": method,
         "path": f"/api/v1/stok/{path}",
         "roles": roles,
@@ -193,6 +198,14 @@ ADMIN_CAPABILITIES += [
         roles=("admin",),
     ),
     _stok(
+        "opname/",
+        "GET",
+        id_="ADM-13",
+        rujukan="PRD F-INV-04; riwayat opname",
+        roles=("admin",),
+        fase=2,
+    ),
+    _stok(
         "opname/<int:pk>/",
         "GET",
         id_="ADM-13",
@@ -223,8 +236,8 @@ ADMIN_CAPABILITIES += [
 ]
 
 
-def _label_qr(path, method, *, roles):
-    # ADM-11 = Label QR (PRD F-INV-02; ARSITEKTUR 6.5), termasuk lookup hasil scan.
+def _label_barcode(path, method, *, roles):
+    # ADM-11 = Label barcode Code 128 (PRD F-INV-02; ARSITEKTUR 6.5), termasuk lookup scan.
     return {
         "id": "ADM-11",
         "rujukan": "PRD F-INV-02; ARSITEKTUR 6.5",
@@ -237,17 +250,228 @@ def _label_qr(path, method, *, roles):
 
 
 ADMIN_CAPABILITIES += [
-    _label_qr("/api/v1/katalog/varian/<int:pk>/qr/", "GET", roles=("admin",)),
-    _label_qr("/api/v1/katalog/label/", "POST", roles=("admin",)),
-    _label_qr("/api/v1/kasir/varian/<str:token>/", "GET", roles=("admin", "kasir")),
+    _label_barcode("/api/v1/katalog/varian/<int:pk>/qr/", "GET", roles=("admin",)),
+    _label_barcode("/api/v1/katalog/varian/<int:pk>/barcode/", "GET", roles=("admin",)),
+    _label_barcode("/api/v1/katalog/label/", "POST", roles=("admin",)),
+    _label_barcode(
+        "/api/v1/kasir/varian/<str:token>/", "GET", roles=("admin", "kasir")
+    ),
+    {
+        "id": "ADM-17",
+        "rujukan": "PRD 1 tujuan 4; F-FIN-05 (penjualan harian, stok menipis); ARSITEKTUR 8.3",
+        "fase": 2,
+        "method": "GET",
+        "path": "/api/v1/laporan/ringkasan/",
+        "roles": ("admin",),
+        "requires_2fa": True,
+    },
+]
+
+
+def _laporan(path, rujukan):
+    # ADM-17 = laporan bisnis F-FIN-05 (penjualan, produk terlaris, nilai stok,
+    # stok menipis). Read-only, hanya GET.
+    return {
+        "id": "ADM-17",
+        "rujukan": rujukan,
+        "fase": 4,
+        "method": "GET",
+        "path": f"/api/v1/laporan/{path}",
+        "roles": ("admin",),
+        "requires_2fa": True,
+    }
+
+
+ADMIN_CAPABILITIES += [
+    _laporan("penjualan/", "PRD F-FIN-05 (laporan penjualan)"),
+    _laporan("produk-terlaris/", "PRD F-FIN-05 (produk terlaris)"),
+    _laporan("nilai-stok/", "PRD F-FIN-05 (nilai persediaan)"),
+    _laporan("stok-menipis/", "PRD F-FIN-05 (stok menipis)"),
+    _laporan("<str:nama>/ekspor/", "PRD F-FIN-06 (ekspor laporan)"),
+]
+
+
+def _pelanggan(path, methods, *, roles):
+    # ADM-18 = kelola pelanggan & riwayat pembelian (PRD F-CRM-01; F-CRM-04),
+    # tahap 3 dan belum termasuk member/poin.
+    return [
+        {
+            "id": "ADM-18",
+            "rujukan": "PRD F-CRM-01; F-CRM-04; matriks Kelola pelanggan",
+            "fase": 3,
+            "method": method,
+            "path": f"/api/v1/pelanggan/{path}",
+            "roles": roles,
+            "requires_2fa": True,
+        }
+        for method in methods
+    ]
+
+
+ADMIN_CAPABILITIES += [
+    # Kasir boleh cari & daftar pelanggan untuk alur POS; detail/hapus tetap admin.
+    *_pelanggan("", ("GET", "POST"), roles=("admin", "kasir")),
+    *_pelanggan("ringkasan/", ("GET",), roles=("admin",)),
+    *_pelanggan("<int:pk>/", ("GET", "PUT", "PATCH", "DELETE"), roles=("admin",)),
+    *_pelanggan("<int:pk>/pesanan/", ("GET",), roles=("admin",)),
+]
+
+
+def _pengaturan(method, path=""):
+    # ADM-31 = pengaturan toko (PRD F-ADM-02). Public read-only /publik/ tidak
+    # masuk registry karena bukan route admin.
+    return {
+        "id": "ADM-31",
+        "rujukan": "PRD F-ADM-02",
+        "fase": 5,
+        "method": method,
+        "path": f"/api/v1/pengaturan/{path}",
+        "roles": ("admin",),
+        "requires_2fa": True,
+    }
+
+
+ADMIN_CAPABILITIES += [
+    _pengaturan("GET"),
+    _pengaturan("PATCH"),
+    _pengaturan("DELETE", "logo/"),
+]
+
+
+def _karyawan(path, method, *, roles):
+    # ADM-19 = data karyawan dan absensi di layar kasir.
+    return {
+        "id": "ADM-19",
+        "rujukan": "PRD F-ADM-19 (karyawan dan absensi)",
+        "fase": 2,
+        "method": method,
+        "path": f"/api/v1/kasir/{path}",
+        "roles": roles,
+        "requires_2fa": True,
+    }
+
+
+ADMIN_CAPABILITIES += [
+    _karyawan("karyawan/", "GET", roles=("admin", "kasir")),
+    _karyawan("karyawan/", "POST", roles=("admin",)),
+    _karyawan("karyawan/<int:pk>/", "PATCH", roles=("admin",)),
+    _karyawan("absensi/", "GET", roles=("admin", "kasir")),
+    _karyawan("absensi/masuk/", "POST", roles=("admin", "kasir")),
+    _karyawan("absensi/pulang/", "POST", roles=("admin", "kasir")),
+]
+
+
+def _shift(path, method):
+    # ADM-20 = shift kasir (PRD F-POS-04) dan pengeluaran dari laci kas.
+    return {
+        "id": "ADM-20",
+        "rujukan": "PRD F-POS-04",
+        "fase": 2,
+        "method": method,
+        "path": f"/api/v1/kasir/{path}",
+        "roles": ("admin", "kasir"),
+        "requires_2fa": True,
+    }
+
+
+ADMIN_CAPABILITIES += [
+    _shift("shift/", "GET"),
+    _shift("shift/", "POST"),
+    _shift("shift/<int:pk>/", "PATCH"),
+    _shift("shift/<int:pk>/tutup/", "POST"),
+    _shift("shift/<int:pk>/pengeluaran/", "POST"),
+]
+
+
+def _pengadaan(path, method, *, id_, rujukan):
+    # Tahap 7: pemasok, pesanan pengadaan, dan penerimaan barang.
+    return {
+        "id": id_,
+        "rujukan": rujukan,
+        "fase": 6,
+        "method": method,
+        "path": f"/api/v1/pengadaan/{path}",
+        "roles": ("admin",),
+        "requires_2fa": True,
+    }
+
+
+ADMIN_CAPABILITIES += [
+    _pengadaan("pemasok/", "GET", id_="ADM-21", rujukan="PRD F-PRC-01"),
+    _pengadaan("pemasok/", "POST", id_="ADM-21", rujukan="PRD F-PRC-01"),
+    _pengadaan("pemasok/<int:pk>/", "GET", id_="ADM-21", rujukan="PRD F-PRC-01"),
+    _pengadaan("pemasok/<int:pk>/", "PATCH", id_="ADM-21", rujukan="PRD F-PRC-01"),
+    _pengadaan("pesanan/", "GET", id_="ADM-22", rujukan="PRD F-PRC-02"),
+    _pengadaan("pesanan/", "POST", id_="ADM-22", rujukan="PRD F-PRC-02"),
+    _pengadaan("pesanan/<int:pk>/", "GET", id_="ADM-22", rujukan="PRD F-PRC-02"),
+    _pengadaan("pesanan/<int:pk>/", "PATCH", id_="ADM-22", rujukan="PRD F-PRC-02"),
+    _pengadaan(
+        "pesanan/<int:pk>/ajukan/", "POST", id_="ADM-22", rujukan="PRD F-PRC-02"
+    ),
+    _pengadaan("pesanan/<int:pk>/batal/", "POST", id_="ADM-22", rujukan="PRD F-PRC-02"),
+    _pengadaan("pesanan/<int:pk>/tutup/", "POST", id_="ADM-22", rujukan="PRD F-PRC-02"),
+    _pengadaan(
+        "pesanan/<int:pk>/terima/", "POST", id_="ADM-22", rujukan="PRD F-PRC-03"
+    ),
+    _pengadaan(
+        "pesanan/<int:pk>/penerimaan/", "GET", id_="ADM-22", rujukan="PRD F-PRC-03"
+    ),
+]
+
+
+def _keuangan(path, method, *, id_, rujukan):
+    return {
+        "id": id_,
+        "rujukan": rujukan,
+        "fase": 6,
+        "method": method,
+        "path": f"/api/v1/keuangan/{path}",
+        "roles": ("admin",),
+        "requires_2fa": True,
+    }
+
+
+ADMIN_CAPABILITIES += [
+    _keuangan("pengeluaran/", "GET", id_="ADM-23", rujukan="PRD F-FIN-02"),
+    _keuangan("pengeluaran/", "POST", id_="ADM-23", rujukan="PRD F-FIN-02"),
+    _keuangan("pengeluaran/<int:pk>/", "GET", id_="ADM-23", rujukan="PRD F-FIN-02"),
+    _keuangan("pengeluaran/<int:pk>/", "PATCH", id_="ADM-23", rujukan="PRD F-FIN-02"),
+    _keuangan("pengeluaran/<int:pk>/", "DELETE", id_="ADM-23", rujukan="PRD F-FIN-02"),
+    _keuangan(
+        "pengeluaran/<int:pk>/konfirmasi/",
+        "POST",
+        id_="ADM-23",
+        rujukan="PRD F-FIN-02",
+    ),
+]
+
+
+def _laporan_baru(path, *, id_, rujukan):
+    return {
+        "id": id_,
+        "rujukan": rujukan,
+        "fase": 6,
+        "method": "GET",
+        "path": f"/api/v1/laporan/{path}",
+        "roles": ("admin",),
+        "requires_2fa": True,
+    }
+
+
+ADMIN_CAPABILITIES += [
+    _laporan_baru("pengadaan/", id_="ADM-22", rujukan="PRD F-PRC-02"),
+    _laporan_baru("supplier/", id_="ADM-21", rujukan="PRD F-PRC-05"),
+    _laporan_baru("pengeluaran/", id_="ADM-23", rujukan="PRD F-FIN-02"),
+    _laporan_baru("keuangan/", id_="ADM-24", rujukan="PRD F-FIN-01; F-FIN-05"),
 ]
 
 
 ADMIN_CAPABILITIES += [
     {
-        # Kasir/admin membuat order kurir Biteship (resi otomatis) untuk pesanan yang sudah dibayar.
-        "id": "ADM-31",
-        "rujukan": "PRD F-ADM-02 (pengiriman pesanan via Biteship)",
+        # Kasir/admin membuat order kurir Biteship (resi otomatis) untuk pesanan online yang sudah dibayar.
+        # ADM-32: kemampuan lintas-fitur pesanan online, belum punya nomor F-ADM di PRD.
+        "id": "ADM-32",
+        "rujukan": "Pengiriman pesanan online via Biteship (docs/MARKETPLACE.md)",
         "fase": 1,
         "method": "POST",
         "path": "/api/v1/pesanan/<str:nomor>/pengiriman/",

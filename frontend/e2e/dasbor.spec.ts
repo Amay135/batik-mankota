@@ -19,15 +19,46 @@ async function masukAdmin(page: Page) {
   await page.waitForURL("**/dashboard");
 }
 
-test("admin: login, TOTP, menu fase 0, kelola akun", async ({ page }) => {
+test("admin: login, TOTP, dashboard overview, menu admin, kelola akun", async ({ page }) => {
   await masukAdmin(page);
 
-  await expect(page.locator("[data-menu-id]")).toHaveCount(2);
+  await expect(page.getByRole("heading", { name: "Dashboard", exact: true })).toBeVisible();
+  await expect(page.getByText(/Selamat datang, Admin Utama/)).toBeVisible();
+
+  // KPI berasal dari endpoint ringkasan (mock e2e), bukan angka dummy.
+  await expect(
+    page.locator(".panel-dasbor").filter({ hasText: "Penjualan hari ini" }),
+  ).toContainText("Rp0");
+  await expect(
+    page.locator(".panel-dasbor").filter({ hasText: "Varian stok menipis" }),
+  ).toContainText("1");
+  await expect(page.getByText("Aktivitas admin terbaru")).toBeVisible();
+
+  await expect(page.locator("[data-menu-id]")).toHaveCount(13);
   const id = await page
     .locator("[data-menu-id]")
     .evaluateAll((els) => els.map((e) => e.getAttribute("data-menu-id")));
-  expect(id).toEqual(["ADM-01", "ADM-03"]);
+  expect(id).toEqual([
+    "ADM-10",
+    "ADM-12",
+    "ADM-15",
+    "ADM-16",
+    "ADM-21",
+    "ADM-22",
+    "ADM-18",
+    "ADM-24",
+    "ADM-23",
+    "ADM-17",
+    "ADM-01",
+    "ADM-03",
+    "ADM-31",
+  ]);
 
+  // Fitur yang belum ada ditandai "Segera" dan bukan tautan.
+  await expect(page.getByRole("navigation", { name: "Menu dashboard" }).getByText("Pesanan")).toBeVisible();
+  await expect(page.getByText("Segera")).toHaveCount(1);
+
+  await page.goto("/dashboard/akun");
   await page.getByLabel("Nama lengkap").fill("Kasir Baru");
   await page.getByLabel("Email").fill("kasir.baru@mankota.id");
   await page.getByLabel("Kata sandi").fill("sandi12345");
@@ -55,13 +86,47 @@ test("admin: login, TOTP, menu fase 0, kelola akun", async ({ page }) => {
   await page.screenshot({ path: "e2e/screenshots/adm-01.png", fullPage: true });
 });
 
+test("menu Tahap 7 membuka halaman admin baru", async ({ page }) => {
+  await masukAdmin(page);
+  const nav = page.getByRole("navigation", { name: "Menu dashboard" });
+
+  for (const label of ["Pemasok", "Pengadaan", "Keuangan", "Pengeluaran"]) {
+    await nav.getByRole("link", { name: label, exact: true }).click();
+    await expect(
+      page.getByRole("heading", { name: label, exact: true }),
+    ).toBeVisible();
+  }
+});
+
+test("navigasi mobile: drawer menu, pilih Inventaris, tanpa overflow", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await masukAdmin(page);
+
+  await page.getByRole("button", { name: "Menu" }).click();
+  const drawer = page.getByRole("dialog", { name: "Navigasi dashboard" });
+  await expect(drawer).toBeVisible();
+
+  await drawer.getByRole("link", { name: "Inventaris" }).click();
+  await page.waitForURL("**/dashboard/inventaris");
+  await expect(drawer).toBeHidden();
+  await expect(page.getByRole("tab", { name: "Stok", exact: true })).toHaveAttribute("aria-selected", "true");
+
+  const meluber = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  expect(meluber).toBe(false);
+});
+
 test("admin tanpa TOTP diarahkan ke setup", async ({ page }) => {
   await masuk(page, "admin2@mankota.id", "admin12345");
   await page.waitForURL("**/verifikasi-2fa");
 
   await page.getByRole("button", { name: "Mulai setup 2FA" }).click();
-  await expect(page.locator('svg[aria-label="Kode QR setup 2FA"]')).toBeVisible();
-  await expect(page.getByText("JBSWY3DPEHPK3PXP")).toBeVisible();
+  const qr = page.locator('svg[aria-label="Kode QR setup 2FA"]');
+  await expect(qr).toBeVisible();
+  await expect(qr).toHaveAttribute(
+    "data-otpauth-uri",
+    "otpauth://totp/Mankota:admin2%40mankota.id?secret=JBSWY3DPEHPK3PXP&issuer=Mankota",
+  );
+  await expect(page.getByText("JBSW Y3DP EHPK 3PXP")).toBeVisible();
 
   await page.screenshot({ path: "e2e/screenshots/sec-01.png", fullPage: true });
 });
@@ -75,13 +140,13 @@ test("kode terkunci menampilkan pesan Indonesia", async ({ page }) => {
   await expect(page.getByText("Terlalu banyak kode salah.")).toBeVisible();
 });
 
-for (const [email, sandi] of [
-  ["kasir@mankota.id", "kasir12345"],
-  ["user@mankota.id", "user12345"],
-]) {
+for (const [email, sandi, tujuan] of [
+  ["kasir@mankota.id", "kasir12345", "**/kasir"],
+  ["user@mankota.id", "user12345", "**/koleksi"],
+] as const) {
   test(`${email} tidak bisa membuka dashboard`, async ({ page }) => {
     await masuk(page, email, sandi);
-    await page.waitForURL("**/koleksi");
+    await page.waitForURL(tujuan);
     await page.goto("/dashboard");
     await page.waitForURL("**/403");
     await expect(page.getByRole("heading", { name: "Akses ditolak" })).toBeVisible();
