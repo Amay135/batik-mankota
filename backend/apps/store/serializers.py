@@ -17,7 +17,8 @@ def _logo_url(obj, request):
 
 
 class PengirimanSerializer(serializers.Serializer):
-    biaya_flat = serializers.IntegerField(read_only=True)
+    penyedia = serializers.CharField(read_only=True)
+    kurir = serializers.ListField(child=serializers.CharField(), read_only=True)
     gratis_ongkir_min = serializers.IntegerField(read_only=True)
 
 

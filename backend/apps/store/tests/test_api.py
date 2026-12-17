@@ -265,7 +265,9 @@ def test_menampilkan_info_pengiriman_dan_pembayaran_read_only(admin_client):
     data = admin_client.get(URL).json()
 
     assert data["zona_waktu"] == "Asia/Jakarta"
-    assert data["pengiriman"] == {"biaya_flat": 25000, "gratis_ongkir_min": 750000}
+    assert data["pengiriman"]["penyedia"] == "Biteship"
+    assert "JNE" in data["pengiriman"]["kurir"]
+    assert data["pengiriman"]["gratis_ongkir_min"] == 750000
     assert {metode["kode"] for metode in data["pembayaran"]} == {
         "transfer_bank",
         "qris",

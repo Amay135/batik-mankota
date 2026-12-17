@@ -51,7 +51,12 @@ def hapus_logo(instance):
 def info_pengiriman() -> dict:
     # Nilai nyata yang dipakai checkout; tidak diduplikasi di tabel pengaturan.
     return {
-        "biaya_flat": django_settings.ONGKIR_FLAT,
+        "penyedia": "Biteship",
+        "kurir": [
+            k.strip().upper()
+            for k in django_settings.BITESHIP_COURIERS.split(",")
+            if k.strip()
+        ],
         "gratis_ongkir_min": django_settings.GRATIS_ONGKIR_MIN,
     }
 

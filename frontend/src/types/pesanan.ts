@@ -1,4 +1,7 @@
 import type { Ukuran, Warna } from "./katalog";
+import type { components } from "./api";
+
+type Skema = components["schemas"];
 
 export interface ItemKeranjang {
   id: number;
@@ -9,22 +12,12 @@ export interface ItemKeranjang {
   subtotal: number;
 }
 
-export interface Ringkasan {
-  jumlah_produk: number;
-  jumlah_barang: number;
-  subtotal: number;
-  ongkir: number;
-  promo_ongkir: number;
-  diskon_voucher: number;
-  kode_voucher: string;
-  voucher_galat: string | null;
-  total: number;
-  gratis_ongkir_min: number;
-}
+export type Ringkasan = Skema["Ringkasan"];
 
 export interface Keranjang {
   item: ItemKeranjang[];
   ringkasan: Ringkasan;
+  tujuan: { kode_pos: string; kurir_kode: string; layanan_kode: string };
 }
 
 export interface Pesanan {
@@ -52,6 +45,13 @@ export interface Pesanan {
   nomor_va: string;
   batas_bayar: string;
   dibuat: string;
+  estimasi_kirim: string;
+  status_gateway: string;
+  dibayar_pada: string | null;
+  bisa_dibayar: boolean;
+  resi: string;
+  status_kirim: string;
+  link_lacak: string;
   item: { nama: string; slug: string; motif: string; bentuk: string; warna: string; ukuran: string; sku: string; harga: number; jumlah: number; subtotal: number }[];
 }
 

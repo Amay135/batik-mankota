@@ -46,3 +46,37 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.email
+
+
+class AlamatTersimpan(models.Model):
+    """Alamat pengiriman milik pelanggan; dipilih saat checkout."""
+
+    MAKS_PER_USER = 10
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="alamat")
+    label = models.CharField(max_length=40, help_text="Mis. Rumah, Kantor")
+    nama_penerima = models.CharField(max_length=120)
+    whatsapp = models.CharField(max_length=20)
+    alamat = models.CharField(max_length=255)
+    provinsi = models.CharField(max_length=60)
+    kota = models.CharField(max_length=80)
+    kecamatan = models.CharField(max_length=80)
+    kode_pos = models.CharField(max_length=10)
+    utama = models.BooleanField(default=False)
+    dibuat = models.DateTimeField(auto_now_add=True)
+    diperbarui = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-utama", "-dibuat", "-id"]
+        verbose_name_plural = "alamat tersimpan"
+        constraints = [
+            # Maksimal satu alamat utama per pelanggan, dijaga di level database.
+            models.UniqueConstraint(
+                fields=["user"],
+                condition=models.Q(utama=True),
+                name="alamat_utama_unik",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.label} ({self.user_id})"

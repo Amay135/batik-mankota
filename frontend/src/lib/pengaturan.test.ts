@@ -27,7 +27,7 @@ describe("drafDari", () => {
         hari_operasional: ["senin"],
         zona_waktu: "Asia/Jakarta",
         logo_url: null,
-        pengiriman: { biaya_flat: 0, gratis_ongkir_min: 0 },
+        pengiriman: { penyedia: "Biteship", kurir: [], gratis_ongkir_min: 0 },
         pembayaran: [],
         diperbarui: "2026-01-01T00:00:00Z",
       }),

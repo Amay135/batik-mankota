@@ -16,13 +16,13 @@ ALAMAT = {
     "nama_lengkap": "Rina Wulandari",
     "whatsapp": "0812 8690 1234",
     "email": "rina@email.com",
-    "alamat": "Jl. Komang Raya No. 18",
-    "provinsi": "DKI Jakarta",
-    "kota": "Jakarta Selatan",
-    "kecamatan": "Mampang Prapatan",
-    "kode_pos": "12730",
-    "metode_bayar": "transfer_bank",
-    "bank": "bca",
+    "alamat": "Jl. Slamet Riyadi No. 18",
+    "provinsi": "Jawa Tengah",
+    "kota": "Kota Surakarta",
+    "kecamatan": "Laweyan",
+    "kode_pos": "57148",
+    "kurir_kode": "jne",
+    "layanan_kode": "reg",
 }
 
 

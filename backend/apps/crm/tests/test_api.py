@@ -393,6 +393,8 @@ def test_checkout_menautkan_pelanggan_dari_nomor_telepon(user, varian):
             "kota": "Jakarta Selatan",
             "kecamatan": "Mampang Prapatan",
             "kode_pos": "12730",
+            "kurir_kode": "jne",
+            "layanan_kode": "reg",
             "metode_bayar": "transfer_bank",
             "bank": "bca",
         },

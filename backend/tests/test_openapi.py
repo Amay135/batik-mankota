@@ -27,6 +27,7 @@ def test_skema_openapi_memuat_fase_0_dan_field_2fa():
             .replace("<int:pk>", "{id}")
             .replace("<str:token>", "{token}")
             .replace("<str:nama>", "{nama}")
+            .replace("<str:nomor>", "{nomor}")
         )
         assert path in schema["paths"], entry
         assert entry["method"].lower() in schema["paths"][path], entry

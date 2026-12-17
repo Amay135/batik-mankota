@@ -458,10 +458,10 @@ export function PengaturanToko() {
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-md border border-dash-border p-3">
                 <p className="text-[11px] uppercase tracking-wide text-dash-text-muted">
-                  Biaya pengiriman
+                  Ongkos kirim ({data.pengiriman.penyedia})
                 </p>
                 <p className="mt-1 font-serif text-[20px]">
-                  {rupiah(data.pengiriman.biaya_flat)}
+                  {data.pengiriman.kurir.join(", ") || "-"}
                 </p>
               </div>
               <div className="rounded-md border border-dash-border p-3">

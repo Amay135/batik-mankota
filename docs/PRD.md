@@ -139,7 +139,7 @@ Hanya **3 role**. Pengunjung yang belum login bukan role, hanya status "tamu".
 
 ### 4.8 Administrasi
 - **F-ADM-01** Kelola akun Kasir dan Admin; reset password; nonaktifkan akun.
-- **F-ADM-02** Pengaturan toko (nama, alamat, logo, pajak, format struk, batas reservasi, aturan poin). Fase 5 baru mencakup profil toko (termasuk logo), jam/hari operasional, dan pemberitahuan toko. Pajak, format struk, batas reservasi, aturan poin, serta kredensial pembayaran belum termasuk; biaya pengiriman dan metode pembayaran ditampilkan read-only dari konfigurasi yang sudah dipakai.
+- **F-ADM-02** Pengaturan toko (nama, alamat, logo, pajak, format struk, batas reservasi, aturan poin). Fase 5 baru mencakup profil toko (termasuk logo), jam/hari operasional, dan pemberitahuan toko. Pajak, format struk, batas reservasi, aturan poin, serta kredensial pembayaran belum termasuk; penyedia/kurir pengiriman (Biteship) dan metode pembayaran ditampilkan read-only dari konfigurasi yang sudah dipakai.
 - **F-ADM-03** Audit log tindakan sensitif (ubah harga, penyesuaian stok, void/retur, ubah role).
 - **F-ADM-19** Data karyawan toko (admin menambah/mengubah; kasir hanya melihat nama) dan absensi masuk/pulang dengan jam server. Karyawan tidak harus punya akun login.
 
@@ -193,7 +193,7 @@ Hanya **3 role**. Pengunjung yang belum login bukan role, hanya status "tamu".
 | Kebutuhan | Opsi |
 |---|---|
 | Payment gateway | Midtrans atau Xendit |
-| Ongkos kirim & resi | Biteship atau RajaOngkir |
+| Ongkos kirim & resi | Biteship (dipilih; JNE, J&T, SiCepat, AnterAja) |
 | Email transaksional | SMTP / layanan email |
 | WhatsApp (opsional) | WhatsApp Business API / penyedia lokal |
 | Printer struk | ESC/POS thermal via browser (WebUSB/print dialog) atau PDF |

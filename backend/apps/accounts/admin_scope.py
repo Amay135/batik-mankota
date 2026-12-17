@@ -464,3 +464,18 @@ ADMIN_CAPABILITIES += [
     _laporan_baru("pengeluaran/", id_="ADM-23", rujukan="PRD F-FIN-02"),
     _laporan_baru("keuangan/", id_="ADM-24", rujukan="PRD F-FIN-01; F-FIN-05"),
 ]
+
+
+ADMIN_CAPABILITIES += [
+    {
+        # Kasir/admin membuat order kurir Biteship (resi otomatis) untuk pesanan online yang sudah dibayar.
+        # ADM-32: kemampuan lintas-fitur pesanan online, belum punya nomor F-ADM di PRD.
+        "id": "ADM-32",
+        "rujukan": "Pengiriman pesanan online via Biteship (docs/MARKETPLACE.md)",
+        "fase": 1,
+        "method": "POST",
+        "path": "/api/v1/pesanan/<str:nomor>/pengiriman/",
+        "roles": ("admin", "kasir"),
+        "requires_2fa": True,
+    }
+]

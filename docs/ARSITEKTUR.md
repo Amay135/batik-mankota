@@ -61,7 +61,7 @@ Versi: 1.1 (rencana B: backend dan frontend terpisah) · Pendamping `docs/PRD.md
 | Edge | Cloudflare (DNS, WAF, anti-DDoS) |
 | Foto produk | Storage S3-compatible (mis. Cloudflare R2), lokal saat dev |
 | Pembayaran | Midtrans atau Xendit (webhook) |
-| Ongkir/resi | Biteship atau RajaOngkir |
+| Ongkir/resi | Biteship (dipilih) |
 | Pemantauan | Sentry (backend + frontend), log terstruktur |
 | CI | GitHub Actions |
 
@@ -345,7 +345,7 @@ Laporan dijalankan langsung tanpa cache/tabel ringkasan harian; tambahkan
 - Zona waktu **tidak** disimpan per toko: sistem tetap memakai `TIME_ZONE = Asia/Jakarta`.
   Jam/hari operasional dan pemberitahuan bersifat informatif, belum membatasi transaksi.
 - Biaya pengiriman dan metode pembayaran ditampilkan **read-only** dari sumber yang sudah
-  dipakai (`ONGKIR_FLAT`, `GRATIS_ONGKIR_MIN`, `Pesanan.Metode`). Tidak ada konfigurasi ganda
+  dipakai (`BITESHIP_COURIERS`, `GRATIS_ONGKIR_MIN`, `Pesanan.Metode`). Tidak ada konfigurasi ganda
   dan tidak ada toggle metode yang tidak berefek. Kredensial gateway tetap di environment.
 - `GET /pengaturan/publik/` (AllowAny) hanya mengembalikan profil toko yang aman untuk
   storefront: nama, logo, deskripsi, alamat, kontak, jam/hari operasional, pemberitahuan.

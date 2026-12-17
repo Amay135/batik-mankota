@@ -612,6 +612,7 @@ class ProdukAdminSerializer(serializers.ModelSerializer):
             "cerita_judul",
             "cerita_isi",
             "harga",
+            "berat_gram",
             "rating",
             "jumlah_ulasan",
             "terjual",

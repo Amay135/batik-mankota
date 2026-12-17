@@ -138,6 +138,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/alamat/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_auth_alamat_list"];
+        put?: never;
+        post: operations["v1_auth_alamat_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/alamat/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["v1_auth_alamat_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["v1_auth_alamat_partial_update"];
+        trace?: never;
+    };
     "/api/v1/auth/csrf/": {
         parameters: {
             query?: never;
@@ -201,6 +233,24 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/profil/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Pelanggan membaca/mengubah profilnya sendiri (nama, WhatsApp, email). */
+        get: operations["v1_auth_profil_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Pelanggan membaca/mengubah profilnya sendiri (nama, WhatsApp, email). */
+        patch: operations["v1_auth_profil_partial_update"];
         trace?: never;
     };
     "/api/v1/auth/saya/": {
@@ -811,6 +861,23 @@ export interface paths {
         patch: operations["v1_keranjang_item_partial_update"];
         trace?: never;
     };
+    "/api/v1/keranjang/tujuan/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Simpan kode pos tujuan + kurir pilihan untuk pratinjau ongkir di keranjang. */
+        put: operations["v1_keranjang_tujuan_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/keranjang/voucher/": {
         parameters: {
             query?: never;
@@ -1035,6 +1102,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ongkir/opsi/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Daftar kurir + tarif dari Biteship untuk isi keranjang -> kode pos tujuan. */
+        get: operations["v1_ongkir_opsi_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pelanggan/": {
         parameters: {
             query?: never;
@@ -1093,6 +1177,55 @@ export interface paths {
         get: operations["v1_pelanggan_ringkasan_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pembayaran/{nomor}/sinkron/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1_pembayaran_sinkron_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pembayaran/{nomor}/snap/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1_pembayaran_snap_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pembayaran/webhook/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Notifikasi Midtrans. Tanpa sesi/CSRF; keamanan = signature + cek ulang status ke Midtrans. */
+        post: operations["v1_pembayaran_webhook_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1291,6 +1424,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pengiriman/webhook/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Notifikasi Biteship (status/resi). Tanpa sesi/CSRF; keamanan = secret di header + cek ulang
+         *     status `delivered` ke Biteship. Body kosong (uji registrasi) dijawab 200.
+         */
+        post: operations["v1_pengiriman_webhook_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pesanan/": {
         parameters: {
             query?: never;
@@ -1317,6 +1470,39 @@ export interface paths {
         get: operations["v1_pesanan_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pesanan/{nomor}/lacak/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1_pesanan_lacak_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pesanan/{nomor}/pengiriman/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Kasir/admin membuat order kurir (resi otomatis) untuk pesanan yang sudah dibayar. */
+        post: operations["v1_pesanan_pengiriman_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1508,6 +1694,19 @@ export interface components {
             readonly is_active: boolean;
             readonly otp_enabled: boolean;
         };
+        AlamatTersimpan: {
+            readonly id: number;
+            /** @description Mis. Rumah, Kantor */
+            label: string;
+            nama_penerima: string;
+            whatsapp: string;
+            alamat: string;
+            provinsi: string;
+            kota: string;
+            kecamatan: string;
+            kode_pos: string;
+            utama?: boolean;
+        };
         AtributAdmin: {
             readonly id: number;
             jenis: components["schemas"]["AtributAdminJenisEnum"];
@@ -1537,14 +1736,6 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
         };
-        /**
-         * @description * `bca` - bca
-         *     * `bni` - bni
-         *     * `mandiri` - mandiri
-         *     * `bri` - bri
-         * @enum {string}
-         */
-        BankEnum: "bca" | "bni" | "mandiri" | "bri";
         BarisPengadaan: {
             readonly id: number;
             readonly nomor: string;
@@ -1629,8 +1820,8 @@ export interface components {
             kota: string;
             kecamatan: string;
             kode_pos: string;
-            metode_bayar: components["schemas"]["MetodeBayarEnum"];
-            bank?: components["schemas"]["BankEnum"] | components["schemas"]["BlankEnum"];
+            kurir_kode: string;
+            layanan_kode: string;
         };
         BukaShift: {
             karyawan_id: number;
@@ -1879,6 +2070,7 @@ export interface components {
         Keranjang: {
             item: components["schemas"]["ItemKeranjang"][];
             ringkasan: components["schemas"]["Ringkasan"];
+            tujuan: components["schemas"]["TujuanKeranjang"];
         };
         KodeVoucher: {
             kode: string;
@@ -1901,6 +2093,11 @@ export interface components {
             id: number;
             /** @default 1 */
             salinan: number;
+        };
+        Lacak: {
+            resi: string;
+            status: string;
+            riwayat: components["schemas"]["RiwayatLacak"][];
         };
         LaporanPenjualan: {
             periode: string;
@@ -2011,6 +2208,14 @@ export interface components {
             readonly jumlah_varian: number;
             readonly jumlah_selisih: number;
         };
+        OpsiPengiriman: {
+            kurir_kode: string;
+            kurir_nama: string;
+            layanan_kode: string;
+            layanan_nama: string;
+            harga: number;
+            estimasi: string;
+        };
         OtpVerify: {
             code: string;
         };
@@ -2119,6 +2324,19 @@ export interface components {
             tabel?: unknown;
             /** Format: date-time */
             readonly diperbarui: string;
+        };
+        PatchedAlamatTersimpan: {
+            readonly id?: number;
+            /** @description Mis. Rumah, Kantor */
+            label?: string;
+            nama_penerima?: string;
+            whatsapp?: string;
+            alamat?: string;
+            provinsi?: string;
+            kota?: string;
+            kecamatan?: string;
+            kode_pos?: string;
+            utama?: boolean;
         };
         PatchedFotoAdmin: {
             readonly id?: number;
@@ -2240,6 +2458,8 @@ export interface components {
             cerita_isi?: string;
             /** @description Rupiah, tanpa desimal */
             harga?: number;
+            /** @description Berat satu barang dalam gram (untuk tarif kurir) */
+            berat_gram?: number;
             /** Format: decimal */
             readonly rating?: string;
             readonly jumlah_ulasan?: number;
@@ -2251,6 +2471,12 @@ export interface components {
             readonly dibuat?: string;
             readonly varian?: components["schemas"]["VarianAdmin"][];
             readonly foto?: components["schemas"]["FotoAdmin"][];
+        };
+        PatchedProfil: {
+            nama_lengkap?: string;
+            whatsapp?: string;
+            /** Format: email */
+            email?: string;
         };
         PatchedUbahAkun: {
             nama_lengkap?: string;
@@ -2469,7 +2695,8 @@ export interface components {
             readonly diperbarui: string;
         };
         Pengiriman: {
-            readonly biaya_flat: number;
+            readonly penyedia: string;
+            readonly kurir: string[];
             readonly gratis_ongkir_min: number;
         };
         Penyesuaian: {
@@ -2497,7 +2724,7 @@ export interface components {
             promo_ongkir?: number;
             diskon?: number;
             total: number;
-            metode_bayar: components["schemas"]["MetodeBayarEnum"];
+            metode_bayar?: components["schemas"]["MetodeBayarEnum"] | components["schemas"]["BlankEnum"];
             readonly metode_label: string;
             bank?: string;
             nomor_va?: string;
@@ -2506,6 +2733,14 @@ export interface components {
             /** Format: date-time */
             readonly dibuat: string;
             readonly item: components["schemas"]["ItemPesanan"][];
+            estimasi_kirim?: string;
+            status_gateway?: string;
+            /** Format: date-time */
+            dibayar_pada?: string | null;
+            readonly bisa_dibayar: boolean;
+            resi?: string;
+            status_kirim?: string;
+            link_lacak?: string;
         };
         PesananDetail: {
             readonly id: number;
@@ -2540,7 +2775,7 @@ export interface components {
             /** Format: date-time */
             readonly dibuat: string;
             total: number;
-            metode_bayar: components["schemas"]["MetodeBayarEnum"];
+            metode_bayar?: components["schemas"]["MetodeBayarEnum"] | components["schemas"]["BlankEnum"];
             readonly metode_label: string;
             readonly produk: string[];
             readonly jumlah_item: number;
@@ -2580,6 +2815,8 @@ export interface components {
             cerita_isi?: string;
             /** @description Rupiah, tanpa desimal */
             harga: number;
+            /** @description Berat satu barang dalam gram (untuk tarif kurir) */
+            berat_gram?: number;
             /** Format: decimal */
             readonly rating: string;
             readonly jumlah_ulasan: number;
@@ -2680,6 +2917,9 @@ export interface components {
             voucher_galat: string | null;
             total: number;
             gratis_ongkir_min: number;
+            status_ongkir: components["schemas"]["StatusOngkirEnum"];
+            estimasi_kirim: string;
+            kurir: string;
         };
         RingkasanDasbor: {
             /** Format: date */
@@ -2730,6 +2970,11 @@ export interface components {
         RingkasanPengeluaranLaporan: {
             total_nominal: number;
         };
+        RiwayatLacak: {
+            waktu: string;
+            status: string;
+            keterangan: string;
+        };
         /**
          * @description * `admin` - Admin
          *     * `kasir` - Kasir
@@ -2751,6 +2996,11 @@ export interface components {
             /** Format: date-time */
             ditutup: string | null;
             pengeluaran: components["schemas"]["Pengeluaran"][];
+        };
+        Snap: {
+            snap_token: string;
+            client_key: string;
+            snap_js_url: string;
         };
         /**
          * @description * `admin` - admin
@@ -2782,6 +3032,13 @@ export interface components {
          * @enum {string}
          */
         Status61aEnum: "menunggu_pembayaran" | "dibayar" | "diproses" | "dikirim" | "selesai" | "dibatalkan";
+        /**
+         * @description * `belum_dipilih` - belum_dipilih
+         *     * `ok` - ok
+         *     * `tidak_tersedia` - tidak_tersedia
+         * @enum {string}
+         */
+        StatusOngkirEnum: "belum_dipilih" | "ok" | "tidak_tersedia";
         Stok: {
             readonly varian: number;
             readonly sku: string;
@@ -2823,6 +3080,13 @@ export interface components {
             tanggal?: string;
             catatan?: string;
             items: components["schemas"]["ItemTerima"][];
+        };
+        TujuanKeranjang: {
+            kode_pos: string;
+            /** @default  */
+            kurir_kode: string;
+            /** @default  */
+            layanan_kode: string;
         };
         TutupShift: {
             /** Format: int64 */
@@ -3215,6 +3479,97 @@ export interface operations {
             };
         };
     };
+    v1_auth_alamat_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlamatTersimpan"][];
+                };
+            };
+        };
+    };
+    v1_auth_alamat_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlamatTersimpan"];
+                "application/x-www-form-urlencoded": components["schemas"]["AlamatTersimpan"];
+                "multipart/form-data": components["schemas"]["AlamatTersimpan"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlamatTersimpan"];
+                };
+            };
+        };
+    };
+    v1_auth_alamat_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    v1_auth_alamat_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedAlamatTersimpan"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedAlamatTersimpan"];
+                "multipart/form-data": components["schemas"]["PatchedAlamatTersimpan"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlamatTersimpan"];
+                };
+            };
+        };
+    };
     v1_auth_csrf_retrieve: {
         parameters: {
             query?: never;
@@ -3289,6 +3644,50 @@ export interface operations {
                 "application/json": components["schemas"]["Login"];
                 "application/x-www-form-urlencoded": components["schemas"]["Login"];
                 "multipart/form-data": components["schemas"]["Login"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["User"];
+                };
+            };
+        };
+    };
+    v1_auth_profil_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["User"];
+                };
+            };
+        };
+    };
+    v1_auth_profil_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedProfil"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedProfil"];
+                "multipart/form-data": components["schemas"]["PatchedProfil"];
             };
         };
         responses: {
@@ -5014,6 +5413,31 @@ export interface operations {
             };
         };
     };
+    v1_keranjang_tujuan_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TujuanKeranjang"];
+                "application/x-www-form-urlencoded": components["schemas"]["TujuanKeranjang"];
+                "multipart/form-data": components["schemas"]["TujuanKeranjang"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Keranjang"];
+                };
+            };
+        };
+    };
     v1_keranjang_voucher_create: {
         parameters: {
             query?: never;
@@ -5558,6 +5982,27 @@ export interface operations {
             };
         };
     };
+    v1_ongkir_opsi_list: {
+        parameters: {
+            query: {
+                kode_pos: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsiPengiriman"][];
+                };
+            };
+        };
+    };
     v1_pelanggan_list: {
         parameters: {
             query?: {
@@ -5773,6 +6218,66 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RingkasanPelanggan"];
                 };
+            };
+        };
+    };
+    v1_pembayaran_sinkron_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                nomor: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pesanan"];
+                };
+            };
+        };
+    };
+    v1_pembayaran_snap_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                nomor: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Snap"];
+                };
+            };
+        };
+    };
+    v1_pembayaran_webhook_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -6227,6 +6732,24 @@ export interface operations {
             };
         };
     };
+    v1_pengiriman_webhook_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     v1_pesanan_list: {
         parameters: {
             query?: never;
@@ -6272,6 +6795,48 @@ export interface operations {
         };
     };
     v1_pesanan_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                nomor: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pesanan"];
+                };
+            };
+        };
+    };
+    v1_pesanan_lacak_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                nomor: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Lacak"];
+                };
+            };
+        };
+    };
+    v1_pesanan_pengiriman_create: {
         parameters: {
             query?: never;
             header?: never;
