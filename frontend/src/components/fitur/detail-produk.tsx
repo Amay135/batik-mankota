@@ -187,6 +187,60 @@ export function DetailProduk({ p, role }: { p: ProdukDetail; role: "admin" | "ka
           ))}
         </div>
       </div>
+
+      {/* Ulasan Pelanggan */}
+      <section className="col-span-2 mt-8 border-t border-garis pt-8">
+        <h2 className="font-serif text-2xl">Ulasan Pelanggan</h2>
+
+        <div className="mt-4 flex items-center gap-2">
+          <span className="text-xl font-semibold">{p.rating}</span>
+          <div className="flex">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <Star
+                key={i}
+                size={15}
+                className={i <= Math.round(rating) ? "fill-emas text-emas" : "text-garis"}
+              />
+            ))}
+          </div>
+          <span className="text-sm text-tinta-lembut">
+            ({p.jumlah_ulasan} ulasan)
+          </span>
+        </div>
+
+        <div className="mt-6 space-y-5">
+          {p.ulasan?.length ? (
+            p.ulasan.map((u) => (
+              <article key={u.id} className="border-b border-garis pb-5">
+                <p className="font-semibold text-sm">{u.nama}</p>
+                <div className="mt-1 flex items-center gap-2">
+                  <div className="flex">
+                    {[1, 2, 3, 4, 5].map((i) => (
+                      <Star
+                        key={i}
+                        size={13}
+                        className={i <= u.rating ? "fill-emas text-emas" : "text-garis"}
+                      />
+                    ))}
+                  </div>
+                  <span className="text-xs text-tinta-lembut">
+                    {new Date(u.dibuat).toLocaleDateString("id-ID")}
+                  </span>
+                </div>
+                {u.teks && (
+                  <p className="mt-2 text-sm leading-relaxed text-tinta-lembut">
+                    {u.teks}
+                  </p>
+                )}
+              </article>
+            ))
+          ) : (
+            <p className="text-sm text-tinta-lembut">
+              Belum ada ulasan untuk produk ini.
+            </p>
+          )}
+        </div>
+      </section>
     </div>
   );
 }
