@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
+import { FormUlasan } from "@/components/fitur/form-ulasan";
 import { PanelPembayaran } from "@/components/fitur/panel-pembayaran";
+import { RiwayatPengiriman } from "@/components/fitur/riwayat-pengiriman";
+import { TahapanPesanan } from "@/components/fitur/tahapan-pesanan";
+import { TombolBatal } from "@/components/fitur/tombol-batal";
 import { apiServer, penggunaSaatIni } from "@/lib/api-server";
 import { NAMA_WARNA, rupiah, waktuJakarta } from "@/lib/format";
 import type { Pesanan } from "@/types/pesanan";
@@ -29,18 +33,23 @@ export default async function HalamanPesanan({ params, searchParams }: {
         {p.status === "menunggu_pembayaran" ? "Pesanan Anda tercatat, tinggal bayar." : p.status === "dibatalkan" ? "Pesanan ini dibatalkan." : "Terima kasih, pembayaran Anda kami terima."}
       </h1>
       <p className="mt-2 text-[12px] text-tinta-lembut">Status: <b className="text-tinta">{p.status_label}</b></p>
+      <TahapanPesanan status={p.status} />
 
       <div className="mt-8 grid grid-cols-[1fr_340px] items-start gap-6">
+        <div className="space-y-6">
         <section className="rounded-md border border-garis bg-white p-5">
           <h2 className="font-sans text-[13px] font-semibold">Rincian pesanan</h2>
           <ul className="mt-3 divide-y divide-garis">
             {p.item.map((i) => (
-              <li key={i.sku} className="flex justify-between py-3 text-[12px]">
-                <div>
-                  <p className="font-semibold">{i.nama}</p>
-                  <p className="text-[10.5px] text-tinta-lembut">{NAMA_WARNA[i.warna]}{i.ukuran !== "ALL" && ` / ${i.ukuran}`} · {i.jumlah} × {rupiah(i.harga)}</p>
+              <li key={i.sku} className="py-3 text-[12px]">
+                <div className="flex justify-between">
+                  <div>
+                    <p className="font-semibold">{i.nama}</p>
+                    <p className="text-[10.5px] text-tinta-lembut">{NAMA_WARNA[i.warna]}{i.ukuran !== "ALL" && ` / ${i.ukuran}`} · {i.jumlah} × {rupiah(i.harga)}</p>
+                  </div>
+                  <span className="font-medium">{rupiah(i.subtotal)}</span>
                 </div>
-                <span className="font-medium">{rupiah(i.subtotal)}</span>
+                {p.status === "selesai" && <FormUlasan produkSlug={i.produk_slug} sudahDiulas={i.sudah_diulas} />}
               </li>
             ))}
           </ul>
@@ -56,6 +65,8 @@ export default async function HalamanPesanan({ params, searchParams }: {
             )}
           </div>
         </section>
+        {p.resi && <RiwayatPengiriman nomor={p.nomor} />}
+        </div>
 
         <aside className="space-y-4">
           <section className="rounded-md border border-garis bg-white p-5 text-[12px]">
@@ -78,6 +89,7 @@ export default async function HalamanPesanan({ params, searchParams }: {
             </div>
             {p.status === "menunggu_pembayaran" && <p className="mt-3 text-[10.5px] text-tinta-lembut">Bayar sebelum {batas} WIB.</p>}
             <PanelPembayaran nomor={p.nomor} bisaDibayar={p.bisa_dibayar} otomatisCek={cek === "1" && p.status === "menunggu_pembayaran"} />
+            {p.status === "menunggu_pembayaran" && <TombolBatal nomor={p.nomor} />}
           </section>
           <Link href="/koleksi" className="tombol-putih w-full">Lanjut belanja</Link>
         </aside>

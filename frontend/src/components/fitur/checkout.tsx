@@ -332,10 +332,6 @@ export function Checkout({ pengguna }: { pengguna: Pengguna }) {
             <p className="mt-3 text-center text-[10px] leading-relaxed text-tinta-lembut">
               Dengan melanjutkan, Anda menyetujui Syarat &amp; Ketentuan serta Kebijakan Privasi Batik Mankota.
             </p>
-            <div className="mt-4 flex items-center gap-2 rounded-md bg-krem px-3 py-2.5 text-[10.5px] text-tinta-lembut">
-              <PackageCheck size={13} className="text-emas" />
-              Anda akan mendapatkan {Math.floor(r.total / 10000)} poin Mankota dari pesanan ini.
-            </div>
           </section>
 
           <section>

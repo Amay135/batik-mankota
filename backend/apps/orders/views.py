@@ -163,8 +163,11 @@ class PesananListCreateView(APIView):
 
     @extend_schema(responses=PesananSerializer(many=True))
     def get(self, request):
-        qs = Pesanan.objects.filter(user=request.user).prefetch_related("item")
-        return Response(PesananSerializer(qs, many=True).data)
+        qs = Pesanan.objects.filter(user=request.user).prefetch_related(
+            "item__varian__produk"
+        )
+        ctx = {"produk_diulas": services.produk_diulas_user(request.user)}
+        return Response(PesananSerializer(qs, many=True, context=ctx).data)
 
     @extend_schema(request=BuatPesananSerializer, responses={201: PesananSerializer})
     def post(self, request):
@@ -180,7 +183,14 @@ class PesananDetailView(RetrieveAPIView):
     lookup_field = "nomor"
 
     def get_queryset(self):
-        return Pesanan.objects.filter(user=self.request.user).prefetch_related("item")
+        return Pesanan.objects.filter(user=self.request.user).prefetch_related(
+            "item__varian__produk"
+        )
+
+    def get_serializer_context(self):
+        ctx = super().get_serializer_context()
+        ctx["produk_diulas"] = services.produk_diulas_user(self.request.user)
+        return ctx
 
 
 class TujuanView(APIView):
@@ -276,6 +286,25 @@ class WebhookView(APIView):
             # 200 agar Midtrans berhenti mengulang untuk order yang bukan milik kita.
             return Response(status=status.HTTP_200_OK)
         return Response(status=status.HTTP_200_OK)
+
+
+class BatalkanView(APIView):
+    """Pembeli membatalkan pesanannya sendiri selama belum dibayar."""
+
+    permission_classes = [IsUser]
+
+    @extend_schema(request=None, responses=PesananSerializer)
+    def post(self, request, nomor):
+        pesanan = _pesanan_milik(request, nomor)
+        try:
+            hasil = services.batalkan_pesanan(pesanan)
+        except services.PesananTidakBisaDibatalkan as exc:
+            return Response(
+                {"code": "PESANAN_TIDAK_BISA_DIBATALKAN", "message": str(exc)},
+                status=status.HTTP_409_CONFLICT,
+            )
+        hasil.refresh_from_db()
+        return Response(PesananSerializer(hasil).data)
 
 
 class LacakView(APIView):

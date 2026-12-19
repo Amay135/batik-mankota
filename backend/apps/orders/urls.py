@@ -15,6 +15,7 @@ urlpatterns = [
     path("pembayaran/<str:nomor>/sinkron/", views.SinkronView.as_view()),
     path("pesanan/", views.PesananListCreateView.as_view()),
     path("pesanan/<str:nomor>/", views.PesananDetailView.as_view()),
+    path("pesanan/<str:nomor>/batalkan/", views.BatalkanView.as_view()),
     path("pesanan/<str:nomor>/lacak/", views.LacakView.as_view()),
     path("pesanan/<str:nomor>/pengiriman/", views.PengirimanView.as_view()),
 ]
