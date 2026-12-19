@@ -1,6 +1,7 @@
 "use client";
 
 import { Heart, Minus, Plus, RefreshCw, ShieldCheck, ShoppingBag, Star, Truck } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
@@ -188,9 +189,20 @@ export function DetailProduk({ p, role }: { p: ProdukDetail; role: "admin" | "ka
         </div>
       </div>
 
+      
       {/* Ulasan Pelanggan */}
       <section className="col-span-2 mt-8 border-t border-garis pt-8">
-        <h2 className="font-serif text-2xl">Ulasan Pelanggan</h2>
+        <div className="flex items-center justify-between">
+          <h2 className="font-serif text-2xl">Ulasan Pelanggan</h2>
+          {p.jumlah_ulasan > 3 && (
+            <Link
+              href={`/produk/${p.slug}/ulasan`}
+              className="text-sm text-marun hover:underline"
+            >
+              Lihat Semua Ulasan 
+            </Link>
+          )}
+        </div>
 
         <div className="mt-4 flex items-center gap-2">
           <span className="text-xl font-semibold">{p.rating}</span>
@@ -210,7 +222,7 @@ export function DetailProduk({ p, role }: { p: ProdukDetail; role: "admin" | "ka
 
         <div className="mt-6 space-y-5">
           {p.ulasan?.length ? (
-            p.ulasan.map((u) => (
+            p.ulasan.slice(0, 3).map((u) => (
               <article key={u.id} className="border-b border-garis pb-5">
                 <p className="font-semibold text-sm">{u.nama}</p>
                 <div className="mt-1 flex items-center gap-2">
@@ -240,6 +252,15 @@ export function DetailProduk({ p, role }: { p: ProdukDetail; role: "admin" | "ka
             </p>
           )}
         </div>
+
+        {p.jumlah_ulasan > 3 && (
+          <Link
+            href={`/produk/${p.slug}/ulasan`}
+            className="mt-5 inline-block text-sm font-semibold text-marun hover:underline"
+          >
+            Lihat Semua {p.jumlah_ulasan} Ulasan 
+          </Link>
+        )}
       </section>
     </div>
   );
