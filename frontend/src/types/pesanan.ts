@@ -52,7 +52,7 @@ export interface Pesanan {
   resi: string;
   status_kirim: string;
   link_lacak: string;
-  item: { nama: string; slug: string; motif: string; bentuk: string; warna: string; ukuran: string; sku: string; harga: number; jumlah: number; subtotal: number }[];
+  item: { nama: string; slug: string; produk_slug: string; sudah_diulas: boolean; motif: string; bentuk: string; warna: string; ukuran: string; sku: string; harga: number; jumlah: number; subtotal: number }[];
 }
 
 export type { Pengguna } from "./skema";

@@ -11,7 +11,7 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
-from apps.catalog.models import Varian
+from apps.catalog.models import Ulasan, Varian
 from apps.crm.services import pelanggan_dari_kontak
 from apps.inventory.exceptions import InsufficientStock
 from apps.inventory.models import StockMovement
@@ -193,7 +193,9 @@ def buat_pesanan(user, data):
     pesanan = Pesanan.objects.create(
         nomor=_nomor_unik(),
         user=user,
-        pelanggan=pelanggan_dari_kontak(data["nama_lengkap"], data["whatsapp"], data["email"]),
+        pelanggan=pelanggan_dari_kontak(
+            data["nama_lengkap"], data["whatsapp"], data["email"]
+        ),
         nama_lengkap=data["nama_lengkap"],
         whatsapp=data["whatsapp"],
         email=data["email"],
@@ -355,6 +357,66 @@ def sinkron_status(pesanan) -> Pesanan:
     if resmi is None:
         return pesanan
     return terapkan_status_gateway(pesanan.nomor, resmi)
+
+
+class PesananTidakBisaDibatalkan(Exception):
+    """Pesanan tidak dalam kondisi yang boleh dibatalkan pembeli; pesan siap ditampilkan."""
+
+
+def batalkan_pesanan(pesanan) -> Pesanan:
+    """Pembeli membatalkan pesanan yang belum dibayar dan stoknya dikembalikan.
+
+    Sama seperti `kedaluwarsakan_pesanan`, status resmi Midtrans dicek lebih dulu: pembayaran
+    yang keburu masuk tidak boleh dibatalkan, dan transaksi yang masih pending ditutup di
+    Midtrans agar tidak bisa dibayar sesudahnya. Midtrans tidak terjangkau = gagal (502),
+    tidak pernah dibatalkan secara buta. Aman dipanggil bersamaan dengan webhook/kedaluwarsa:
+    stok hanya kembali sekali karena status dikunci dan dicek ulang.
+
+    Catatan: Snap yang sudah terbuka di tab lain tanpa memilih metode bayar belum punya
+    transaksi di Midtrans, jadi bila dibayar setelah pembatalan hanya tercatat sebagai
+    peringatan di `terapkan_status_gateway` (refund manual).
+    """
+    nomor = pesanan.nomor
+    if pesanan.status != Pesanan.Status.MENUNGGU:
+        raise PesananTidakBisaDibatalkan("Pesanan ini sudah tidak bisa dibatalkan.")
+
+    resmi = midtrans.status_transaksi(nomor)  # GatewayError dibiarkan naik (502)
+    if resmi is not None:
+        ts = str(resmi.get("transaction_status", ""))
+        if ts in ("settlement", "capture"):
+            terapkan_status_gateway(nomor, resmi)
+            raise PesananTidakBisaDibatalkan(
+                "Pembayaran sudah masuk, pesanan tidak bisa dibatalkan."
+            )
+        if ts not in ("expire", "cancel", "failure"):
+            midtrans.batalkan_transaksi(nomor)
+            resmi = midtrans.status_transaksi(nomor)
+        if resmi is not None:
+            hasil = terapkan_status_gateway(nomor, resmi)
+            if hasil.status == Pesanan.Status.BATAL:
+                return hasil
+            raise PesananTidakBisaDibatalkan(
+                "Pembatalan belum bisa diproses. Coba lagi sebentar."
+            )
+
+    # Tidak ada transaksi di Midtrans: tutup sendiri.
+    with transaction.atomic():
+        terkunci = (
+            Pesanan.objects.select_for_update()
+            .prefetch_related("item")
+            .get(nomor=nomor)
+        )
+        if terkunci.status != Pesanan.Status.MENUNGGU:
+            raise PesananTidakBisaDibatalkan("Pesanan ini sudah tidak bisa dibatalkan.")
+        terkunci.status = Pesanan.Status.BATAL
+        terkunci.save(update_fields=["status"])
+        _kembalikan_stok(terkunci)
+    return terkunci
+
+
+def produk_diulas_user(user) -> set[int]:
+    """Id produk yang sudah diulas user (termasuk yang disembunyikan moderator)."""
+    return set(Ulasan.objects.filter(user=user).values_list("produk_id", flat=True))
 
 
 def kedaluwarsakan_pesanan(sekarang=None) -> dict:

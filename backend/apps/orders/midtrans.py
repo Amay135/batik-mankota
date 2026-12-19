@@ -48,6 +48,11 @@ def _status_url(order_id: str) -> str:
     return f"https://{host}/v2/{order_id}/status"
 
 
+def _cancel_url(order_id: str) -> str:
+    host = "api.midtrans.com" if produksi() else "api.sandbox.midtrans.com"
+    return f"https://{host}/v2/{order_id}/cancel"
+
+
 def _auth_header(server_key: str) -> str:
     return "Basic " + base64.b64encode(f"{server_key}:".encode()).decode()
 
@@ -155,3 +160,11 @@ def status_transaksi(order_id: str) -> dict | None:
     if str(hasil.get("status_code")) == "404":
         return None
     return hasil
+
+
+def batalkan_transaksi(order_id: str) -> dict:
+    """Minta Midtrans menutup transaksi yang masih pending agar tidak bisa dibayar lagi.
+
+    Hasil akhirnya tetap dibaca lewat `status_transaksi`, bukan dari balasan ini.
+    """
+    return _request("POST", _cancel_url(order_id), {})

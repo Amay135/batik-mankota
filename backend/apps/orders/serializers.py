@@ -132,12 +132,21 @@ class KodeVoucherSerializer(serializers.Serializer):
 
 class ItemPesananSerializer(serializers.ModelSerializer):
     subtotal = serializers.IntegerField(read_only=True)
+    # Slug produk saat ini (bukan snapshot `slug`), dipakai untuk menulis ulasan.
+    produk_slug = serializers.CharField(source="varian.produk.slug", read_only=True)
+    sudah_diulas = serializers.SerializerMethodField()
+
+    def get_sudah_diulas(self, o) -> bool:
+        # Diisi view lewat context["produk_diulas"]; tanpa context selalu False.
+        return o.varian.produk_id in self.context.get("produk_diulas", ())
 
     class Meta:
         model = ItemPesanan
         fields = [
             "nama",
             "slug",
+            "produk_slug",
+            "sudah_diulas",
             "motif",
             "bentuk",
             "warna",
