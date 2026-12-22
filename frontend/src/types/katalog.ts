@@ -26,8 +26,15 @@ export interface Varian {
   stok?: number;
   status_stok?: "Tersedia" | "Tinggal sedikit" | "Habis";
 }
-
+export interface UlasanProduk {
+  id: number;
+  nama: string;
+  rating: number;
+  teks: string;
+  dibuat: string;
+}
 export interface ProdukDetail extends ProdukRingkas {
+  ulasan: UlasanProduk[];
   deskripsi: string;
   bahan_detail: string;
   perawatan: string;
