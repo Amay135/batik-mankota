@@ -32,6 +32,7 @@ export type VarianAdmin = Skema["VarianAdmin"];
 export type PatchedVarianAdmin = Skema["PatchedVarianAdmin"];
 export type FotoAdmin = Skema["FotoAdmin"];
 export type UlasanAdmin = Skema["UlasanAdmin"];
+export type HalamanUlasan = Skema["PaginatedUlasanAdminList"];
 export type PanduanUkuranAdmin = Skema["PanduanUkuranAdmin"];
 export type LabelCetak = Skema["LabelCetak"];
 export type LabelCetakUkuran = Skema["LabelCetakUkuranEnum"];
@@ -83,6 +84,19 @@ export type Karyawan = Skema["Karyawan"];
 export type Absensi = Skema["Absensi"];
 export type ShiftApi = Skema["Shift"];
 
+// Manajemen karyawan & absensi (dashboard admin).
+export type KaryawanKelola = Skema["KaryawanKelola"];
+export type HalamanKaryawanKelola = Skema["PaginatedKaryawanKelolaList"];
+export type PatchedKaryawan = Skema["PatchedKaryawanKelola"];
+export type AbsensiAdmin = Skema["AbsensiAdmin"];
+export type AbsensiAdminDetail = Skema["AbsensiAdminDetail"];
+export type HalamanAbsensiAdmin = Skema["PaginatedAbsensiAdminList"];
+export type BuatAbsensiAdmin = Skema["BuatAbsensiAdmin"];
+export type PatchedKoreksiAbsensi = Skema["PatchedKoreksiAbsensi"];
+export type RingkasanAbsensi = Skema["RingkasanAbsensi"];
+export type RekapAbsensi = Skema["RekapAbsensi"];
+export type StatusAbsensi = AbsensiAdmin["status"];
+
 // Tahap 7: pengadaan, pemasok, pengeluaran, keuangan.
 export type Pemasok = Skema["Pemasok"];
 export type PatchedPemasok = Skema["PatchedPemasok"];
@@ -104,6 +118,14 @@ export type HalamanPengeluaran = Skema["HalamanPengeluaran"];
 export type BuatPengeluaran = Skema["BuatPengeluaran"];
 export type PatchedUbahPengeluaran = Skema["PatchedUbahPengeluaran"];
 export type KategoriPengeluaran = Skema["ExpenseKategoriEnum"];
+
+// Tahap 2: dashboard pesanan marketplace admin.
+export type PesananAdmin = Skema["AdminPesananList"];
+export type HalamanPesananAdmin = Skema["PaginatedAdminPesananListList"];
+export type DetailPesananAdmin = Skema["AdminPesananDetail"];
+export type RingkasanPesananAdmin = Skema["RingkasanPesananAdmin"];
+export type RiwayatPesananAdmin = Skema["AdminRiwayatPesanan"];
+export type ItemPesananAdmin = Skema["AdminItemPesanan"];
 export type MetodePengeluaran = Skema["ExpenseMetodeEnum"];
 export type StatusPengeluaran = Skema["ExpenseStatusEnum"];
 
@@ -116,3 +138,26 @@ export type BarisSupplier = Skema["BarisSupplier"];
 export type HalamanSupplier = Skema["HalamanSupplier"];
 export type BarisPengeluaran = Skema["BarisPengeluaran"];
 export type HalamanPengeluaranLaporan = Skema["HalamanPengeluaranLaporan"];
+
+// Tahap 4: laporan gabungan POS + online, HPP, metode pembayaran, rekonsiliasi shift.
+export type LaporanPenjualanGabungan = Skema["HalamanPenjualanGabungan"];
+export type RingkasanPenjualanGabungan = Skema["RingkasanPenjualanGabungan"];
+export type BarisTransaksiGabungan = Skema["BarisTransaksiGabungan"];
+export type GrafikPenjualanChannel = Skema["GrafikPenjualanChannel"];
+export type RingkasanMetodePembayaran = Skema["RingkasanMetodePembayaran"];
+export type RekonsiliasiShift = Skema["RekonsiliasiShift"];
+export type HalamanRekonsiliasiShift = Skema["HalamanRekonsiliasiShift"];
+export type DetailRekonsiliasiShift = Skema["DetailRekonsiliasiShift"];
+export type TransaksiShift = Skema["TransaksiShift"];
+export type PengeluaranShift = Skema["PengeluaranShift"];
+
+// Tahap 6: katalog kasir, transaksi POS, struk, dan notifikasi internal.
+export type ProdukKasir = Skema["ProdukKasir"];
+export type VarianKasir = Skema["VarianKasir"];
+export type HalamanProdukKasir = Skema["PaginatedProdukKasirList"];
+export type TransaksiPos = Skema["TransaksiPos"];
+export type HalamanTransaksiPos = Skema["HalamanTransaksiPos"];
+export type BuatTransaksiPos = Skema["BuatTransaksiPos"];
+export type Struk = Skema["Struk"];
+export type Notifikasi = Skema["Notification"];
+export type HalamanNotifikasi = Skema["HalamanNotification"];

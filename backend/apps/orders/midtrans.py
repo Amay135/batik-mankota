@@ -7,12 +7,14 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import urllib.error
 import urllib.request
 
 from django.conf import settings
 from rest_framework.exceptions import APIException
 
+logger = logging.getLogger(__name__)
 TIMEOUT_DETIK = 15
 
 
@@ -22,15 +24,38 @@ class GatewayError(APIException):
     default_code = "gateway_error"
 
 
+def produksi() -> bool:
+    return bool(getattr(settings, "MIDTRANS_IS_PRODUCTION", False))
+
+
+def _mode_cocok(key: str) -> bool:
+    """Guard sementara Server Key: `SB-` = sandbox. Prefix bukan kontrak resmi Midtrans
+    (bisa berubah), jadi verifikasi runtime sandbox/produksi tetap wajib dilakukan."""
+    return key.startswith("SB-") == (not produksi())
+
+
 def _server_key() -> str:
     key = getattr(settings, "MIDTRANS_SERVER_KEY", "")
     if not key:
         raise GatewayError(detail="Kunci Midtrans belum dikonfigurasi.")
+    if not _mode_cocok(key):
+        raise GatewayError(
+            detail="Konfigurasi Midtrans tidak sesuai mode sandbox/produksi."
+        )
     return key
 
 
-def produksi() -> bool:
-    return bool(getattr(settings, "MIDTRANS_IS_PRODUCTION", False))
+def client_key() -> str:
+    key = getattr(settings, "MIDTRANS_CLIENT_KEY", "")
+    if not key:
+        raise GatewayError(detail="Kunci klien Midtrans belum dikonfigurasi.")
+    # Client Key tidak selalu berawalan SB- di sandbox; prefix bukan bukti environment.
+    # Hanya kunci sandbox yang ditolak saat produksi.
+    if produksi() and key.startswith("SB-"):
+        raise GatewayError(
+            detail="Konfigurasi Midtrans tidak sesuai mode sandbox/produksi."
+        )
+    return key
 
 
 def snap_js_url() -> str:
@@ -74,26 +99,63 @@ def _request(method: str, url: str, payload: dict | None = None) -> dict:
         with urllib.request.urlopen(req, timeout=TIMEOUT_DETIK) as res:
             return json.loads(res.read().decode() or "{}")
     except urllib.error.HTTPError as exc:
-        # Midtrans mengirim alasan dalam JSON; jangan bocorkan ke pelanggan.
+        # Midtrans bisa menjawab HTTP 404 dengan status_code "404" untuk transaksi yang
+        # belum pernah dibuat; kembalikan body agar pemanggil bisa membedakannya.
+        body = {}
+        try:
+            body = json.loads(exc.read().decode() or "{}")
+        except (ValueError, OSError):
+            body = {}
+        if exc.code == 404 and str(body.get("status_code")) == "404":
+            return body
+        # Alasan dari Midtrans tidak dibocorkan ke pelanggan; catat status tanpa kunci.
+        logger.warning("Midtrans HTTP %s untuk %s", exc.code, url.split("?")[0])
         raise GatewayError() from exc
     except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+        logger.warning("Midtrans tidak dapat dihubungi (%s)", type(exc).__name__)
         raise GatewayError() from exc
+
+
+def _signature_keys() -> list[str]:
+    """Kunci verifikasi berurutan: Signature Secret Key (atau Server Key legacy), lalu previous.
+
+    Server Key tetap wajib ada dan sesuai mode; tanpa itu verifikasi gagal tertutup.
+    Client Key tidak pernah dipakai untuk verifikasi signature.
+    """
+    server_key = getattr(settings, "MIDTRANS_SERVER_KEY", "")
+    if not server_key or not _mode_cocok(server_key):
+        return []
+    signature_key = getattr(settings, "MIDTRANS_SIGNATURE_KEY", "")
+    keys = [signature_key] if signature_key else [server_key]
+    previous = getattr(settings, "MIDTRANS_SIGNATURE_KEY_PREVIOUS", "")
+    if previous:
+        keys.append(previous)
+    return keys
 
 
 def signature_valid(notif: dict) -> bool:
-    """SHA512(order_id + status_code + gross_amount + server_key), dibandingkan konstan-waktu."""
+    """SHA512(order_id + status_code + gross_amount + signature secret key), konstan-waktu.
+
+    Jika MIDTRANS_SIGNATURE_KEY kosong, Server Key dipakai untuk kompatibilitas integrasi lama.
+    Jika terisi, Server Key tidak otomatis dicoba sebagai fallback (hanya PREVIOUS bila diisi).
+    """
+    keys = _signature_keys()
+    if not keys:
+        return False
     try:
         raw = (
             str(notif["order_id"])
             + str(notif["status_code"])
             + str(notif["gross_amount"])
-            + _server_key()
         )
         diberikan = str(notif["signature_key"])
-    except KeyError:
+    except (KeyError, TypeError):
         return False
-    harapan = hashlib.sha512(raw.encode()).hexdigest()
-    return hmac.compare_digest(harapan, diberikan)
+    for key in keys:
+        harapan = hashlib.sha512((raw + key).encode()).hexdigest()
+        if hmac.compare_digest(harapan, diberikan):
+            return True
+    return False
 
 
 def _item_details(pesanan) -> list[dict]:

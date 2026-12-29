@@ -25,6 +25,7 @@ import type {
 import { DataTable } from "./data-table";
 import { DialogKonfirmasi } from "./dialog-konfirmasi";
 import { EmptyState, ErrorState } from "./keadaan";
+import { TombolUnduh } from "./laporan-shared";
 import { ModalDasbor } from "./modal-dasbor";
 
 const PER_HALAMAN = 25;
@@ -391,13 +392,7 @@ export function DaftarPengeluaran() {
           </p>
         </div>
         <div className="flex gap-2">
-          <a
-            href={`/api/v1/laporan/pengeluaran/ekspor/?${ekspor}`}
-            download
-            className="tombol-sekunder h-9 px-3 text-[11.5px]"
-          >
-            Unduh CSV
-          </a>
+          <TombolUnduh href={`/api/v1/laporan/pengeluaran/ekspor/?${ekspor}`} />
           <Button type="button" onClick={() => setForm({ terbuka: true, pengeluaran: null })}>
             Tambah pengeluaran
           </Button>

@@ -1,10 +1,10 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import type { Pengguna } from "@/types/skema";
+
 import { API } from "./api";
 
-// Sementara. Bila skema /auth/saya/ sudah ada di types/api.d.ts, ganti dengan tipe hasil generate.
-export type Pengguna = { email: string; nama_lengkap?: string | null; role?: string };
 type Status = { pengguna: Pengguna | null; selesai: boolean };
 
 const Ctx = createContext<Status>({ pengguna: null, selesai: false });

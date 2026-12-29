@@ -3,8 +3,9 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { SITUS } from "@/lib/situs";
 import { rupiah } from "@/lib/format";
+
+import { useInfoToko } from "./info-toko-konteks";
 
 export function useUbahQuery() {
   const router = useRouter();
@@ -65,6 +66,7 @@ function Centang({ nama, nilai, label }: { nama: string; nilai: string; label: s
 export function FilterSamping({ kategori, total, hargaMin, hargaMaks }: Props) {
   const sp = useSearchParams();
   const ubah = useUbahQuery();
+  const toko = useInfoToko();
   const aktifKat = sp.get("kategori");
 
   const dariUrl = [Number(sp.get("harga_min")) || hargaMin, Number(sp.get("harga_maks")) || hargaMaks] as const;
@@ -153,7 +155,7 @@ export function FilterSamping({ kategori, total, hargaMin, hargaMaks }: Props) {
         <p className="mt-1.5 text-[10.5px] leading-relaxed text-tinta-lembut">
           Kami bantu menemukan motif dan ukuran yang cocok untuk Anda.
         </p>
-        <a href={SITUS.waLink} target="_blank" rel="noreferrer" className="mt-2.5 inline-block text-[11px] font-medium text-tinta hover:text-marun">
+        <a href={toko.waLink} target="_blank" rel="noreferrer" className="mt-2.5 inline-block text-[11px] font-medium text-tinta hover:text-marun">
           Tanya via WhatsApp →
         </a>
       </div>

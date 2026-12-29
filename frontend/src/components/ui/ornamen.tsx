@@ -9,12 +9,20 @@ export function Ornamen({ className = "", size = 22 }: { className?: string; siz
   );
 }
 
-export function Logo() {
+export function Logo({
+  nama = "Mankota",
+  logoUrl = null,
+}: { nama?: string; logoUrl?: string | null } = {}) {
   return (
     <span className="flex items-center gap-2">
-      <Ornamen size={26} />
+      {logoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={logoUrl} alt="" className="h-8 w-auto max-w-[120px] object-contain" />
+      ) : (
+        <Ornamen size={26} />
+      )}
       <span className="leading-none">
-        <span className="block font-serif text-[26px] font-medium tracking-tight text-tinta">Mankota</span>
+        <span className="block font-serif text-[26px] font-medium tracking-tight text-tinta">{nama}</span>
         <span className="mt-0.5 block text-[6.5px] font-medium uppercase tracking-[0.18em] text-tinta-lembut">
           Batik • Warisan Nusantara
         </span>

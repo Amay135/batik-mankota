@@ -1,5 +1,7 @@
+import ipaddress
 import time
 
+from django.conf import settings
 from django.contrib.auth import login
 from django.contrib.sessions.models import Session
 from django.core.cache import cache
@@ -14,6 +16,7 @@ from apps.audit.services import catat
 from . import totp
 from .models import AlamatTersimpan, User
 from .permissions import ADMIN_2FA_AT_SESSION_KEY, ADMIN_2FA_SESSION_KEY
+from .throttling import wajib_cache
 
 BATAS_GAGAL_2FA = 5
 KUNCI_2FA_DETIK = 15 * 60
@@ -37,8 +40,20 @@ class TotpLocked(APIException):
     default_code = "totp_locked"
 
 
+def _ip_valid(nilai: str) -> str | None:
+    try:
+        return str(ipaddress.ip_address(nilai))
+    except ValueError:
+        return None
+
+
 def client_ip(request):
-    return request.META.get("REMOTE_ADDR") or None
+    """IP klien untuk throttle/audit; X-Forwarded-For hanya dipakai bila env diaktifkan."""
+    if getattr(settings, "TRUST_PROXY_HEADERS", False):
+        for bagian in (request.META.get("HTTP_X_FORWARDED_FOR") or "").split(","):
+            if ip := _ip_valid(bagian.strip()):
+                return ip
+    return _ip_valid(request.META.get("REMOTE_ADDR") or "") or None
 
 
 def masuk(request, user):
@@ -88,9 +103,20 @@ def ubah_akun(actor, akun, data, ip=None):
     return akun
 
 
-def reset_password(akun, password):
-    akun.set_password(password)
-    akun.save(update_fields=["password"])
+def reset_password(akun, password, *, actor, ip=None):
+    with transaction.atomic():
+        akun.set_password(password)
+        akun.save(update_fields=["password"])
+        _cabut_sesi(akun)
+        catat(
+            actor=actor,
+            action=AuditLog.Action.PASSWORD_RESET,
+            entity="User",
+            entity_id=akun.pk,
+            before={"password_changed": False},
+            after={"password_changed": True},
+            ip=ip,
+        )
 
 
 def mulai_2fa(user):
@@ -144,7 +170,8 @@ def reset_2fa(actor, akun, ip=None):
 
 def periksa_kode_2fa(user, code):
     """Verifikasi TOTP + hitung gagal. Lockout memakai cache karena django-axes
-    belum dipakai di proyek ini."""
+    belum dipakai di proyek ini. Tanpa cache, verifikasi ditolak (fail-closed)."""
+    wajib_cache()
     if cache.get(_kunci_lock(user)):
         raise TotpLocked()
     if totp.verify(user.otp_secret, code):

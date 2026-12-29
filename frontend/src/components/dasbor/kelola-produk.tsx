@@ -23,7 +23,7 @@ import { FormProduk } from "./form-produk";
 import { EmptyState, ErrorState, Memuat } from "./keadaan";
 
 const LABEL_KOLOM = "mb-1.5 block text-[11px] text-dash-text-muted";
-const FILTER_AWAL = { q: "", kategori: "", motif: "", aktif: "" };
+const FILTER_AWAL = { q: "", kategori: "", jenis: "", motif: "", aktif: "" };
 // Endpoint kelola mengembalikan seluruh produk (tanpa paginasi); filter di klien.
 // shortcut: katalog besar bisa lambat, pindahkan ke filter server saat API mendukung.
 const PER_HALAMAN = 1000;
@@ -247,7 +247,7 @@ export function KelolaProduk() {
       {pesan && <p role="status" className="text-[11px] text-dash-text-muted">{pesan}</p>}
 
       <section className="panel-dasbor" aria-label="Filter produk">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <div>
             <Label htmlFor="produk-q" className={LABEL_KOLOM}>Cari</Label>
             <Input
@@ -270,6 +270,19 @@ export function KelolaProduk() {
               {kategori.map((k) => (
                 <option key={k.id} value={String(k.id)}>{k.nama}</option>
               ))}
+            </select>
+          </div>
+          <div>
+            <Label htmlFor="produk-jenis" className={LABEL_KOLOM}>Jenis</Label>
+            <select
+              id="produk-jenis"
+              className="input-dasbor"
+              value={filter.jenis}
+              onChange={(e) => ubahFilter({ jenis: e.target.value })}
+            >
+              <option value="">Semua jenis</option>
+              <option value="batik">Batik</option>
+              <option value="non-batik">Non-Batik</option>
             </select>
           </div>
           <div>

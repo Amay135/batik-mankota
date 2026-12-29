@@ -3,18 +3,18 @@
 import { Lock, MapPin, Minus, PackageCheck, Plus, RefreshCw, ShieldCheck, Trash2, Truck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { SeniProduk } from "@/components/ui/seni-produk";
 import { ApiError, api, galatPerField } from "@/lib/api";
 import { NAMA_WARNA, rupiah } from "@/lib/format";
-import { SITUS } from "@/lib/situs";
 import { batasJumlah } from "@/lib/stok";
 import { bukaSnap } from "@/lib/midtrans";
 import type { Keranjang, Pengguna, Pesanan } from "@/types/pesanan";
 import type { AlamatTersimpan, OpsiPengiriman, Snap } from "@/types/skema";
 
 import { ALAMAT_KOSONG, IsianAlamatForm, type IsianAlamat } from "./form-alamat";
+import { useInfoToko } from "./info-toko-konteks";
 import { useKeranjang } from "./keranjang-konteks";
 import { Medan } from "./medan";
 
@@ -23,6 +23,7 @@ const judulKartu = "text-[13px] font-semibold";
 
 export function Checkout({ pengguna }: { pengguna: Pengguna }) {
   const router = useRouter();
+  const toko = useInfoToko();
   const { keranjang, muat, ubahJumlah, hapus, pakaiVoucher, lepasVoucher, segarkan, setKeranjang } = useKeranjang();
 
   const [tersimpan, setTersimpan] = useState<AlamatTersimpan[] | null>(null);
@@ -37,6 +38,9 @@ export function Checkout({ pengguna }: { pengguna: Pengguna }) {
   const [galat, setGalat] = useState<Record<string, string>>({});
   const [galatUmum, setGalatUmum] = useState("");
   const [kirim, setKirim] = useState(false);
+  // Idempotency-Key dipakai ulang hanya untuk payload yang sama, jadi retry setelah timeout
+  // mengembalikan pesanan yang sama, sedangkan isian yang diubah mendapat kunci baru.
+  const kunciRef = useRef<{ payload: string; key: string } | null>(null);
 
   // Muat alamat tersimpan; pilih yang utama (atau yang pertama) otomatis.
   useEffect(() => {
@@ -107,21 +111,28 @@ export function Checkout({ pengguna }: { pengguna: Pengguna }) {
     }
     const a = dipilih ?? isian;
     const [kurir_kode, layanan_kode] = kurirPilihan.split("|");
+    const body = {
+      nama_lengkap: a.nama_penerima, whatsapp: a.whatsapp, email, alamat: a.alamat,
+      provinsi: a.provinsi, kota: a.kota, kecamatan: a.kecamatan, kode_pos: a.kode_pos,
+      kurir_kode, layanan_kode,
+    };
+    const sidik = JSON.stringify(body);
+    if (!kunciRef.current || kunciRef.current.payload !== sidik) {
+      kunciRef.current = { payload: sidik, key: crypto.randomUUID() };
+    }
     setKirim(true);
     let nomor: string;
     try {
       const p = await api<Pesanan>("/pesanan/", {
         method: "POST",
-        body: {
-          nama_lengkap: a.nama_penerima, whatsapp: a.whatsapp, email, alamat: a.alamat,
-          provinsi: a.provinsi, kota: a.kota, kecamatan: a.kecamatan, kode_pos: a.kode_pos,
-          kurir_kode, layanan_kode,
-        },
+        body,
+        headers: { "Idempotency-Key": kunciRef.current.key },
       });
       nomor = p.nomor;
     } catch (e) {
       setGalat(galatPerField(e));
       if (e instanceof ApiError && typeof e.data.detail === "string") setGalatUmum(e.data.detail);
+      else if (e instanceof ApiError && typeof e.data.message === "string") setGalatUmum(e.data.message);
       else if (e instanceof ApiError && Object.keys(galatPerField(e)).length) setGalatUmum("Periksa kembali isian yang ditandai.");
       else setGalatUmum("Terjadi kesalahan.");
       setKirim(false);
@@ -330,14 +341,14 @@ export function Checkout({ pengguna }: { pengguna: Pengguna }) {
             </button>
             {galatUmum && <p role="alert" className="mt-2 text-[11px] text-marun">{galatUmum}</p>}
             <p className="mt-3 text-center text-[10px] leading-relaxed text-tinta-lembut">
-              Dengan melanjutkan, Anda menyetujui Syarat &amp; Ketentuan serta Kebijakan Privasi Batik Mankota.
+              Dengan melanjutkan, Anda menyetujui Syarat &amp; Ketentuan serta Kebijakan Privasi {toko.nama}.
             </p>
           </section>
 
           <section>
             <h3 className="text-[22px]">Kami di sini untuk Anda.</h3>
             <p className="mt-1.5 text-[11px] leading-relaxed text-tinta-lembut">Ada pertanyaan tentang pesanan? Hubungi kami sebelum melakukan pembayaran.</p>
-            <a href={SITUS.waLink} target="_blank" rel="noreferrer" className="mt-2 inline-block text-[11px] font-medium hover:text-marun">WhatsApp {SITUS.wa} →</a>
+            <a href={toko.waLink} target="_blank" rel="noreferrer" className="mt-2 inline-block text-[11px] font-medium hover:text-marun">WhatsApp {toko.wa} →</a>
           </section>
 
           <ul className="space-y-2.5 rounded-md border border-garis px-4 py-3.5 text-[11px] text-tinta-lembut">

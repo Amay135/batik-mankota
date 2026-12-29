@@ -34,11 +34,13 @@ test("admin: login, TOTP, dashboard overview, menu admin, kelola akun", async ({
   ).toContainText("1");
   await expect(page.getByText("Aktivitas admin terbaru")).toBeVisible();
 
-  await expect(page.locator("[data-menu-id]")).toHaveCount(13);
+  // Menu admin sesuai ADMIN_MENU: termasuk Pesanan (ADM-33) yang sudah tersedia.
+  await expect(page.locator("[data-menu-id]")).toHaveCount(17);
   const id = await page
     .locator("[data-menu-id]")
     .evaluateAll((els) => els.map((e) => e.getAttribute("data-menu-id")));
   expect(id).toEqual([
+    "ADM-33",
     "ADM-10",
     "ADM-12",
     "ADM-15",
@@ -49,14 +51,34 @@ test("admin: login, TOTP, dashboard overview, menu admin, kelola akun", async ({
     "ADM-24",
     "ADM-23",
     "ADM-17",
+    "ADM-19",
+    "ADM-19",
+    "ADM-19",
     "ADM-01",
     "ADM-03",
     "ADM-31",
   ]);
 
-  // Fitur yang belum ada ditandai "Segera" dan bukan tautan.
-  await expect(page.getByRole("navigation", { name: "Menu dashboard" }).getByText("Pesanan")).toBeVisible();
-  await expect(page.getByText("Segera")).toHaveCount(1);
+  // Menu Manajemen Karyawan & Manajemen Absensi (ADM-19).
+  const nav = page.getByRole("navigation", { name: "Menu dashboard" });
+  await expect(nav.getByText("Manajemen Karyawan", { exact: true })).toBeVisible();
+  await expect(nav.getByText("Manajemen Absensi", { exact: true })).toBeVisible();
+  for (const [label, href] of [
+    ["Data Karyawan", "/dashboard/karyawan"],
+    ["Monitoring Absensi", "/dashboard/absensi"],
+    ["Rekap Absensi", "/dashboard/rekap-absensi"],
+  ] as const) {
+    const link = nav.getByRole("link", { name: label, exact: true });
+    await expect(link).toHaveAttribute("href", href);
+    await expect(link).toHaveAttribute("data-menu-id", "ADM-19");
+  }
+
+  // Semua menu sudah punya halaman; Pesanan adalah tautan aktif, bukan placeholder "Segera".
+  const tautanPesanan = nav.getByRole("link", { name: "Pesanan", exact: true });
+  await expect(tautanPesanan).toBeVisible();
+  await expect(tautanPesanan).toHaveAttribute("href", "/dashboard/pesanan");
+  await expect(tautanPesanan).toHaveAttribute("data-menu-id", "ADM-33");
+  await expect(nav.getByText("Segera")).toHaveCount(0);
 
   await page.goto("/dashboard/akun");
   await page.getByLabel("Nama lengkap").fill("Kasir Baru");

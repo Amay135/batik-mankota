@@ -31,8 +31,8 @@ test("ADM-10 produk: daftar, tambah produk + varian, galat SKU duplikat", async 
   const d = page.getByRole("dialog");
   await d.getByLabel("Nama", { exact: true }).fill("Batik Kawung");
   await d.getByLabel("Slug").fill("batik-kawung");
-  await d.getByLabel("Kategori").selectOption("1");
-  await d.getByLabel("Motif").selectOption("kawung");
+  await d.getByLabel("Kategori").fill("Pria");
+  await d.getByLabel("Motif").fill("Kawung");
   await d.getByLabel("Harga jual (Rupiah)").fill("250000");
   await d.getByRole("button", { name: "Tambah varian" }).click();
   await d.getByLabel("SKU").fill("KAWUNG-M");
@@ -64,8 +64,8 @@ test("ADM-10b produk: SKU otomatis, banyak foto, dan foto utama sebelum simpan",
   const d = page.getByRole("dialog");
   await d.getByLabel("Nama", { exact: true }).fill("Kemeja Batik Jawa");
   await d.getByLabel("Slug").fill("kemeja-batik-jawa");
-  await d.getByLabel("Kategori").selectOption("1");
-  await d.getByLabel("Motif").selectOption("kawung");
+  await d.getByLabel("Kategori").fill("Pria");
+  await d.getByLabel("Motif").fill("Kawung");
   await d.getByLabel("Harga jual (Rupiah)").fill("250000");
 
   await d.getByRole("button", { name: "Tambah varian" }).click();
@@ -99,6 +99,50 @@ test("ADM-10b produk: SKU otomatis, banyak foto, dan foto utama sebelum simpan",
   await expect(ubah.getByText("2 dari 10 foto")).toBeVisible();
 
   await page.screenshot({ path: "e2e/screenshots/adm-10b.png", fullPage: true });
+});
+
+test("ADM-10c integrasi: edit produk admin tercermin di katalog publik dan produk nonaktif hilang", async ({
+  page,
+  browser,
+}) => {
+  await masukAdmin(page);
+  await page.goto("/dashboard/produk");
+
+  // Filter jenis (produk contoh e2e default batik).
+  await page.getByLabel("Jenis").selectOption("non-batik");
+  await expect(page.getByRole("row", { name: /Batik Parang/ })).toHaveCount(0);
+  await page.getByLabel("Jenis").selectOption("batik");
+  await expect(page.getByRole("row", { name: /Batik Parang/ })).toBeVisible();
+
+  await page.getByRole("row", { name: /Batik Parang/ }).getByRole("button", { name: "Ubah" }).click();
+  const d = page.getByRole("dialog");
+  await d.getByLabel("Nama", { exact: true }).fill("Batik Parang Diperbarui");
+  await d.getByLabel("Harga jual (Rupiah)").fill("375000");
+  await d.getByRole("button", { name: "Simpan produk" }).click();
+  await expect(page.getByRole("row", { name: /Batik Parang Diperbarui/ })).toBeVisible();
+
+  const tamu = await browser.newContext();
+  const halamanTamu = await tamu.newPage();
+  await halamanTamu.goto("/koleksi");
+  await expect(halamanTamu.getByRole("link", { name: /Batik Parang Diperbarui/ })).toBeVisible();
+  await halamanTamu.goto("/produk/batik-parang");
+  await expect(halamanTamu.getByRole("heading", { name: "Batik Parang Diperbarui" })).toBeVisible();
+  await expect(halamanTamu.getByText("Rp375.000")).toBeVisible();
+  await expect(halamanTamu.getByText("SKU")).toHaveCount(0);
+  await tamu.close();
+
+  const baris = page.getByRole("row", { name: /Batik Parang Diperbarui/ });
+  await baris.getByRole("button", { name: "Nonaktifkan" }).click();
+  await page.locator("dialog[open]").getByRole("button", { name: "Nonaktifkan" }).click();
+  await expect(baris).toContainText("Nonaktif");
+
+  const tamuLagi = await browser.newContext();
+  const halamanTamuLagi = await tamuLagi.newPage();
+  await halamanTamuLagi.goto("/koleksi");
+  await expect(halamanTamuLagi.getByRole("link", { name: /Batik Parang/ })).toHaveCount(0);
+  const res = await halamanTamuLagi.goto("/produk/batik-parang");
+  expect(res?.status()).toBe(404);
+  await tamuLagi.close();
 });
 
 test("ADM-11 label barcode: pratinjau, unduh PDF, galat produk tanpa varian", async ({ page }) => {
@@ -221,17 +265,52 @@ test("ADM-14 stok menipis: daftar, galat alasan, ubah minimum", async ({ page })
   await page.screenshot({ path: "e2e/screenshots/adm-14.png", fullPage: true });
 });
 
-test("ADM-15 ulasan: filter, sembunyikan, galat server", async ({ page }) => {
+test("ADM-15 ulasan: detail, cari, filter, halaman, moderasi, galat server", async ({ page }) => {
   await masukAdmin(page);
   await page.goto("/dashboard/ulasan");
 
   await expect(page.getByRole("heading", { name: "Ulasan", exact: true })).toBeVisible();
   const baris = page.getByRole("row", { name: /Bahan nyaman/ });
   await expect(baris).toBeVisible();
+  await expect(baris).toContainText("Batik Parang");
+  await expect(baris).toContainText("Pelanggan");
+
+  await baris.getByRole("button", { name: "Detail" }).click();
+  const detail = page.getByRole("dialog");
+  await expect(detail.getByText("Detail ulasan")).toBeVisible();
+  await expect(detail.getByText("user@mankota.id")).toBeVisible();
+  await expect(detail.getByText("Bahan nyaman.")).toBeVisible();
+  await detail.getByRole("button", { name: "Tutup" }).first().click();
+  await expect(detail).toBeHidden();
+
+  await page.getByLabel("Cari").fill("Siti");
+  await expect(page.getByRole("row", { name: /Siti Aminah/ })).toBeVisible();
+  await expect(baris).toHaveCount(0);
+  await page.getByLabel("Cari").fill("");
+  await expect(baris).toBeVisible();
+
+  await page.getByLabel("Produk").selectOption("batik-kosong");
+  await expect(page.getByRole("row", { name: /Siti Aminah/ })).toBeVisible();
+  await expect(page.getByRole("row", { name: /Pembeli 1/ })).toHaveCount(0);
+  await page.getByLabel("Produk").selectOption("");
+  await expect(baris).toBeVisible();
 
   await page.getByLabel("Rating").selectOption("1");
   await expect(page.getByText("Tidak ada ulasan yang cocok dengan filter.")).toBeVisible();
   await page.getByLabel("Rating").selectOption("");
+
+  await page.getByLabel("Status tampil").selectOption("false");
+  await expect(page.getByRole("row", { name: /Siti Aminah/ })).toBeVisible();
+  await expect(baris).toHaveCount(0);
+  await page.getByLabel("Status tampil").selectOption("");
+  await expect(baris).toBeVisible();
+
+  await expect(page.getByText("27 ulasan · halaman 1 dari 2")).toBeVisible();
+  await page.getByRole("button", { name: "Berikutnya" }).click();
+  await expect(page.getByText("halaman 2 dari 2")).toBeVisible();
+  await expect(baris).toHaveCount(0);
+  await page.getByRole("button", { name: "Sebelumnya" }).click();
+  await expect(baris).toBeVisible();
 
   await baris.getByRole("button", { name: "Sembunyikan" }).click();
   await page.locator("dialog[open]").getByRole("button", { name: "Sembunyikan" }).click();
@@ -251,6 +330,33 @@ test("ADM-15 ulasan: filter, sembunyikan, galat server", async ({ page }) => {
   await d.getByRole("button", { name: "Batal" }).click();
 
   await page.screenshot({ path: "e2e/screenshots/adm-15.png", fullPage: true });
+});
+
+test("ADM-15b integrasi ulasan: sembunyikan ulasan menghilangkan dari katalog publik dan rating", async ({
+  page,
+  browser,
+}) => {
+  await masukAdmin(page);
+  await page.goto("/dashboard/ulasan");
+
+  const baris = page.getByRole("row", { name: /Bahan nyaman/ });
+  await baris.getByRole("button", { name: "Sembunyikan" }).click();
+  await page.locator("dialog[open]").getByRole("button", { name: "Sembunyikan" }).click();
+  await expect(baris.locator(".lencana")).toHaveText("Disembunyikan");
+
+  const tamu = await browser.newContext();
+  const pelanggan = await tamu.newPage();
+  await pelanggan.goto("/masuk");
+  await pelanggan.getByLabel("Email").fill("user@mankota.id");
+  await pelanggan.getByLabel("Kata sandi").fill("user12345");
+  await pelanggan.getByRole("button", { name: "Masuk" }).click();
+  await pelanggan.waitForURL("**/koleksi");
+  await pelanggan.goto("/produk/batik-parang");
+  await expect(pelanggan.getByRole("heading", { name: "Batik Parang" })).toBeVisible();
+  await expect(pelanggan.getByText("Bahan nyaman.")).toHaveCount(0);
+  await expect(pelanggan.getByText("Ulasan tambahan 1.")).toBeVisible();
+  await expect(pelanggan.getByText("4.0 (25 ulasan)")).toBeVisible();
+  await tamu.close();
 });
 
 test("ADM-16 panduan ukuran: ubah tabel, galat server, hapus", async ({ page }) => {

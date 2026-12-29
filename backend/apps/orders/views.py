@@ -1,33 +1,45 @@
+import logging
+
 from django.db import transaction
-from django.conf import settings
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.exceptions import ValidationError
-from rest_framework.generics import RetrieveAPIView
+from rest_framework.generics import ListAPIView, RetrieveAPIView
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.permissions import IsKasirOrAdmin, IsUser
+from apps.accounts.permissions import IsAdmin, IsKasirOrAdmin, IsUser
+from apps.accounts.services import client_ip
+from apps.accounts.throttling import CacheWajibScopedRateThrottle
 from apps.catalog.models import Varian
 from apps.inventory.selectors import available_for_variant
 
-from . import biteship, midtrans, services
+from . import biteship, midtrans, selectors, services
 from .models import ItemKeranjang, Pesanan, Voucher
 from .serializers import (
+    AdminPesananDetailSerializer,
+    AdminPesananListSerializer,
     BuatPesananSerializer,
+    FilterPesananAdminSerializer,
     ItemKeranjangSerializer,
     KodeVoucherSerializer,
     KeranjangSerializer,
     LacakSerializer,
     OpsiPengirimanSerializer,
     PesananSerializer,
+    RingkasanPesananAdminSerializer,
     SnapSerializer,
     TambahItemSerializer,
+    TandaiRefundSerializer,
     TujuanKeranjangSerializer,
     UbahJumlahSerializer,
 )
+
+
+logger = logging.getLogger(__name__)
 
 
 def respons_keranjang(request):
@@ -53,6 +65,8 @@ def respons_keranjang(request):
 
 class KeranjangView(APIView):
     permission_classes = [IsUser]
+    throttle_classes = [CacheWajibScopedRateThrottle]
+    throttle_scope = "keranjang"
 
     @extend_schema(responses=KeranjangSerializer)
     def get(self, request):
@@ -61,17 +75,20 @@ class KeranjangView(APIView):
 
 class TambahItemView(APIView):
     permission_classes = [IsUser]
+    throttle_classes = [CacheWajibScopedRateThrottle]
+    throttle_scope = "keranjang"
 
     @extend_schema(request=TambahItemSerializer, responses=KeranjangSerializer)
     @transaction.atomic
     def post(self, request):
         try:
             varian = Varian.objects.select_related("produk", "stock").get(
-                pk=request.data.get("varian_id"), produk__aktif=True
+                pk=request.data.get("varian_id")
             )
             jumlah = int(request.data.get("jumlah", 1))
         except (Varian.DoesNotExist, TypeError, ValueError):
             raise ValidationError({"detail": "Varian produk tidak ditemukan."})
+        services.pastikan_varian_bisa_dibeli(varian)
         if jumlah < 1:
             raise ValidationError({"detail": "Jumlah minimal 1."})
 
@@ -95,17 +112,20 @@ class TambahItemView(APIView):
 
 class ItemView(APIView):
     permission_classes = [IsUser]
+    throttle_classes = [CacheWajibScopedRateThrottle]
+    throttle_scope = "keranjang"
 
     def _item(self, request, pk):
         k = services.keranjang_user(request.user)
         try:
-            return k.item.select_related("varian", "varian__stock").get(pk=pk)
+            return k.item.select_related("varian__produk", "varian__stock").get(pk=pk)
         except ItemKeranjang.DoesNotExist:
             raise ValidationError({"detail": "Item tidak ditemukan."})
 
     @extend_schema(request=UbahJumlahSerializer, responses=KeranjangSerializer)
     def patch(self, request, pk):
         item = self._item(request, pk)
+        services.pastikan_varian_bisa_dibeli(item.varian)
         try:
             jumlah = int(request.data.get("jumlah"))
         except (TypeError, ValueError):
@@ -133,6 +153,8 @@ class ItemView(APIView):
 
 class VoucherView(APIView):
     permission_classes = [IsUser]
+    throttle_classes = [CacheWajibScopedRateThrottle]
+    throttle_scope = "keranjang"
 
     @extend_schema(request=KodeVoucherSerializer, responses=KeranjangSerializer)
     def post(self, request):
@@ -161,6 +183,13 @@ class VoucherView(APIView):
 class PesananListCreateView(APIView):
     permission_classes = [IsUser]
 
+    def get_throttles(self):
+        # Hanya checkout (POST) yang memanggil Biteship; daftar pesanan bebas throttle.
+        if self.request.method == "POST":
+            self.throttle_scope = "checkout"
+            return [CacheWajibScopedRateThrottle()]
+        return []
+
     @extend_schema(responses=PesananSerializer(many=True))
     def get(self, request):
         qs = Pesanan.objects.filter(user=request.user).prefetch_related(
@@ -169,12 +198,36 @@ class PesananListCreateView(APIView):
         ctx = {"produk_diulas": services.produk_diulas_user(request.user)}
         return Response(PesananSerializer(qs, many=True, context=ctx).data)
 
-    @extend_schema(request=BuatPesananSerializer, responses={201: PesananSerializer})
+    @extend_schema(
+        request=BuatPesananSerializer,
+        responses={200: PesananSerializer, 201: PesananSerializer},
+    )
     def post(self, request):
+        key = (request.headers.get("Idempotency-Key") or "").strip()
+        if not key or len(key) > 64:
+            return Response(
+                {
+                    "code": "IDEMPOTENCY_KEY_TIDAK_VALID",
+                    "message": "Header Idempotency-Key wajib diisi (maksimal 64 karakter).",
+                    "details": {},
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         s = BuatPesananSerializer(data=request.data)
         s.is_valid(raise_exception=True)
-        pesanan = services.buat_pesanan(request.user, s.validated_data)
-        return Response(PesananSerializer(pesanan).data, status=status.HTTP_201_CREATED)
+        try:
+            pesanan, dibuat = services.buat_pesanan(
+                request.user, s.validated_data, idempotency_key=key
+            )
+        except services.PesananError as exc:
+            return Response(
+                {"code": exc.code, "message": exc.message, "details": {}},
+                status=exc.status_code,
+            )
+        return Response(
+            PesananSerializer(pesanan).data,
+            status=status.HTTP_201_CREATED if dibuat else status.HTTP_200_OK,
+        )
 
 
 class PesananDetailView(RetrieveAPIView):
@@ -197,6 +250,8 @@ class TujuanView(APIView):
     """Simpan kode pos tujuan + kurir pilihan untuk pratinjau ongkir di keranjang."""
 
     permission_classes = [IsUser]
+    throttle_classes = [CacheWajibScopedRateThrottle]
+    throttle_scope = "ongkir"
 
     @extend_schema(request=TujuanKeranjangSerializer, responses=KeranjangSerializer)
     def put(self, request):
@@ -216,6 +271,8 @@ class OpsiOngkirView(APIView):
     """Daftar kurir + tarif dari Biteship untuk isi keranjang -> kode pos tujuan."""
 
     permission_classes = [IsUser]
+    throttle_classes = [CacheWajibScopedRateThrottle]
+    throttle_scope = "ongkir"
 
     @extend_schema(
         parameters=[OpenApiParameter("kode_pos", str, required=True)],
@@ -243,15 +300,19 @@ def _pesanan_milik(request, nomor):
 
 class SnapView(APIView):
     permission_classes = [IsUser]
+    throttle_classes = [CacheWajibScopedRateThrottle]
+    throttle_scope = "snap"
 
     @extend_schema(request=None, responses=SnapSerializer)
     def post(self, request, nomor):
         pesanan = _pesanan_milik(request, nomor)
+        # Validasi konfigurasi Midtrans sebelum memanggil layanan.
+        client_key = midtrans.client_key()
         token = services.snap_token(pesanan)
         return Response(
             {
                 "snap_token": token,
-                "client_key": settings.MIDTRANS_CLIENT_KEY,
+                "client_key": client_key,
                 "snap_js_url": midtrans.snap_js_url(),
             }
         )
@@ -259,6 +320,8 @@ class SnapView(APIView):
 
 class SinkronView(APIView):
     permission_classes = [IsUser]
+    throttle_classes = [CacheWajibScopedRateThrottle]
+    throttle_scope = "sinkron"
 
     @extend_schema(request=None, responses=PesananSerializer)
     def post(self, request, nomor):
@@ -277,6 +340,7 @@ class WebhookView(APIView):
     def post(self, request):
         notif = request.data if isinstance(request.data, dict) else {}
         if not midtrans.signature_valid(notif):
+            logger.warning("Webhook Midtrans ditolak: signature tidak valid")
             return Response(
                 {"detail": "Signature tidak valid."}, status=status.HTTP_403_FORBIDDEN
             )
@@ -292,6 +356,8 @@ class BatalkanView(APIView):
     """Pembeli membatalkan pesanannya sendiri selama belum dibayar."""
 
     permission_classes = [IsUser]
+    throttle_classes = [CacheWajibScopedRateThrottle]
+    throttle_scope = "pembatalan"
 
     @extend_schema(request=None, responses=PesananSerializer)
     def post(self, request, nomor):
@@ -309,6 +375,8 @@ class BatalkanView(APIView):
 
 class LacakView(APIView):
     permission_classes = [IsUser]
+    throttle_classes = [CacheWajibScopedRateThrottle]
+    throttle_scope = "lacak"
 
     @extend_schema(responses=LacakSerializer)
     def get(self, request, nomor):
@@ -319,27 +387,122 @@ class PengirimanView(APIView):
     """Kasir/admin membuat order kurir (resi otomatis) untuk pesanan yang sudah dibayar."""
 
     permission_classes = [IsKasirOrAdmin]
+    throttle_classes = [CacheWajibScopedRateThrottle]
+    throttle_scope = "pengiriman"
 
     @extend_schema(request=None, responses=PesananSerializer)
     def post(self, request, nomor):
-        get_object_or_404(Pesanan, nomor=nomor)
-        pesanan = services.buat_pengiriman(nomor)
+        get_object_or_404(Pesanan, nomor=nomor, channel=Pesanan.Channel.ONLINE)
+        pesanan = services.buat_pengiriman(
+            nomor, actor=request.user, ip=client_ip(request)
+        )
         return Response(PesananSerializer(pesanan).data)
 
 
 class PengirimanWebhookView(APIView):
     """Notifikasi Biteship (status/resi). Tanpa sesi/CSRF; keamanan = secret di header + cek ulang
-    status `delivered` ke Biteship. Body kosong (uji registrasi) dijawab 200."""
+    status `delivered` ke Biteship. Body kosong (ping uji registrasi, tanpa data) dijawab 200
+    tanpa secret karena tidak mengubah apa pun; payload berisi data tetap wajib secret."""
 
     permission_classes = [AllowAny]
     authentication_classes = []
 
     @extend_schema(request=None, responses={200: None})
     def post(self, request):
+        payload = request.data if isinstance(request.data, dict) else {}
+        if not payload:
+            return Response(status=status.HTTP_200_OK)
         if not biteship.webhook_valid(request.headers):
+            logger.warning("Webhook Biteship ditolak: secret tidak valid")
             return Response(
                 {"detail": "Secret tidak valid."}, status=status.HTTP_403_FORBIDDEN
             )
-        payload = request.data if isinstance(request.data, dict) else {}
         services.proses_notifikasi_pengiriman(payload)
         return Response(status=status.HTTP_200_OK)
+
+
+# ---------------------------------------------------------------- dashboard admin
+
+
+class AdminPesananPagination(PageNumberPagination):
+    page_size = 25
+    page_size_query_param = "per_halaman"
+    max_page_size = 200
+
+
+@extend_schema(parameters=[FilterPesananAdminSerializer])
+class AdminPesananListView(ListAPIView):
+    """Daftar pesanan marketplace (hanya channel ONLINE)."""
+
+    permission_classes = [IsAdmin]
+    serializer_class = AdminPesananListSerializer
+    pagination_class = AdminPesananPagination
+
+    def get_queryset(self):
+        f = FilterPesananAdminSerializer(data=self.request.query_params)
+        f.is_valid(raise_exception=True)
+        return selectors.daftar_pesanan_online(**f.validated_data)
+
+
+class AdminPesananDetailView(RetrieveAPIView):
+    """Detail pesanan marketplace beserta item, pengiriman, dan riwayat status."""
+
+    permission_classes = [IsAdmin]
+    serializer_class = AdminPesananDetailSerializer
+    lookup_field = "nomor"
+
+    def get_queryset(self):
+        return selectors.detail_pesanan_online()
+
+
+class AdminPesananRingkasanView(APIView):
+    permission_classes = [IsAdmin]
+
+    @extend_schema(responses=RingkasanPesananAdminSerializer)
+    def get(self, request):
+        return Response(
+            RingkasanPesananAdminSerializer(selectors.ringkasan_pesanan_online()).data
+        )
+
+
+class AdminPesananRefundView(APIView):
+    """Admin menandai refund manual untuk pembayaran terlambat sudah diproses (idempoten)."""
+
+    permission_classes = [IsAdmin]
+
+    @extend_schema(
+        request=TandaiRefundSerializer, responses=AdminPesananDetailSerializer
+    )
+    def post(self, request, nomor):
+        get_object_or_404(Pesanan, nomor=nomor, channel=Pesanan.Channel.ONLINE)
+        s = TandaiRefundSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        try:
+            services.tandai_refund_selesai(
+                nomor,
+                actor=request.user,
+                catatan=s.validated_data["catatan"],
+                ip=client_ip(request),
+            )
+        except services.PesananError as exc:
+            return Response(
+                {"code": exc.code, "message": exc.message, "details": {}},
+                status=exc.status_code,
+            )
+        detail = selectors.detail_pesanan_online().get(nomor=nomor)
+        return Response(AdminPesananDetailSerializer(detail).data)
+
+
+class AdminPesananProsesView(APIView):
+    """Admin memproses pesanan yang sudah dibayar (dibayar -> diproses)."""
+
+    permission_classes = [IsAdmin]
+
+    @extend_schema(request=None, responses=AdminPesananDetailSerializer)
+    def post(self, request, nomor):
+        get_object_or_404(Pesanan, nomor=nomor, channel=Pesanan.Channel.ONLINE)
+        pesanan = services.proses_pesanan(
+            nomor, actor=request.user, ip=client_ip(request)
+        )
+        detail = selectors.detail_pesanan_online().get(pk=pesanan.pk)
+        return Response(AdminPesananDetailSerializer(detail).data)

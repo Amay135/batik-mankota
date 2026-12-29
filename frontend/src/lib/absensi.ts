@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { api, ApiError } from "@/lib/api";
-import type { Absensi } from "@/types/skema";
+import type { Absensi, AbsensiAdmin } from "@/types/skema";
 
 /** Tanggal kalender di Jakarta, mis. "2026-12-05". */
 export const tanggalAbsen = (waktu: Date) => waktu.toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
@@ -47,4 +47,23 @@ export function useAbsensi(tanggal: string) {
   }, []);
 
   return { daftar, siap, sibuk, galat, catat };
+}
+
+/** Riwayat absensi milik akun yang login; `pemicu` berubah = muat ulang. */
+export function useAbsensiSaya(pemicu?: unknown): AbsensiAdmin[] {
+  const [daftar, setDaftar] = useState<AbsensiAdmin[]>([]);
+
+  useEffect(() => {
+    let batal = false;
+    api<AbsensiAdmin[]>("/kasir/absensi/saya/")
+      .then((d) => {
+        if (!batal) setDaftar(d);
+      })
+      .catch(() => {});
+    return () => {
+      batal = true;
+    };
+  }, [pemicu]);
+
+  return daftar;
 }

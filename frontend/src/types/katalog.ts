@@ -10,6 +10,7 @@ export interface ProdukRingkas {
   teknik: Teknik;
   teknik_label: string;
   label: string;
+  deskripsi_singkat: string;
   harga: number;
   unggulan: boolean;
   motif: string | null;
@@ -33,6 +34,15 @@ export interface UlasanProduk {
   teks: string;
   dibuat: string;
 }
+export interface FotoProduk {
+  jenis: "depan" | "detail" | "belakang" | "model";
+  url: string | null;
+}
+// Respons ProdukDetailTamuSerializer untuk pengunjung tanpa login.
+export interface ProdukTamuDetail extends ProdukRingkas {
+  deskripsi: string;
+  foto: FotoProduk[];
+}
 export interface ProdukDetail extends ProdukRingkas {
   ulasan: UlasanProduk[];
   deskripsi: string;
@@ -46,7 +56,7 @@ export interface ProdukDetail extends ProdukRingkas {
   jumlah_ulasan: number;
   terjual: number;
   varian: Varian[];
-  foto: { jenis: "depan" | "detail" | "belakang" | "model"; url: string | null }[];
+  foto: FotoProduk[];
   tersedia: boolean;
   terkait: ProdukRingkas[];
 }

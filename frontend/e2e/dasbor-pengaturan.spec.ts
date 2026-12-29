@@ -44,7 +44,9 @@ test("ADM-31 pengaturan: profil, operasional, dan info read-only", async ({ page
   await expect(page.getByLabel("Zona waktu")).toHaveValue("Asia/Jakarta");
 
   await page.getByRole("tab", { name: "Pengiriman" }).click();
-  await expect(page.getByText("Rp25.000")).toBeVisible();
+  await expect(page.getByText("Ongkos kirim (Biteship)")).toBeVisible();
+  await expect(page.getByText("JNE, JNT, SICEPAT, ANTERAJA")).toBeVisible();
+  await expect(page.getByText("Rp750.000")).toBeVisible();
 
   await page.getByRole("tab", { name: "Pembayaran" }).click();
   await expect(page.getByText("QRIS")).toBeVisible();
@@ -58,6 +60,47 @@ test("ADM-31 pengaturan: profil, operasional, dan info read-only", async ({ page
   await nama.fill("");
   await page.getByRole("button", { name: "Simpan pengaturan" }).click();
   await expect(page.getByText("Nama toko wajib diisi.")).toBeVisible();
+});
+
+test("ADM-31 integrasi: pengaturan publik tampil di storefront dan fallback saat API gagal", async ({
+  page,
+  request,
+}) => {
+  await masukAdmin(page);
+  await page.goto("/dashboard/pengaturan");
+  await expect(page.getByLabel("Nama toko")).toHaveValue("Batik Mankota");
+
+  await page.getByLabel("Nama toko").fill("Batik Mankota Uji");
+  await page.getByLabel("Deskripsi toko").fill("Batik uji coba.");
+  await page.getByLabel("Kota/kabupaten").fill("Klaten");
+  await page.getByLabel("Nomor telepon").fill("0813-1111-2222");
+  await page.getByLabel("Email toko").fill("toko-uji@mankota.test");
+  await page.getByRole("button", { name: "Simpan pengaturan" }).click();
+  await expect(page.getByText("Semua perubahan sudah tersimpan.")).toBeVisible();
+
+  await page.goto("/koleksi");
+  await expect(page.getByRole("link", { name: "Batik Mankota Uji, beranda" })).toBeVisible();
+  await expect(page.getByText("Batik uji coba.")).toBeVisible();
+  await expect(page.getByText(/Klaten/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "WhatsApp 0813-1111-2222" })).toHaveAttribute(
+    "href",
+    "https://wa.me/6281311112222",
+  );
+  await expect(page.getByRole("link", { name: "toko-uji@mankota.test" })).toHaveAttribute(
+    "href",
+    "mailto:toko-uji@mankota.test",
+  );
+  await expect(page.getByText("Senin–Sabtu, 08.00–20.00")).toBeVisible();
+
+  // API publik gagal: storefront tetap tampil dengan fallback bawaan.
+  await request.post("http://127.0.0.1:8010/__gagal-pengaturan", {
+    data: { gagal: true },
+  });
+  await page.goto("/koleksi");
+  await expect(page.getByRole("link", { name: "Mankota, beranda" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Temukan rupa yang Anda suka." }),
+  ).toBeVisible();
 });
 
 test("ADM-31 pengaturan: loading, error/retry, unggah, ganti, dan hapus logo", async ({

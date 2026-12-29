@@ -2,6 +2,7 @@ from rest_framework import serializers
 
 from apps.audit.models import AuditLog
 from apps.finance.models import Expense
+from apps.orders.models import Pesanan
 from apps.procurement.models import PurchaseOrder
 from apps.procurement.selectors import nilai_pesanan
 
@@ -321,6 +322,8 @@ class HalamanPengeluaranLaporanSerializer(_HalamanSerializer):
 class GrafikKeuanganSerializer(serializers.Serializer):
     tanggal = serializers.DateField()
     penjualan = serializers.IntegerField()
+    penjualan_pos = serializers.IntegerField()
+    penjualan_online = serializers.IntegerField()
     nilai_po = serializers.IntegerField()
     pembelian_diterima = serializers.IntegerField()
     pembelian_belum_diterima = serializers.IntegerField()
@@ -334,6 +337,8 @@ class RingkasanKeuanganSerializer(serializers.Serializer):
     sampai = serializers.DateField()
     pecahan = serializers.CharField()
     penjualan = serializers.IntegerField()
+    penjualan_pos = serializers.IntegerField()
+    penjualan_online = serializers.IntegerField()
     nilai_po = serializers.IntegerField()
     pembelian_diterima = serializers.IntegerField()
     pembelian_belum_diterima = serializers.IntegerField()
@@ -341,7 +346,174 @@ class RingkasanKeuanganSerializer(serializers.Serializer):
     pengeluaran_operasional = serializers.IntegerField()
     pemasukan_tercatat = serializers.IntegerField()
     pengeluaran_tercatat = serializers.IntegerField()
-    laba_kotor = serializers.IntegerField(allow_null=True)
+    omzet_produk = serializers.IntegerField()
+    total_hpp = serializers.IntegerField()
+    laba_kotor = serializers.IntegerField()
+    margin_persen = serializers.DecimalField(
+        max_digits=20, decimal_places=2, allow_null=True
+    )
+    hpp_lengkap = serializers.BooleanField()
+    item_tanpa_hpp = serializers.IntegerField()
+    transaksi_tanpa_hpp = serializers.IntegerField()
     arus_kas = serializers.IntegerField(allow_null=True)
     catatan = serializers.ListField(child=serializers.CharField())
     grafik = GrafikKeuanganSerializer(many=True)
+
+
+# --- Laporan penjualan gabungan POS + online (tahap 4) --------------------
+
+
+class FilterPenjualanGabunganSerializer(FilterPeriodeSerializer):
+    channel = serializers.ChoiceField(
+        choices=Pesanan.Channel.choices, required=False, allow_blank=True
+    )
+    metode_bayar = serializers.ChoiceField(
+        choices=[
+            ("tunai", "Tunai POS"),
+            ("qris", "QRIS POS"),
+            ("transfer_bank", "Transfer Bank POS"),
+            ("midtrans", "Online (Midtrans)"),
+        ],
+        required=False,
+        allow_blank=True,
+    )
+    status_bayar = serializers.ChoiceField(
+        choices=[
+            ("lunas", "Lunas"),
+            ("menunggu", "Belum dibayar"),
+            ("batal", "Dibatalkan"),
+        ],
+        required=False,
+        allow_blank=True,
+    )
+    q = serializers.CharField(required=False, allow_blank=True, max_length=50)
+
+
+class RingkasanPenjualanGabunganSerializer(serializers.Serializer):
+    total_transaksi = serializers.IntegerField()
+    jumlah_transaksi_pos = serializers.IntegerField()
+    jumlah_transaksi_online = serializers.IntegerField()
+    omzet = serializers.IntegerField()
+    omzet_pos = serializers.IntegerField()
+    omzet_online = serializers.IntegerField()
+    jumlah_belum_dibayar = serializers.IntegerField()
+    jumlah_dibatalkan = serializers.IntegerField()
+    total_item = serializers.IntegerField()
+    omzet_produk = serializers.IntegerField()
+    total_diskon = serializers.IntegerField()
+    total_ongkir = serializers.IntegerField()
+    total_promo_ongkir = serializers.IntegerField()
+    ongkir_bersih = serializers.IntegerField()
+    total_hpp = serializers.IntegerField()
+    laba_kotor = serializers.IntegerField()
+    margin_persen = serializers.DecimalField(
+        max_digits=20, decimal_places=2, allow_null=True
+    )
+    hpp_lengkap = serializers.BooleanField()
+    item_tanpa_hpp = serializers.IntegerField()
+    transaksi_tanpa_hpp = serializers.IntegerField()
+
+
+class GrafikPenjualanChannelSerializer(serializers.Serializer):
+    tanggal = serializers.DateField()
+    omzet_pos = serializers.IntegerField()
+    omzet_online = serializers.IntegerField()
+    jumlah_transaksi_pos = serializers.IntegerField()
+    jumlah_transaksi_online = serializers.IntegerField()
+
+
+class RingkasanMetodePembayaranSerializer(serializers.Serializer):
+    channel = serializers.ChoiceField(choices=Pesanan.Channel.choices)
+    metode_bayar = serializers.CharField()
+    label = serializers.CharField()
+    jumlah_berhasil = serializers.IntegerField()
+    total_nominal = serializers.IntegerField()
+    jumlah_belum_dibayar = serializers.IntegerField()
+    jumlah_dibatalkan = serializers.IntegerField()
+
+
+class BarisTransaksiGabunganSerializer(serializers.Serializer):
+    nomor = serializers.CharField()
+    channel = serializers.ChoiceField(choices=Pesanan.Channel.choices)
+    channel_label = serializers.CharField()
+    status = serializers.ChoiceField(choices=Pesanan.Status.choices)
+    status_label = serializers.CharField()
+    status_bayar = serializers.ChoiceField(choices=["lunas", "menunggu", "batal"])
+    status_bayar_label = serializers.CharField()
+    metode_bayar = serializers.CharField()
+    metode_label = serializers.CharField()
+    dibuat = serializers.DateTimeField()
+    dibayar_pada = serializers.DateTimeField(allow_null=True)
+    kasir = serializers.CharField(allow_null=True)
+    subtotal = serializers.IntegerField()
+    diskon = serializers.IntegerField()
+    ongkir = serializers.IntegerField()
+    promo_ongkir = serializers.IntegerField()
+    total = serializers.IntegerField()
+    jumlah_item = serializers.IntegerField()
+    hpp_lengkap = serializers.BooleanField()
+
+
+class HalamanPenjualanGabunganSerializer(_HalamanSerializer):
+    periode = serializers.CharField()
+    dari = serializers.DateField()
+    sampai = serializers.DateField()
+    granularitas = serializers.CharField()
+    ringkasan = RingkasanPenjualanGabunganSerializer()
+    grafik = GrafikPenjualanChannelSerializer(many=True)
+    metode_pembayaran = RingkasanMetodePembayaranSerializer(many=True)
+    results = BarisTransaksiGabunganSerializer(many=True)
+
+
+# --- Rekonsiliasi shift kasir (tahap 4) ------------------------------------
+
+
+class FilterLaporanShiftSerializer(FilterPeriodeSerializer):
+    status = serializers.ChoiceField(
+        choices=[("terbuka", "Terbuka"), ("tertutup", "Ditutup")],
+        required=False,
+        allow_blank=True,
+    )
+
+
+class RekonsiliasiShiftSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    kasir = serializers.CharField()
+    status = serializers.ChoiceField(choices=["terbuka", "tertutup"])
+    status_label = serializers.CharField()
+    dibuka = serializers.DateTimeField()
+    ditutup = serializers.DateTimeField(allow_null=True)
+    saldo_awal = serializers.IntegerField()
+    jumlah_transaksi = serializers.IntegerField()
+    total_tunai = serializers.IntegerField()
+    total_qris = serializers.IntegerField()
+    total_transfer = serializers.IntegerField()
+    total_penjualan = serializers.IntegerField()
+    pengeluaran_kas = serializers.IntegerField()
+    kas_seharusnya = serializers.IntegerField()
+    kas_aktual = serializers.IntegerField(allow_null=True)
+    selisih = serializers.IntegerField(allow_null=True)
+
+
+class TransaksiShiftSerializer(serializers.Serializer):
+    nomor = serializers.CharField()
+    dibuat = serializers.DateTimeField()
+    metode_bayar = serializers.CharField()
+    metode_label = serializers.CharField()
+    total = serializers.IntegerField()
+
+
+class PengeluaranShiftSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    waktu = serializers.DateTimeField()
+    jumlah = serializers.IntegerField()
+    keterangan = serializers.CharField()
+
+
+class HalamanRekonsiliasiShiftSerializer(_HalamanSerializer):
+    results = RekonsiliasiShiftSerializer(many=True)
+
+
+class DetailRekonsiliasiShiftSerializer(RekonsiliasiShiftSerializer):
+    transaksi = TransaksiShiftSerializer(many=True)
+    pengeluaran = PengeluaranShiftSerializer(many=True)

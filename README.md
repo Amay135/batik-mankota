@@ -12,7 +12,7 @@ Repo ini berisi dua aplikasi terpisah yang berkomunikasi lewat REST API:
 
 - Python 3.12
 - Node.js 20+
-- Docker Desktop (untuk PostgreSQL dan Redis lokal)
+- Docker Desktop (untuk PostgreSQL 16 dan Redis 7 lokal; Redis dipakai untuk cache/throttle dan wajib di produksi — `config.settings.prod` menolak start tanpa `REDIS_URL`; development boleh memakai cache memori tanpa `REDIS_URL`)
 - Git
 
 ## Struktur
@@ -53,6 +53,12 @@ scripts/  skrip bantu
 
    API tersedia di http://localhost:8000.
 
+   Job kedaluwarsa reservasi (jalankan di terminal lain, atau jadwalkan lewat cron/Task Scheduler tiap 5 menit):
+
+   ```bash
+   python manage.py batalkan_pesanan_kedaluwarsa --ulangi --interval 300
+   ```
+
 4. Frontend:
 
    ```bash
@@ -73,4 +79,4 @@ Alur kerja (cabang, Pull Request, format commit), cara menjalankan lint dan tes,
 aturan migrasi Django, aturan kontrak API, dan larangan commit rahasia ada di
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Dokumen proyek: [CLAUDE.md](CLAUDE.md), [PRD](docs/PRD.md), [Arsitektur](docs/ARSITEKTUR.md).
+Dokumen proyek: [CLAUDE.md](CLAUDE.md), [PRD](docs/PRD.md), [Arsitektur](docs/ARSITEKTUR.md), [Deployment & environment](docs/DEPLOYMENT.md), [Backup & restore](docs/BACKUP_RESTORE.md), [Marketplace](docs/MARKETPLACE.md), [POS](docs/POS.md), [Pesanan](docs/PESANAN.md), [Notifikasi](docs/NOTIFIKASI.md), [Staging](docs/STAGING.md). Panduan deployment, environment, integrasi sandbox, backup, dan rollback ada di [DEPLOYMENT.md](docs/DEPLOYMENT.md) dan [BACKUP_RESTORE.md](docs/BACKUP_RESTORE.md); ringkasan arsitektur ada di [ARSITEKTUR bagian 12](docs/ARSITEKTUR.md#12-deployment-backup-dan-operasi).

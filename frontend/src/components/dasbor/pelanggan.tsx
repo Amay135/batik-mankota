@@ -50,6 +50,7 @@ export function DaftarPelanggan() {
   const [galatRingkasan, setGalatRingkasan] = useState("");
   const [cari, setCari] = useState("");
   const [q, setQ] = useState("");
+  const [segmentasi, setSegmentasi] = useState("");
   const [halaman, setHalaman] = useState(1);
   const [sortir, setSortir] = useState<Sortir | null>(null);
   const [form, setForm] = useState<{ terbuka: boolean; pelanggan: Pelanggan | null }>({
@@ -81,6 +82,7 @@ export function DaftarPelanggan() {
     setGalat("");
     const params = new URLSearchParams({ page: String(halaman) });
     if (q) params.set("q", q);
+    if (segmentasi) params.set("segmentasi", segmentasi);
     if (sortir) {
       params.set("sortir", sortir.id);
       params.set("arah", sortir.arah);
@@ -92,7 +94,7 @@ export function DaftarPelanggan() {
     } finally {
       setMemuat(false);
     }
-  }, [halaman, q, sortir]);
+  }, [halaman, q, segmentasi, sortir]);
 
   useEffect(() => {
     void muat();
@@ -180,8 +182,8 @@ export function DaftarPelanggan() {
     },
   ];
 
-  const kosong = q
-    ? "Tidak ada pelanggan yang cocok dengan pencarian."
+  const kosong = q || segmentasi
+    ? "Tidak ada pelanggan yang cocok dengan pencarian atau filter."
     : "Belum ada pelanggan. Tambahkan pelanggan pertama.";
 
   return (
@@ -232,14 +234,29 @@ export function DaftarPelanggan() {
         <h2 id="judul-pelanggan" className="font-sans text-[13px] font-semibold">
           Daftar pelanggan
         </h2>
-        <Input
-          type="search"
-          value={cari}
-          onChange={(e) => setCari(e.target.value)}
-          placeholder="Cari nama, nomor telepon, atau email pelanggan..."
-          aria-label="Cari pelanggan"
-          className="mb-3 mt-3 max-w-md"
-        />
+        <div className="mb-3 mt-3 flex flex-wrap gap-2">
+          <Input
+            type="search"
+            value={cari}
+            onChange={(e) => setCari(e.target.value)}
+            placeholder="Cari nama, nomor telepon, atau email pelanggan..."
+            aria-label="Cari pelanggan"
+            className="max-w-md flex-1"
+          />
+          <select
+            aria-label="Filter segmentasi pelanggan"
+            className="input-dasbor h-9 w-auto"
+            value={segmentasi}
+            onChange={(e) => {
+              setSegmentasi(e.target.value);
+              setHalaman(1);
+            }}
+          >
+            <option value="">Semua pelanggan</option>
+            <option value="bertransaksi">Pernah bertransaksi</option>
+            <option value="belum">Belum pernah bertransaksi</option>
+          </select>
+        </div>
         {memuat ? (
           <MemuatTabel />
         ) : galat ? (

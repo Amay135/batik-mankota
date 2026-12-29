@@ -8,6 +8,17 @@ class Employee(models.Model):
 
     name = models.CharField("nama", max_length=120)
     phone = models.CharField("nomor HP", max_length=20, blank=True)
+    # Satu akun staf hanya untuk satu karyawan; karyawan tanpa akun tetap boleh.
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="employee",
+    )
+    position = models.CharField("jabatan", max_length=60, blank=True)
+    address = models.CharField("alamat", max_length=255, blank=True)
+    start_date = models.DateField("tanggal mulai bekerja", null=True, blank=True)
     is_active = models.BooleanField("aktif", default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -21,12 +32,23 @@ class Employee(models.Model):
 
 
 class Attendance(models.Model):
+    class Status(models.TextChoices):
+        HADIR = "hadir", "Hadir"
+        TERLAMBAT = "terlambat", "Terlambat"
+        IZIN = "izin", "Izin"
+        SAKIT = "sakit", "Sakit"
+
     employee = models.ForeignKey(
         Employee, on_delete=models.PROTECT, related_name="attendances"
     )
     date = models.DateField("tanggal")
-    check_in = models.DateTimeField("jam masuk")
+    # Null untuk Izin/Sakit yang dicatat admin tanpa jam masuk.
+    check_in = models.DateTimeField("jam masuk", null=True, blank=True)
     check_out = models.DateTimeField("jam pulang", null=True, blank=True)
+    status = models.CharField(
+        "status", max_length=10, choices=Status.choices, default=Status.HADIR
+    )
+    note = models.CharField("keterangan", max_length=255, blank=True)
     # Akun yang dipakai di tablet saat absen dicatat, untuk penelusuran.
     recorded_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"

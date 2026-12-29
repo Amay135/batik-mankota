@@ -36,9 +36,11 @@ INSTALLED_APPS = [
     "apps.store",
     "apps.procurement",
     "apps.finance",
+    "apps.notifications",
 ]
 
 MIDDLEWARE = [
+    "config.middleware.RequestIDMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -73,19 +75,59 @@ DATABASES = {
         conn_max_age=60,
     )
 }
+# Cek koneksi sebelum dipakai ulang agar koneksi persisten yang putus pulih otomatis.
+DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
+# Batasi waktu koneksi PostgreSQL agar health check tidak menggantung saat DB tak terjangkau.
+if DATABASES["default"]["ENGINE"].endswith("postgresql"):
+    DATABASES["default"].setdefault("OPTIONS", {}).setdefault("connect_timeout", 2)
+
+LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO").upper()
+if LOG_LEVEL not in ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"):
+    LOG_LEVEL = "INFO"
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "filters": {"request_id": {"()": "config.middleware.RequestIDFilter"}},
+    "formatters": {
+        "ringkas": {
+            "format": "%(asctime)s %(levelname)s %(name)s [%(request_id)s] %(message)s"
+        }
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "ringkas",
+            "filters": ["request_id"],
+        }
+    },
+    "root": {"handlers": ["console"], "level": LOG_LEVEL},
+}
 
 REDIS_URL = os.environ.get("REDIS_URL", "")
 if REDIS_URL:
     CACHES = {
         "default": {
-            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "BACKEND": "config.cache.RedisCacheAman",
             "LOCATION": REDIS_URL,
+            "OPTIONS": {
+                "socket_connect_timeout": 1,
+                "socket_timeout": 1,
+            },
         }
     }
 
 AUTH_USER_MODEL = "accounts.User"
+# Argon2 lebih dulu; hash lama (PBKDF2) tetap bisa login dan otomatis di-upgrade saat login.
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher",
+    "django.contrib.auth.hashers.ScryptPasswordHasher",
+]
 AUTH_PASSWORD_VALIDATORS = [
-    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"
+    },
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
@@ -105,14 +147,40 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # Origin publik frontend; dipakai untuk isi QR (/q/<qr_token>).
 SITE_URL = os.environ.get("SITE_URL", "http://localhost:3000")
 
+# Email notifikasi. Tanpa EMAIL_HOST, email tidak dikirim (notifikasi internal tetap jalan).
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT") or "587")
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "True").lower() in ("1", "true", "yes")
+# Batas waktu koneksi/operasi SMTP (detik) agar SMTP menggantung tidak menahan request.
+EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT") or "10")
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "no-reply@mankota.id")
+# Tanpa EMAIL_HOST email nonaktif (dummy): jangan memakai console backend agar isi email
+# (alamat penerima, kode) tidak bocor ke log/stdout.
+# shortcut: email dikirim sinkron di on_commit (dibatasi EMAIL_TIMEOUT); pindah ke antrean
+# (Celery/RQ) bila volume notifikasi email naik atau banyak admin memakai SMTP lambat.
+EMAIL_BACKEND = (
+    "django.core.mail.backends.smtp.EmailBackend"
+    if EMAIL_HOST
+    else "django.core.mail.backends.dummy.EmailBackend"
+)
+
 # Frontend memanggil API lewat proxy Next.js (same-origin), jadi cookie sesi
 # dan CSRF berlaku normal. CORS tetap disiapkan untuk akses langsung.
+# Di belakang reverse proxy, aktifkan agar X-Forwarded-For dipakai untuk throttle & audit IP.
+TRUST_PROXY_HEADERS = os.environ.get("TRUST_PROXY_HEADERS", "False").lower() in (
+    "1",
+    "true",
+    "yes",
+)
 CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:3000")
 CORS_ALLOW_CREDENTIALS = True
 # Terpisah dari CORS: produksi wajib mengisi origin https lewat env, tanpa wildcard.
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
 CSRF_COOKIE_HTTPONLY = False  # dibaca JS untuk header X-CSRFToken
 CSRF_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_AGE = 60 * 60 * 24 * 14
 if os.environ.get("COOKIE_DOMAIN"):
@@ -127,7 +195,21 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
-    "DEFAULT_THROTTLE_RATES": {"auth": "10/min", "2fa": "5/min"},
+    # `?format=` dipakai ekspor laporan (csv/xlsx/pdf); jangan direbut format override DRF.
+    "URL_FORMAT_OVERRIDE": None,
+    "DEFAULT_THROTTLE_RATES": {
+        "auth": "10/min",
+        "2fa": "5/min",
+        # Endpoint yang memanggil provider eksternal (Biteship/Midtrans).
+        "ongkir": "20/min",
+        "keranjang": "60/min",
+        "checkout": "10/min",
+        "snap": "10/min",
+        "sinkron": "10/min",
+        "pembatalan": "10/min",
+        "lacak": "30/min",
+        "pengiriman": "10/min",
+    },
     "EXCEPTION_HANDLER": "rest_framework.views.exception_handler",
 }
 
@@ -181,10 +263,24 @@ BATAS_RESERVASI_MENIT = 60
 # Client key memang publik (dipakai snap.js) tetapi tetap disajikan lewat API, bukan env frontend.
 MIDTRANS_SERVER_KEY = os.environ.get("MIDTRANS_SERVER_KEY", "")
 MIDTRANS_CLIENT_KEY = os.environ.get("MIDTRANS_CLIENT_KEY", "")
-MIDTRANS_IS_PRODUCTION = os.environ.get("MIDTRANS_IS_PRODUCTION", "False").lower() in ("1", "true", "yes")
+# Signature Secret Key untuk verifikasi webhook. Kosong = pakai MIDTRANS_SERVER_KEY (legacy).
+MIDTRANS_SIGNATURE_KEY = os.environ.get("MIDTRANS_SIGNATURE_KEY", "")
+# Opsional sementara saat rotasi; hapus setelah semua retry notifikasi kunci lama selesai.
+MIDTRANS_SIGNATURE_KEY_PREVIOUS = os.environ.get("MIDTRANS_SIGNATURE_KEY_PREVIOUS", "")
+MIDTRANS_IS_PRODUCTION = os.environ.get("MIDTRANS_IS_PRODUCTION", "False").lower() in (
+    "1",
+    "true",
+    "yes",
+)
 
 # Biteship (tarif + order pengiriman kurir JNE/J&T/dll). Kunci hanya dari env, jangan di repo.
+# Prefix kunci resmi: `biteship_test.` (uji) dan `biteship_live.` (produksi).
 BITESHIP_API_KEY = os.environ.get("BITESHIP_API_KEY", "")
+BITESHIP_IS_PRODUCTION = os.environ.get("BITESHIP_IS_PRODUCTION", "False").lower() in (
+    "1",
+    "true",
+    "yes",
+)
 BITESHIP_BASE_URL = os.environ.get("BITESHIP_BASE_URL", "https://api.biteship.com/v1")
 BITESHIP_COURIERS = os.environ.get("BITESHIP_COURIERS", "jne,jnt,sicepat,anteraja")
 # Webhook Biteship: isi "signature key/secret" di dashboard Biteship sama persis dengan dua nilai ini.

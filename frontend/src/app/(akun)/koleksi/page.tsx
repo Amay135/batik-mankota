@@ -9,7 +9,10 @@ import { Paginasi } from "@/components/fitur/paginasi";
 import { apiServer } from "@/lib/api-server";
 import type { DataKategori, HasilKatalog } from "@/types/katalog";
 
-export const metadata: Metadata = { title: "Koleksi" };
+export const metadata: Metadata = {
+  title: "Koleksi",
+  description: "Jelajahi koleksi batik tulis, cap, dan kombinasi karya perajin Laweyan, Surakarta.",
+};
 
 type SP = Record<string, string | string[] | undefined>;
 
@@ -40,10 +43,10 @@ export default async function HalamanKoleksi({ searchParams }: { searchParams: P
         <span>Koleksi</span>
       </nav>
 
-      <div className="mt-6 flex items-end justify-between">
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-tinta-lembut">Karya pilihan untuk Anda</p>
-          <h1 className="mt-3 text-[44px] leading-[1.05] tracking-tight">Temukan rupa yang Anda suka.</h1>
+          <h1 className="mt-3 text-[32px] leading-[1.05] tracking-tight sm:text-[44px]">Temukan rupa yang Anda suka.</h1>
           <p className="mt-3 text-[12px] text-tinta-lembut">Koleksi batik autentik, dibuat untuk setiap momen.</p>
         </div>
         <p className="pb-1 text-[11px] text-tinta-lembut">
@@ -51,7 +54,7 @@ export default async function HalamanKoleksi({ searchParams }: { searchParams: P
         </p>
       </div>
 
-      <div className="mt-8 grid grid-cols-[176px_1fr] gap-10 border-t border-garis pt-8">
+      <div className="mt-8 grid grid-cols-1 gap-6 border-t border-garis pt-8 lg:grid-cols-[176px_1fr] lg:gap-10">
         <Suspense>
           <FilterSamping
             kategori={kat.kategori} total={kat.total}
@@ -72,12 +75,12 @@ export default async function HalamanKoleksi({ searchParams }: { searchParams: P
           ) : daftar ? (
             <div>{data.hasil.map((p) => <KartuProduk key={p.id} p={p} daftar />)}</div>
           ) : (
-            <div className="grid grid-cols-3 gap-x-4 gap-y-7">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-3">
               {data.hasil.map((p) => <KartuProduk key={p.id} p={p} />)}
             </div>
           )}
 
-          <div className="mt-9 flex items-center justify-between border-t border-garis pt-4 text-[11px] text-tinta-lembut">
+          <div className="mt-9 flex flex-col gap-3 border-t border-garis pt-4 text-[11px] text-tinta-lembut sm:flex-row sm:items-center sm:justify-between">
             <span>Menampilkan {data.dari}–{data.sampai} dari {data.jumlah} produk</span>
             <Suspense><Paginasi halaman={data.halaman} total={data.total_halaman} /></Suspense>
           </div>

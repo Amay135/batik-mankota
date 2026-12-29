@@ -9,6 +9,7 @@ class AuditLog(models.Model):
         MIN_STOCK_CHANGE = "min_stock_change", "Ubah stok minimum"
         VOID_RETURN = "void_return", "Void/retur"
         ROLE_CHANGE = "role_change", "Ubah role"
+        PASSWORD_RESET = "password_reset", "Reset password"
         ADMIN_LOGIN = "admin_login", "Login admin"
         OTP_RESET = "otp_reset", "Reset 2FA"
         REVIEW_MODERATE = "review_moderate", "Moderasi ulasan"
@@ -16,6 +17,10 @@ class AuditLog(models.Model):
         PURCHASE_ORDER_CHANGE = "purchase_order_change", "Ubah pengadaan"
         GOODS_RECEIVED = "goods_received", "Penerimaan barang"
         EXPENSE_CHANGE = "expense_change", "Ubah pengeluaran"
+        ATTENDANCE_CHANGE = "attendance_change", "Koreksi absensi"
+        POS_TRANSACTION = "pos_transaction", "Transaksi kasir"
+        ORDER_PROCESS = "order_process", "Proses pesanan"
+        MANUAL_REFUND = "manual_refund", "Refund manual"
 
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="audit_log"

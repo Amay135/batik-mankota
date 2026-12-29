@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { OPSI_PERIODE, queryPeriode } from "./laporan";
+import { OPSI_PERIODE, persenDecimal, queryPeriode } from "./laporan";
 
 describe("queryPeriode", () => {
   it("mengirim periode bawaan tanpa tanggal", () => {
@@ -28,5 +28,14 @@ describe("queryPeriode", () => {
       "tahun-ini",
       "custom",
     ]);
+  });
+});
+
+describe("persenDecimal", () => {
+  it("menampilkan margin Desimal dengan koma Indonesia", () => {
+    expect(persenDecimal("54.17")).toBe("54,17%");
+    expect(persenDecimal("-10.00")).toBe("-10,00%");
+    expect(persenDecimal("40")).toBe("40%");
+    expect(persenDecimal(null)).toBe("-");
   });
 });

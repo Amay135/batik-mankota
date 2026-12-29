@@ -495,6 +495,22 @@ def test_registrasi_selalu_user(db):
     assert User.objects.get(email="pendaftar@mankota.test").role == User.Role.USER
 
 
+def test_registrasi_menolak_whatsapp_tidak_valid(db):
+    client = APIClient()
+    response = client.post(
+        "/api/v1/auth/daftar/",
+        {
+            "email": "wa-salah@mankota.test",
+            "password": PASSWORD,
+            "nama_lengkap": "Pendaftar",
+            "whatsapp": "abc",
+        },
+        format="json",
+    )
+    assert response.status_code == 400
+    assert "whatsapp" in response.json()
+
+
 def test_customer_endpoints_reject_admin_kasir(admin, kasir):
     for client in (_verified(admin), _login(kasir)):
         assert client.get("/api/v1/keranjang/").status_code == 403

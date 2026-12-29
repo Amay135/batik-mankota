@@ -207,14 +207,46 @@ class UlasanSerializer(serializers.ModelSerializer):
         return obj.user.nama_lengkap or "Pelanggan"
 
 
+class FilterUlasanSerializer(serializers.Serializer):
+    q = serializers.CharField(required=False, allow_blank=True)
+    produk = serializers.SlugField(required=False)
+    rating = serializers.ChoiceField(choices=(1, 2, 3, 4, 5), required=False)
+    tampil = serializers.ChoiceField(choices=("true", "false"), required=False)
+
+
 class UlasanAdminSerializer(serializers.ModelSerializer):
     produk = serializers.SlugRelatedField(slug_field="slug", read_only=True)
+    nama_produk = serializers.CharField(source="produk.nama", read_only=True)
     pengguna = serializers.EmailField(source="user.email", read_only=True)
+    nama_pengguna = serializers.SerializerMethodField()
 
     class Meta:
         model = Ulasan
-        fields = ["id", "produk", "pengguna", "rating", "teks", "tampil", "dibuat"]
-        read_only_fields = ["rating", "teks", "dibuat"]
+        fields = [
+            "id",
+            "produk",
+            "nama_produk",
+            "pengguna",
+            "nama_pengguna",
+            "rating",
+            "teks",
+            "tampil",
+            "dibuat",
+            "diperbarui",
+        ]
+        read_only_fields = [
+            "produk",
+            "nama_produk",
+            "pengguna",
+            "nama_pengguna",
+            "rating",
+            "teks",
+            "dibuat",
+            "diperbarui",
+        ]
+
+    def get_nama_pengguna(self, obj) -> str:
+        return obj.user.nama_lengkap or "Pelanggan"
 
 
 class PanduanUkuranAdminSerializer(serializers.ModelSerializer):
@@ -237,6 +269,10 @@ class PanduanUkuranAdminSerializer(serializers.ModelSerializer):
                     "Setiap sel harus teks maksimal 20 karakter."
                 )
         return value
+
+
+class QrProdukSerializer(serializers.Serializer):
+    slug = serializers.SlugField()
 
 
 class ProdukDetailSerializer(ProdukListSerializer):

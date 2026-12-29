@@ -8,6 +8,7 @@ from apps.inventory.models import Stock
 
 from . import services
 from .models import (
+    AtributProduk,
     FotoProduk,
     Kategori,
     Motif,
@@ -23,6 +24,7 @@ _MODEL_KATALOG = (
     FotoProduk,
     Kategori,
     Motif,
+    AtributProduk,
     Stock,
     Ulasan,
     PanduanUkuran,

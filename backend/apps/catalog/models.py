@@ -154,7 +154,20 @@ class Produk(models.Model):
 
     @property
     def teknik_label(self):
-        return self.get_teknik_display()
+        if self.jenis == self.Jenis.NON_BATIK:
+            return "Non-batik"
+        label = self.get_teknik_display()
+        if self.teknik and label == self.teknik:
+            # Teknik dari master AtributProduk: tampilkan nama, bukan slug.
+            nama = (
+                AtributProduk.objects.filter(
+                    jenis=AtributProduk.Jenis.TEKNIK, slug=self.teknik
+                )
+                .values_list("nama", flat=True)
+                .first()
+            )
+            return nama or label
+        return label
 
     @property
     def label(self):
@@ -162,8 +175,11 @@ class Produk(models.Model):
             teknik = "Non-batik"
         elif self.teknik == self.Teknik.KOMBINASI:
             teknik = "Kombinasi"
-        else:
+        elif self.teknik in self.Teknik.values:
             teknik = f"Batik {self.teknik}"
+        else:
+            nama = self.teknik_label
+            teknik = nama if nama.lower().startswith("batik") else f"Batik {nama}"
         return f"{self.kategori.label_pendek} · {teknik}"
 
 

@@ -18,4 +18,9 @@ urlpatterns = [
     path("pesanan/<str:nomor>/batalkan/", views.BatalkanView.as_view()),
     path("pesanan/<str:nomor>/lacak/", views.LacakView.as_view()),
     path("pesanan/<str:nomor>/pengiriman/", views.PengirimanView.as_view()),
+    path("admin/pesanan/", views.AdminPesananListView.as_view()),
+    path("admin/pesanan/ringkasan/", views.AdminPesananRingkasanView.as_view()),
+    path("admin/pesanan/<str:nomor>/", views.AdminPesananDetailView.as_view()),
+    path("admin/pesanan/<str:nomor>/proses/", views.AdminPesananProsesView.as_view()),
+    path("admin/pesanan/<str:nomor>/refund/", views.AdminPesananRefundView.as_view()),
 ]

@@ -13,6 +13,7 @@ import type { HalamanPemasok, HalamanPengadaan, Pengadaan } from "@/types/skema"
 
 import { DataTable } from "./data-table";
 import { EmptyState, ErrorState } from "./keadaan";
+import { TombolUnduh } from "./laporan-shared";
 
 const PER_HALAMAN = 25;
 
@@ -138,13 +139,7 @@ export function DaftarPengadaan() {
           </p>
         </div>
         <div className="flex gap-2">
-          <a
-            href={`/api/v1/laporan/pengadaan/ekspor/?${ekspor}`}
-            download
-            className="tombol-sekunder h-9 px-3 text-[11.5px]"
-          >
-            Unduh CSV
-          </a>
+          <TombolUnduh href={`/api/v1/laporan/pengadaan/ekspor/?${ekspor}`} />
           <Link href="/dashboard/pengadaan/tambah" className="tombol-utama h-9 px-3 text-[11.5px]">
             Buat pengadaan
           </Link>

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { api, pesanAksi } from "@/lib/api";
 import { rupiah } from "@/lib/format";
-import { OPSI_PERIODE, queryPeriode } from "@/lib/laporan";
+import { OPSI_PERIODE, persenDecimal, queryPeriode } from "@/lib/laporan";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -211,9 +211,9 @@ export function RingkasanKeuanganDasbor() {
           <section aria-label="Ringkasan keuangan" className="space-y-2">
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <KartuKpi
-                label="Penjualan online"
+                label="Total penjualan"
                 nilai={rupiah(data.penjualan)}
-                catatan="Pesanan dibayar sampai selesai"
+                catatan={`POS ${rupiah(data.penjualan_pos)} · Online ${rupiah(data.penjualan_online)}`}
               />
               <KartuKpi
                 label="Nilai PO"
@@ -248,10 +248,17 @@ export function RingkasanKeuanganDasbor() {
               />
               <KartuKpi
                 label="Laba kotor"
-                nilai="Belum tersedia"
-                catatan="HPP saat penjualan belum dicatat"
+                nilai={rupiah(data.laba_kotor)}
+                catatan={`HPP ${rupiah(data.total_hpp)} · margin ${persenDecimal(data.margin_persen)}`}
               />
             </div>
+            {!data.hpp_lengkap && (
+              <p role="status" className="galat-dasbor mt-2">
+                HPP belum lengkap: {data.item_tanpa_hpp} item dari{" "}
+                {data.transaksi_tanpa_hpp} transaksi belum memiliki snapshot HPP (Rp0)
+                dan tidak diganti harga modal saat ini.
+              </p>
+            )}
           </section>
 
           <section className="panel-dasbor" aria-labelledby="judul-grafik-keuangan">

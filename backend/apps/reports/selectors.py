@@ -1,4 +1,5 @@
 from datetime import date, datetime, time as jam, timedelta
+from decimal import Decimal
 
 from django.db.models import BigIntegerField, Count, F, Max, Q, Sum
 from django.db.models.functions import TruncDate, TruncMonth
@@ -14,6 +15,8 @@ from apps.inventory.selectors import (
     stok_di_bawah_minimum,
 )
 from apps.orders.models import ItemPesanan, Pesanan
+from apps.pos.models import CashExpense, CashShift
+from apps.pos.selectors import rekap_shift_batch
 from apps.procurement.models import PurchaseOrder, PurchaseOrderItem, Supplier
 
 # Status pesanan yang sudah dibayar atau sesudahnya. Pesanan menunggu/batal
@@ -30,7 +33,9 @@ JUMLAH_AKTIVITAS = 5
 def ringkasan_admin():
     """KPI dashboard admin dari database. Tidak memakai snapshot HPP."""
     hari = timezone.localdate()  # Asia/Jakarta (settings.TIME_ZONE)
-    pesanan_hari = Pesanan.objects.filter(dibuat__date=hari)
+    pesanan_hari = Pesanan.objects.filter(
+        channel=Pesanan.Channel.ONLINE, dibuat__date=hari
+    )
     pesanan_terjual = pesanan_hari.filter(status__in=STATUS_TERJUAL)
 
     stok = hitung_stok_menipis_habis()
@@ -42,10 +47,12 @@ def ringkasan_admin():
         # Semua pesanan yang dibuat hari ini, termasuk yang belum dibayar.
         "pesanan_hari_ini": pesanan_hari.count(),
         "pesanan_menunggu_pembayaran": Pesanan.objects.filter(
-            status=Pesanan.Status.MENUNGGU
+            channel=Pesanan.Channel.ONLINE, status=Pesanan.Status.MENUNGGU
         ).count(),
         "produk_terjual_hari_ini": ItemPesanan.objects.filter(
-            pesanan__dibuat__date=hari, pesanan__status__in=STATUS_TERJUAL
+            pesanan__channel=Pesanan.Channel.ONLINE,
+            pesanan__dibuat__date=hari,
+            pesanan__status__in=STATUS_TERJUAL,
         ).aggregate(total=Sum("jumlah"))["total"]
         or 0,
         # Menipis dan habis dipisah agar tidak dihitung dua kali.
@@ -104,6 +111,7 @@ def _batas(periode, dari, sampai):
 
 def _filter_item(mulai, selesai, kategori=None):
     filter_ = Q(
+        pesanan__channel=Pesanan.Channel.ONLINE,
         pesanan__status__in=STATUS_TERJUAL,
         pesanan__dibuat__gte=mulai,
         pesanan__dibuat__lt=selesai,
@@ -153,7 +161,10 @@ def _seri_grafik(queryset, awal, akhir, harian):
 def laporan_penjualan(*, periode, dari=None, sampai=None):
     awal, akhir, mulai, selesai = _batas(periode, dari, sampai)
     pesanan = Pesanan.objects.filter(
-        status__in=STATUS_TERJUAL, dibuat__gte=mulai, dibuat__lt=selesai
+        channel=Pesanan.Channel.ONLINE,
+        status__in=STATUS_TERJUAL,
+        dibuat__gte=mulai,
+        dibuat__lt=selesai,
     )
     total = pesanan.aggregate(omzet=Sum("total"), jumlah_transaksi=Count("pk"))
     omzet = total["omzet"] or 0
@@ -178,6 +189,336 @@ def laporan_penjualan(*, periode, dari=None, sampai=None):
         "granularitas": "harian" if harian else "bulanan",
         "grafik": _seri_grafik(pesanan, awal, akhir, harian),
     }
+
+
+# --- Laporan penjualan gabungan POS + online (tahap 4) ---------------------
+
+LABEL_METODE_POS = {
+    Pesanan.Metode.TUNAI: "Tunai",
+    Pesanan.Metode.QRIS: "QRIS",
+    Pesanan.Metode.TRANSFER: "Transfer Bank",
+}
+LABEL_STATUS_BAYAR = {
+    "lunas": "Lunas",
+    "menunggu": "Belum dibayar",
+    "batal": "Dibatalkan",
+}
+METODE_PEMBAYARAN_RINGKAS = (
+    (Pesanan.Channel.POS, Pesanan.Metode.TUNAI, "Tunai POS"),
+    (Pesanan.Channel.POS, Pesanan.Metode.QRIS, "QRIS POS"),
+    (Pesanan.Channel.POS, Pesanan.Metode.TRANSFER, "Transfer Bank POS"),
+    (Pesanan.Channel.ONLINE, "midtrans", "Online (Midtrans)"),
+)
+
+
+def status_bayar(status: str) -> str:
+    if status in STATUS_TERJUAL:
+        return "lunas"
+    if status == Pesanan.Status.BATAL:
+        return "batal"
+    return "menunggu"
+
+
+def _filter_pesanan(qs, *, channel="", metode_bayar="", status_bayar="", q=""):
+    if channel:
+        qs = qs.filter(channel=channel)
+    if metode_bayar:
+        if metode_bayar == "midtrans":
+            qs = qs.filter(channel=Pesanan.Channel.ONLINE)
+        else:
+            # Filter metode POS: pembayaran online tidak ikut terkategori POS.
+            qs = qs.filter(channel=Pesanan.Channel.POS, metode_bayar=metode_bayar)
+    if status_bayar == "lunas":
+        qs = qs.filter(status__in=STATUS_TERJUAL)
+    elif status_bayar == "menunggu":
+        qs = qs.filter(status=Pesanan.Status.MENUNGGU)
+    elif status_bayar == "batal":
+        qs = qs.filter(status=Pesanan.Status.BATAL)
+    if q:
+        qs = qs.filter(nomor__icontains=q)
+    return qs
+
+
+def _kunci_metode(channel: str, metode: str) -> tuple[str, str]:
+    # Semua pembayaran online digabung sebagai Midtrans agar tidak tertukar dengan POS.
+    if channel == Pesanan.Channel.ONLINE:
+        return Pesanan.Channel.ONLINE, "midtrans"
+    return channel, metode
+
+
+def _ringkasan_metode(baris) -> list[dict]:
+    urutan = []
+    buckets = {}
+    for channel, metode, label in METODE_PEMBAYARAN_RINGKAS:
+        kunci = (channel, metode)
+        urutan.append(kunci)
+        buckets[kunci] = {
+            "channel": channel,
+            "metode_bayar": metode,
+            "label": label,
+            "jumlah_berhasil": 0,
+            "total_nominal": 0,
+            "jumlah_belum_dibayar": 0,
+            "jumlah_dibatalkan": 0,
+        }
+    for b in baris:
+        kunci = _kunci_metode(b["channel"], b["metode_bayar"])
+        if kunci not in buckets:
+            urutan.append(kunci)
+            channel, metode = kunci
+            buckets[kunci] = {
+                "channel": channel,
+                "metode_bayar": metode or "lainnya",
+                "label": f"POS {metode or 'lainnya'}",
+                "jumlah_berhasil": 0,
+                "total_nominal": 0,
+                "jumlah_belum_dibayar": 0,
+                "jumlah_dibatalkan": 0,
+            }
+        slot = buckets[kunci]
+        if b["status"] in STATUS_TERJUAL:
+            slot["jumlah_berhasil"] += b["jumlah"]
+            slot["total_nominal"] += b["nominal"] or 0
+        elif b["status"] == Pesanan.Status.MENUNGGU:
+            slot["jumlah_belum_dibayar"] += b["jumlah"]
+        elif b["status"] == Pesanan.Status.BATAL:
+            slot["jumlah_dibatalkan"] += b["jumlah"]
+    return [buckets[kunci] for kunci in urutan]
+
+
+def _seri_grafik_channel(queryset, awal, akhir, harian):
+    tz = timezone.get_current_timezone()
+    lubang = (
+        TruncDate("dibuat", tzinfo=tz) if harian else TruncMonth("dibuat", tzinfo=tz)
+    )
+    baris = (
+        queryset.annotate(lubang=lubang)
+        .values("lubang", "channel")
+        .annotate(omzet=Sum("total"), jumlah=Count("pk"))
+    )
+    peta = {}
+    for b in baris:
+        tanggal = (
+            b["lubang"].date() if isinstance(b["lubang"], datetime) else b["lubang"]
+        )
+        kunci = tanggal if harian else tanggal.replace(day=1)
+        slot = peta.setdefault(kunci, {"POS": [0, 0], "ONLINE": [0, 0]})
+        if b["channel"] in slot:
+            slot[b["channel"]][0] += b["omzet"] or 0
+            slot[b["channel"]][1] += b["jumlah"] or 0
+
+    seri = []
+    kursor = awal if harian else awal.replace(day=1)
+    while kursor <= akhir:
+        slot = peta.get(kursor, {"POS": [0, 0], "ONLINE": [0, 0]})
+        seri.append(
+            {
+                "tanggal": kursor,
+                "omzet_pos": slot["POS"][0],
+                "omzet_online": slot["ONLINE"][0],
+                "jumlah_transaksi_pos": slot["POS"][1],
+                "jumlah_transaksi_online": slot["ONLINE"][1],
+            }
+        )
+        if harian:
+            kursor += timedelta(days=1)
+        else:
+            kursor = date(kursor.year + (kursor.month == 12), kursor.month % 12 + 1, 1)
+    return seri
+
+
+def _margin_persen(laba: int, omzet_produk: int):
+    if omzet_produk <= 0:
+        return None
+    return (Decimal(laba) * Decimal(100) / Decimal(omzet_produk)).quantize(
+        Decimal("0.01")
+    )
+
+
+def baris_transaksi_gabungan(daftar) -> list[dict]:
+    """Satu baris transaksi tanpa data pribadi pembeli; item sudah di-prefetch."""
+    rows = []
+    for p in daftar:
+        items = list(p.item.all())
+        bayar = status_bayar(p.status)
+        rows.append(
+            {
+                "nomor": p.nomor,
+                "channel": p.channel,
+                "channel_label": p.get_channel_display(),
+                "status": p.status,
+                "status_label": p.get_status_display(),
+                "status_bayar": bayar,
+                "status_bayar_label": LABEL_STATUS_BAYAR[bayar],
+                "metode_bayar": "midtrans"
+                if p.channel == Pesanan.Channel.ONLINE
+                else p.metode_bayar,
+                "metode_label": "Online (Midtrans)"
+                if p.channel == Pesanan.Channel.ONLINE
+                else LABEL_METODE_POS.get(p.metode_bayar, p.metode_bayar),
+                "dibuat": p.dibuat,
+                "dibayar_pada": p.dibayar_pada,
+                "kasir": (p.kasir.nama_lengkap or p.kasir.email)
+                if p.kasir_id
+                else None,
+                "subtotal": p.subtotal,
+                "diskon": p.diskon,
+                "ongkir": p.ongkir,
+                "promo_ongkir": p.promo_ongkir,
+                "total": p.total,
+                "jumlah_item": sum(i.jumlah for i in items),
+                # Snapshot HPP 0 dianggap belum tersedia (data lama/harga beli kosong).
+                "hpp_lengkap": all(i.unit_cost > 0 for i in items),
+            }
+        )
+    return rows
+
+
+def laporan_penjualan_gabungan(
+    *,
+    periode,
+    dari=None,
+    sampai=None,
+    channel="",
+    metode_bayar="",
+    status_bayar="",
+    q="",
+) -> dict:
+    """Laporan penjualan POS + online dari satu sumber `orders.Pesanan`.
+
+    Omzet = SUM(total) transaksi lunas (memuat ongkir bersih). Laba kotor dihitung
+    dari snapshot item: SUM(harga x jumlah) - SUM(unit_cost x jumlah).
+    """
+    awal, akhir, mulai, selesai = _batas(periode, dari, sampai)
+    base = _filter_pesanan(
+        Pesanan.objects.filter(dibuat__gte=mulai, dibuat__lt=selesai),
+        channel=channel,
+        metode_bayar=metode_bayar,
+        status_bayar=status_bayar,
+        q=q,
+    )
+    paid = base.filter(status__in=STATUS_TERJUAL)
+
+    jumlah = base.aggregate(
+        total_transaksi=Count("pk"),
+        jumlah_transaksi_pos=Count("pk", filter=Q(channel=Pesanan.Channel.POS)),
+        jumlah_transaksi_online=Count("pk", filter=Q(channel=Pesanan.Channel.ONLINE)),
+        jumlah_belum_dibayar=Count("pk", filter=Q(status=Pesanan.Status.MENUNGGU)),
+        jumlah_dibatalkan=Count("pk", filter=Q(status=Pesanan.Status.BATAL)),
+    )
+    omzet = paid.aggregate(
+        omzet=Sum("total"),
+        omzet_pos=Sum("total", filter=Q(channel=Pesanan.Channel.POS)),
+        omzet_online=Sum("total", filter=Q(channel=Pesanan.Channel.ONLINE)),
+        total_diskon=Sum("diskon"),
+        total_ongkir=Sum("ongkir"),
+        total_promo_ongkir=Sum("promo_ongkir"),
+    )
+    item = ItemPesanan.objects.filter(pesanan__in=paid).aggregate(
+        total_item=Sum("jumlah"),
+        omzet_produk=Sum(F("harga") * F("jumlah"), output_field=BigIntegerField()),
+        total_hpp=Sum(F("unit_cost") * F("jumlah"), output_field=BigIntegerField()),
+        item_tanpa_hpp=Count("id", filter=Q(unit_cost=0)),
+        transaksi_tanpa_hpp=Count("pesanan_id", distinct=True, filter=Q(unit_cost=0)),
+    )
+    omzet_produk = item["omzet_produk"] or 0
+    total_hpp = item["total_hpp"] or 0
+    laba_kotor = omzet_produk - total_hpp
+    harian = (akhir - awal).days < BATAS_HARIAN_HARI
+    metode = base.values("channel", "metode_bayar", "status").annotate(
+        jumlah=Count("pk"), nominal=Sum("total")
+    )
+
+    return {
+        "periode": periode,
+        "dari": awal,
+        "sampai": akhir,
+        "granularitas": "harian" if harian else "bulanan",
+        "ringkasan": {
+            **{k: v or 0 for k, v in jumlah.items()},
+            "omzet": omzet["omzet"] or 0,
+            "omzet_pos": omzet["omzet_pos"] or 0,
+            "omzet_online": omzet["omzet_online"] or 0,
+            "total_item": item["total_item"] or 0,
+            "omzet_produk": omzet_produk,
+            "total_diskon": omzet["total_diskon"] or 0,
+            "total_ongkir": omzet["total_ongkir"] or 0,
+            "total_promo_ongkir": omzet["total_promo_ongkir"] or 0,
+            "ongkir_bersih": (omzet["total_ongkir"] or 0)
+            - (omzet["total_promo_ongkir"] or 0),
+            "total_hpp": total_hpp,
+            "laba_kotor": laba_kotor,
+            "margin_persen": _margin_persen(laba_kotor, omzet_produk),
+            "hpp_lengkap": (item["item_tanpa_hpp"] or 0) == 0,
+            "item_tanpa_hpp": item["item_tanpa_hpp"] or 0,
+            "transaksi_tanpa_hpp": item["transaksi_tanpa_hpp"] or 0,
+        },
+        "grafik": _seri_grafik_channel(paid, awal, akhir, harian),
+        "metode_pembayaran": _ringkasan_metode(metode),
+        "transaksi": base.select_related("kasir")
+        .prefetch_related("item")
+        .order_by("-dibuat", "-id"),
+    }
+
+
+# --- Rekonsiliasi shift kasir (tahap 4) -------------------------------------
+
+
+def filter_shift_rekonsiliasi(*, periode, dari=None, sampai=None, status=""):
+    _, _, mulai, selesai = _batas(periode, dari, sampai)
+    qs = CashShift.objects.select_related("employee").filter(
+        opened_at__gte=mulai, opened_at__lt=selesai
+    )
+    if status == "terbuka":
+        qs = qs.filter(is_open=True)
+    elif status == "tertutup":
+        qs = qs.filter(is_open=False)
+    return qs.order_by("-opened_at", "-id")
+
+
+def _baris_rekonsiliasi(shift: CashShift, rekap: dict) -> dict:
+    return {
+        "id": shift.pk,
+        "kasir": shift.holder_name,
+        "status": "terbuka" if shift.is_open else "tertutup",
+        "status_label": "Terbuka" if shift.is_open else "Ditutup",
+        "dibuka": shift.opened_at,
+        "ditutup": shift.closed_at,
+        **rekap,
+    }
+
+
+def lengkapi_rekonsiliasi_shift(shifts) -> list[dict]:
+    daftar = list(shifts)
+    rekap = rekap_shift_batch(daftar)
+    return [_baris_rekonsiliasi(s, rekap[s.pk]) for s in daftar]
+
+
+def detail_rekonsiliasi_shift(shift: CashShift) -> dict:
+    data = _baris_rekonsiliasi(shift, rekap_shift_batch([shift])[shift.pk])
+    transaksi = Pesanan.objects.filter(
+        channel=Pesanan.Channel.POS, shift=shift, status=Pesanan.Status.DIBAYAR
+    ).order_by("dibuat", "id")
+    data["transaksi"] = [
+        {
+            "nomor": p.nomor,
+            "dibuat": p.dibuat,
+            "metode_bayar": p.metode_bayar,
+            "metode_label": LABEL_METODE_POS.get(p.metode_bayar, p.metode_bayar),
+            "total": p.total,
+        }
+        for p in transaksi
+    ]
+    data["pengeluaran"] = [
+        {
+            "id": e.pk,
+            "waktu": e.created_at,
+            "jumlah": e.amount,
+            "keterangan": e.description,
+        }
+        for e in CashExpense.objects.filter(shift=shift).order_by("created_at", "id")
+    ]
+    return data
 
 
 def produk_terlaris(*, periode, dari=None, sampai=None, kategori=None, urut="jumlah"):
@@ -262,16 +603,22 @@ PECAHAN = (
     ("tahunan", "Tahunan"),
 )
 CATATAN_KEUANGAN = [
-    "Penjualan hanya berasal dari pesanan online berstatus dibayar, diproses, "
-    "dikirim, atau selesai. Transaksi kasir belum tersimpan di sistem ini.",
+    "Penjualan mencakup pesanan online dan transaksi kasir (POS) berstatus "
+    "dibayar, diproses, dikirim, atau selesai. Pesanan menunggu pembayaran dan "
+    "dibatalkan tidak dihitung.",
     "Nilai PO adalah nilai seluruh item yang diajukan. Pembelian diterima "
     "menghitung qty diterima x harga beli; sisa PO yang ditutup dicatat sebagai "
     "dibatalkan, bukan pembelian.",
     "Nilai PO dan pembelian diterima bukan pembayaran ke pemasok; pembayaran "
     "supplier belum dicatat.",
     "Pengeluaran operasional hanya menghitung pengeluaran berstatus dikonfirmasi.",
-    "Laba kotor dan arus kas tidak dihitung karena harga pokok saat penjualan "
-    "dan pembayaran pemasok belum dicatat.",
+    "Penjualan memuat ongkir bersih setelah promo ongkir; ongkir tidak dihitung "
+    "sebagai pendapatan produk.",
+    "Laba kotor = total penjualan item (harga jual snapshot x jumlah) - total HPP "
+    "(snapshot unit_cost x jumlah) dari transaksi lunas. Item dengan snapshot HPP "
+    "0 dianggap belum tersedia dan tidak diganti harga modal produk saat ini.",
+    "Arus kas belum tersedia karena saldo akun kas/bank dan pembayaran pemasok "
+    "belum dicatat.",
 ]
 
 
@@ -373,15 +720,27 @@ def ringkasan_keuangan(*, periode, dari=None, sampai=None, pecahan="auto"):
         pecahan = "harian" if (akhir - awal).days < BATAS_HARIAN_HARI else "bulanan"
     tz = timezone.get_current_timezone()
 
-    penjualan = _tanggal_nilai(
-        Pesanan.objects.filter(
-            status__in=STATUS_TERJUAL, dibuat__gte=mulai, dibuat__lt=selesai
+    penjualan_qs = Pesanan.objects.filter(
+        status__in=STATUS_TERJUAL, dibuat__gte=mulai, dibuat__lt=selesai
+    )
+
+    def _penjualan_channel(channel):
+        return _tanggal_nilai(
+            penjualan_qs.filter(channel=channel)
+            .annotate(tanggal_lokal=TruncDate("dibuat", tzinfo=tz))
+            .values("tanggal_lokal")
+            .annotate(nilai=Sum("total")),
+            "tanggal_lokal",
+            "nilai",
         )
-        .annotate(tanggal_lokal=TruncDate("dibuat", tzinfo=tz))
-        .values("tanggal_lokal")
-        .annotate(nilai=Sum("total")),
-        "tanggal_lokal",
-        "nilai",
+
+    penjualan_pos = _penjualan_channel(Pesanan.Channel.POS)
+    penjualan_online = _penjualan_channel(Pesanan.Channel.ONLINE)
+    hpp_item = ItemPesanan.objects.filter(pesanan__in=penjualan_qs).aggregate(
+        omzet_produk=Sum(F("harga") * F("jumlah"), output_field=BigIntegerField()),
+        total_hpp=Sum(F("unit_cost") * F("jumlah"), output_field=BigIntegerField()),
+        item_tanpa_hpp=Count("id", filter=Q(unit_cost=0)),
+        transaksi_tanpa_hpp=Count("pesanan_id", distinct=True, filter=Q(unit_cost=0)),
     )
     pembelian = _peta_pembelian(
         PurchaseOrderItem.objects.filter(
@@ -419,6 +778,8 @@ def ringkasan_keuangan(*, periode, dari=None, sampai=None, pecahan="auto"):
             {
                 "tanggal": kunci,
                 "penjualan": 0,
+                "penjualan_pos": 0,
+                "penjualan_online": 0,
                 "nilai_po": 0,
                 "pembelian_diterima": 0,
                 "pembelian_belum_diterima": 0,
@@ -426,7 +787,11 @@ def ringkasan_keuangan(*, periode, dari=None, sampai=None, pecahan="auto"):
                 "pengeluaran": 0,
             },
         )
-        baris["penjualan"] += penjualan.get(kursor, 0)
+        pos = penjualan_pos.get(kursor, 0)
+        online = penjualan_online.get(kursor, 0)
+        baris["penjualan_pos"] += pos
+        baris["penjualan_online"] += online
+        baris["penjualan"] += pos + online
         beli = pembelian.get(kursor)
         if beli:
             baris["nilai_po"] += beli["nilai_po"]
@@ -438,11 +803,16 @@ def ringkasan_keuangan(*, periode, dari=None, sampai=None, pecahan="auto"):
 
     seri = [bucket[kunci] for kunci in sorted(bucket)]
     total_penjualan = sum(b["penjualan"] for b in seri)
+    total_penjualan_pos = sum(b["penjualan_pos"] for b in seri)
+    total_penjualan_online = sum(b["penjualan_online"] for b in seri)
     total_nilai_po = sum(b["nilai_po"] for b in seri)
     total_diterima = sum(b["pembelian_diterima"] for b in seri)
     total_belum = sum(b["pembelian_belum_diterima"] for b in seri)
     total_dibatalkan = sum(b["pembelian_dibatalkan"] for b in seri)
     total_pengeluaran = sum(b["pengeluaran"] for b in seri)
+    omzet_produk = hpp_item["omzet_produk"] or 0
+    total_hpp = hpp_item["total_hpp"] or 0
+    laba_kotor = omzet_produk - total_hpp
 
     return {
         "periode": periode,
@@ -450,6 +820,8 @@ def ringkasan_keuangan(*, periode, dari=None, sampai=None, pecahan="auto"):
         "sampai": akhir,
         "pecahan": pecahan,
         "penjualan": total_penjualan,
+        "penjualan_pos": total_penjualan_pos,
+        "penjualan_online": total_penjualan_online,
         "nilai_po": total_nilai_po,
         "pembelian_diterima": total_diterima,
         "pembelian_belum_diterima": total_belum,
@@ -457,8 +829,13 @@ def ringkasan_keuangan(*, periode, dari=None, sampai=None, pecahan="auto"):
         "pengeluaran_operasional": total_pengeluaran,
         "pemasukan_tercatat": total_penjualan,
         "pengeluaran_tercatat": total_pengeluaran,
-        # HPP saat penjualan belum disimpan; jangan mengarang laba.
-        "laba_kotor": None,
+        "omzet_produk": omzet_produk,
+        "total_hpp": total_hpp,
+        "laba_kotor": laba_kotor,
+        "margin_persen": _margin_persen(laba_kotor, omzet_produk),
+        "hpp_lengkap": (hpp_item["item_tanpa_hpp"] or 0) == 0,
+        "item_tanpa_hpp": hpp_item["item_tanpa_hpp"] or 0,
+        "transaksi_tanpa_hpp": hpp_item["transaksi_tanpa_hpp"] or 0,
         "arus_kas": None,
         "catatan": CATATAN_KEUANGAN,
         "grafik": seri,

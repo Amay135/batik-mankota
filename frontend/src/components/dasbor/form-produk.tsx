@@ -6,6 +6,7 @@ import { api, galatPerField, pesanAksi } from "@/lib/api";
 import { galatFoto, MAKS_FOTO } from "@/lib/foto";
 import { rupiah } from "@/lib/format";
 import { rapikanNama } from "@/lib/master";
+import { BERAT_DEFAULT_GRAM, beratGram } from "@/lib/produk";
 import { skuOtomatis } from "@/lib/sku";
 import { slugOtomatis } from "@/lib/slug";
 import { Button } from "@/components/ui/button";
@@ -42,7 +43,10 @@ type Form = {
   deskripsi: string;
   bahan_detail: string;
   perawatan: string;
+  cerita_judul: string;
+  cerita_isi: string;
   harga: string;
+  berat_gram: string;
   unggulan: boolean;
   aktif: boolean;
 };
@@ -115,7 +119,10 @@ function formAwal(
     deskripsi: p?.deskripsi ?? "",
     bahan_detail: p?.bahan_detail ?? "",
     perawatan: p?.perawatan ?? "",
+    cerita_judul: p?.cerita_judul ?? "",
+    cerita_isi: p?.cerita_isi ?? "",
     harga: p ? String(p.harga) : "",
+    berat_gram: String(p?.berat_gram ?? BERAT_DEFAULT_GRAM),
     unggulan: p?.unggulan ?? false,
     aktif: p?.aktif ?? true,
   };
@@ -230,6 +237,11 @@ export function FormProduk({
       setGalatField({ varian: "Ada kombinasi warna dan ukuran yang sama." });
       return;
     }
+    // Produk baru tanpa varian aktif tidak bisa dijual atau dicetak labelnya.
+    if (!produk && !varian.some((v) => v.aktif)) {
+      setGalatField({ varian: "Tambahkan minimal satu varian aktif." });
+      return;
+    }
 
     const batik = form.jenis === "batik";
     const kategoriTeks = rapikanNama(form.kategori);
@@ -245,6 +257,11 @@ export function FormProduk({
     if (batik && !motifTeks) wajib.motif = "Isi motif.";
     if (Object.keys(wajib).length > 0) {
       setGalatField(wajib);
+      return;
+    }
+    const berat = beratGram(form.berat_gram);
+    if (berat === null) {
+      setGalatField({ berat_gram: "Berat harus bilangan bulat positif (gram)." });
       return;
     }
 
@@ -274,7 +291,10 @@ export function FormProduk({
         deskripsi: form.deskripsi,
         bahan_detail: form.bahan_detail,
         perawatan: form.perawatan,
+        cerita_judul: form.cerita_judul,
+        cerita_isi: form.cerita_isi,
         harga: Number(form.harga),
+        berat_gram: berat,
         unggulan: form.unggulan,
         aktif: form.aktif,
       };
@@ -319,6 +339,7 @@ export function FormProduk({
 
         const hasil: FotoAdmin[] = [];
         let terunggah = 0;
+        let utamaTersimpan: number | null = null;
         try {
           for (const u of unggahan) {
             const fd = new FormData();
@@ -326,33 +347,43 @@ export function FormProduk({
             fd.append("jenis", "depan");
             fd.append("alt", form.nama);
             fd.append("urutan", String(foto.length + terunggah));
-            hasil.push(
-              await api<FotoAdmin>(`/katalog/kelola/produk/${id}/foto/`, {
-                method: "POST",
-                body: fd,
-              }),
-            );
+            const baru = await api<FotoAdmin>(`/katalog/kelola/produk/${id}/foto/`, {
+              method: "POST",
+              body: fd,
+            });
+            hasil.push(baru);
             terunggah += 1;
+            if (utamaBaru === terunggah - 1) {
+              await api(`/katalog/kelola/foto/${baru.id}/`, {
+                method: "PATCH",
+                body: { utama: true },
+              });
+              utamaTersimpan = terunggah - 1;
+            }
           }
         } catch (err) {
-          // Yang sudah terunggah tidak perlu dipilih ulang.
+          // Yang sudah terunggah tetap disimpan di state agar tidak dipilih ulang.
+          const utama =
+            utamaTersimpan !== null ? hasil[utamaTersimpan] : undefined;
+          setFoto((f) =>
+            utama
+              ? [utama, ...f, ...hasil.filter((x) => x.id !== utama.id)]
+              : [...f, ...hasil],
+          );
           setUnggahan((rows) => rows.slice(terunggah));
           unggahan.slice(0, terunggah).forEach(buangUrl);
+          setUtamaBaru((u) =>
+            u === null ? null : u < terunggah ? null : u - terunggah,
+          );
           throw err;
         }
         // Tandai tersimpan lebih dulu agar retry tidak mengunggah ulang.
         setUnggahan([]);
         unggahan.forEach(buangUrl);
-        setFoto((f) => [...f, ...hasil]);
-
         const utama = utamaBaru !== null ? hasil[utamaBaru] : undefined;
-        if (utama) {
-          await api(`/katalog/kelola/foto/${utama.id}/`, {
-            method: "PATCH",
-            body: { utama: true },
-          });
-          setFoto((f) => [utama, ...f.filter((x) => x.id !== utama.id)]);
-        }
+        setFoto((f) =>
+          utama ? [utama, ...f, ...hasil.filter((x) => x.id !== utama.id)] : [...f, ...hasil],
+        );
       }
       await onBerhasil(produk ? "Produk diperbarui." : "Produk ditambahkan.");
     } catch (err) {
@@ -564,6 +595,21 @@ export function FormProduk({
             </>,
           )}
           {kolom(
+            "Berat produk (gram)",
+            <>
+              <Input
+                type="number"
+                min={1}
+                step={1}
+                value={form.berat_gram}
+                onChange={(e) => ubah("berat_gram", e.target.value)}
+              />
+              {galatField.berat_gram && (
+                <span role="alert" className="galat-dasbor">{galatField.berat_gram}</span>
+              )}
+            </>,
+          )}
+          {kolom(
             "Koleksi",
             <Input value={form.koleksi} onChange={(e) => ubah("koleksi", e.target.value)} />,
           )}
@@ -596,6 +642,21 @@ export function FormProduk({
               className="input-dasbor min-h-16"
               value={form.perawatan}
               onChange={(e) => ubah("perawatan", e.target.value)}
+            />,
+          )}
+          {kolom(
+            "Judul cerita produk",
+            <Input
+              value={form.cerita_judul}
+              onChange={(e) => ubah("cerita_judul", e.target.value)}
+            />,
+          )}
+          {kolom(
+            "Cerita produk",
+            <textarea
+              className="input-dasbor min-h-20"
+              value={form.cerita_isi}
+              onChange={(e) => ubah("cerita_isi", e.target.value)}
             />,
           )}
         </div>
@@ -812,7 +873,9 @@ export function FormProduk({
 
         {galatUmum && <ErrorState pesan={galatUmum} />}
         {Object.entries(galatField)
-          .filter(([k]) => !["sku", "varian", "nama", "slug", "harga"].includes(k))
+          .filter(([k]) =>
+            !["sku", "varian", "nama", "slug", "harga", "berat_gram"].includes(k),
+          )
           .map(([k, v]) => (
             <p key={k} role="alert" className="galat-dasbor">{k}: {v}</p>
           ))}

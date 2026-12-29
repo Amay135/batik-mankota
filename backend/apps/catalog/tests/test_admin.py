@@ -865,6 +865,121 @@ def test_create_produk_multipart_dengan_varian_dan_banyak_foto(
         assert (tmp_path / foto.gambar.name).exists()
 
 
+def test_produk_baru_dengan_varian_aktif_bisa_dicetak_label_40x30(
+    admin, kategori, motif
+):
+    body = _payload_produk(
+        kategori, motif, nama="Batik Parang Baru", slug="batik-parang-baru"
+    )
+    body["varian"] = json.dumps(
+        [
+            {
+                "warna": "indigo",
+                "ukuran": "M",
+                "sku": "",
+                "harga_beli": 80_000,
+                "aktif": True,
+            }
+        ]
+    )
+    response = admin.post("/api/v1/katalog/kelola/produk/", body, format="multipart")
+    assert response.status_code == 201, response.content
+    data = response.json()
+    assert len(data["varian"]) == 1
+
+    varian = Varian.objects.get(pk=data["varian"][0]["id"])
+    assert varian.produk_id == data["id"]
+    assert varian.aktif is True
+    assert varian.barcode and varian.qr_token
+
+    label = admin.post(
+        "/api/v1/katalog/label/",
+        {"ukuran": "40x30", "produk": data["id"], "salinan": 1},
+        format="json",
+        HTTP_ACCEPT="application/pdf",
+    )
+    assert label.status_code == 200, label.content
+    assert label["Content-Type"].startswith("application/pdf")
+    assert label.content.startswith(b"%PDF")
+    assert varian.barcode.encode() in label.content
+
+
+def test_produk_baru_tanpa_varian_ditolak_saat_cetak_label(admin, kategori, motif):
+    body = _payload_produk(
+        kategori, motif, nama="Batik Tanpa Varian", slug="batik-tanpa-varian"
+    )
+    response = admin.post("/api/v1/katalog/kelola/produk/", body, format="json")
+    assert response.status_code == 201, response.content
+    produk_id = response.json()["id"]
+
+    label = admin.post(
+        "/api/v1/katalog/label/",
+        {"ukuran": "40x30", "produk": produk_id, "salinan": 1},
+        format="json",
+        HTTP_ACCEPT="application/pdf",
+    )
+    assert label.status_code == 400
+    assert label.json()["varian"] == ["Produk tidak punya varian aktif."]
+
+
+def test_varian_nonaktif_tidak_dianggap_varian_aktif(admin, kategori, motif):
+    body = _payload_produk(
+        kategori, motif, nama="Batik Varian Nonaktif", slug="batik-varian-nonaktif"
+    )
+    body["varian"] = json.dumps(
+        [
+            {
+                "warna": "indigo",
+                "ukuran": "M",
+                "sku": "",
+                "harga_beli": 80_000,
+                "aktif": False,
+            }
+        ]
+    )
+    response = admin.post("/api/v1/katalog/kelola/produk/", body, format="multipart")
+    assert response.status_code == 201, response.content
+    data = response.json()
+    assert data["varian"][0]["aktif"] is False
+
+    label = admin.post(
+        "/api/v1/katalog/label/",
+        {"ukuran": "40x30", "produk": data["id"], "salinan": 1},
+        format="json",
+        HTTP_ACCEPT="application/pdf",
+    )
+    assert label.status_code == 400
+    assert label.json()["varian"] == ["Produk tidak punya varian aktif."]
+
+
+def test_edit_produk_tidak_merusak_varian_yang_ada(admin, produk, varian):
+    barcode, qr_token = varian.barcode, varian.qr_token
+
+    response = admin.patch(
+        f"/api/v1/katalog/kelola/produk/{produk.pk}/",
+        {"nama": "Kemeja Parang Baru", "harga": 400_000},
+        format="json",
+    )
+    assert response.status_code == 200, response.content
+    assert [v["id"] for v in response.json()["varian"]] == [varian.pk]
+
+    varian.refresh_from_db()
+    assert varian.produk_id == produk.pk
+    assert varian.aktif is True
+    assert varian.sku == "KM-001-ID-L"
+    assert varian.barcode == barcode
+    assert varian.qr_token == qr_token
+
+    label = admin.post(
+        "/api/v1/katalog/label/",
+        {"ukuran": "40x30", "produk": produk.pk, "salinan": 1},
+        format="json",
+        HTTP_ACCEPT="application/pdf",
+    )
+    assert label.status_code == 200
+    assert label.content.startswith(b"%PDF")
+
+
 def test_create_produk_gagal_tidak_meninggalkan_data_atau_file(
     admin, kategori, motif, tmp_path, monkeypatch
 ):
@@ -1142,3 +1257,56 @@ def test_edit_produk_tidak_menghapus_foto_lama(admin, produk, tmp_path, monkeypa
     data = response.json()
     assert [f["id"] for f in data["foto"]] == [foto["id"]]
     assert FotoProduk.objects.filter(pk=foto["id"]).exists()
+
+
+def test_edit_admin_tercermin_di_katalog_publik(admin, produk, varian):
+    tamu = APIClient()
+    url = f"/api/v1/katalog/produk/{produk.slug}/"
+    assert tamu.get(url).json()["nama"] == "Kemeja Parang Indigo"
+
+    response = admin.patch(
+        f"/api/v1/katalog/kelola/produk/{produk.pk}/",
+        {"nama": "Kemeja Parang Baru", "harga": 400_000},
+        format="json",
+    )
+    assert response.status_code == 200, response.content
+    detail = tamu.get(url).json()
+    assert detail["nama"] == "Kemeja Parang Baru"
+    assert detail["harga"] == 400_000
+    nama_daftar = [
+        p["nama"] for p in tamu.get("/api/v1/katalog/produk/").json()["hasil"]
+    ]
+    assert "Kemeja Parang Baru" in nama_daftar
+
+    response = admin.patch(
+        f"/api/v1/katalog/kelola/produk/{produk.pk}/",
+        {"aktif": False},
+        format="json",
+    )
+    assert response.status_code == 200, response.content
+    assert tamu.get(url).status_code == 404
+    assert tamu.get("/api/v1/katalog/produk/").json()["jumlah"] == 0
+
+
+def test_edit_kategori_dan_motif_admin_tercermin_di_publik(
+    admin, produk, kategori, motif
+):
+    tamu = APIClient()
+    url = f"/api/v1/katalog/produk/{produk.slug}/"
+    assert tamu.get(url).json()["kategori"]["nama"] == "Batik Pria"
+
+    response = admin.patch(
+        f"/api/v1/katalog/kelola/kategori/{kategori.pk}/",
+        {"nama": "Pria Dewasa", "slug": "batik-pria", "label_pendek": "Pria"},
+        format="json",
+    )
+    assert response.status_code == 200, response.content
+    assert tamu.get(url).json()["kategori"]["nama"] == "Pria Dewasa"
+
+    response = admin.patch(
+        f"/api/v1/katalog/kelola/motif/{motif.pk}/",
+        {"nama": "Parang Baru", "slug": "parang-baru", "deskripsi": ""},
+        format="json",
+    )
+    assert response.status_code == 200, response.content
+    assert tamu.get(url).json()["motif"] == "parang-baru"

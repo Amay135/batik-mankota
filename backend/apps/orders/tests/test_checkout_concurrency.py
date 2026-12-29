@@ -7,7 +7,7 @@ from rest_framework.exceptions import ValidationError
 
 from apps.accounts.models import User
 from apps.catalog.models import Kategori, Motif, Produk, Varian
-from apps.inventory.models import Stock, StockMovement
+from apps.inventory.models import Stock, StockMovement, StockReservation
 from apps.inventory.services import add_stock
 from apps.orders.models import ItemKeranjang, Pesanan
 from apps.orders.services import buat_pesanan, keranjang_user
@@ -65,21 +65,21 @@ def pembeli(db):
     return _buat
 
 
-def test_checkout_mencatat_ledger_online_out(varian, pembeli):
+def test_checkout_mereservasi_stok_tanpa_mengurangi_fisik(varian, pembeli):
     add_stock(varian.pk, 5)
     user = pembeli(0)
     ItemKeranjang.objects.create(
         keranjang=keranjang_user(user), varian=varian, jumlah=2
     )
 
-    pesanan = buat_pesanan(user, ALAMAT)
+    pesanan, _ = buat_pesanan(user, ALAMAT, idempotency_key="concurrency-1")
 
-    assert Stock.objects.get(variant=varian).qty_on_hand == 3
-    gerak = StockMovement.objects.get(
-        variant=varian, type=StockMovement.Type.ONLINE_OUT
-    )
-    assert gerak.qty_delta == -2
-    assert gerak.ref_id == pesanan.nomor
+    stok = Stock.objects.get(variant=varian)
+    assert stok.qty_on_hand == 5
+    assert stok.qty_reserved == 2
+    reservasi = StockReservation.objects.get(order_ref=pesanan.nomor)
+    assert reservasi.qty == 2 and reservasi.status == "ACTIVE"
+    assert not StockMovement.objects.filter(type=StockMovement.Type.ONLINE_OUT).exists()
 
 
 @pytest.mark.django_db(transaction=True)
@@ -96,7 +96,7 @@ def test_dua_checkout_item_terakhir_hanya_satu_berhasil(varian, pembeli):
         close_old_connections()
         try:
             barrier.wait(timeout=30)
-            buat_pesanan(user, ALAMAT)
+            buat_pesanan(user, ALAMAT, idempotency_key=f"beli-{user.pk}")
             return True
         except ValidationError:
             return False
@@ -108,10 +108,10 @@ def test_dua_checkout_item_terakhir_hanya_satu_berhasil(varian, pembeli):
 
     assert sum(hasil) == 1
     assert Pesanan.objects.count() == 1
-    assert Stock.objects.get(variant=varian).qty_on_hand == 0
+    stok = Stock.objects.get(variant=varian)
+    assert stok.qty_on_hand == 1 and stok.qty_reserved == 1
     assert (
-        StockMovement.objects.filter(
-            variant=varian, type=StockMovement.Type.ONLINE_OUT
-        ).count()
+        StockReservation.objects.filter(status=StockReservation.Status.ACTIVE).count()
         == 1
     )
+    assert not StockMovement.objects.filter(type=StockMovement.Type.ONLINE_OUT).exists()

@@ -14,7 +14,7 @@ export const ADMIN_MENU: GrupMenu[] = [
   {
     judul: "Manajemen",
     item: [
-      { label: "Pesanan" },
+      { id: "ADM-33", label: "Pesanan", href: "/dashboard/pesanan" },
       { id: "ADM-10", label: "Produk", href: "/dashboard/produk" },
       { id: "ADM-12", label: "Inventaris", href: "/dashboard/inventaris" },
       { id: "ADM-15", label: "Ulasan", href: "/dashboard/ulasan" },
@@ -30,6 +30,17 @@ export const ADMIN_MENU: GrupMenu[] = [
       { id: "ADM-24", label: "Keuangan", href: "/dashboard/keuangan" },
       { id: "ADM-23", label: "Pengeluaran", href: "/dashboard/pengeluaran" },
       { id: "ADM-17", label: "Laporan", href: "/dashboard/laporan" },
+    ],
+  },
+  {
+    judul: "Manajemen Karyawan",
+    item: [{ id: "ADM-19", label: "Data Karyawan", href: "/dashboard/karyawan" }],
+  },
+  {
+    judul: "Manajemen Absensi",
+    item: [
+      { id: "ADM-19", label: "Monitoring Absensi", href: "/dashboard/absensi" },
+      { id: "ADM-19", label: "Rekap Absensi", href: "/dashboard/rekap-absensi" },
     ],
   },
   {
