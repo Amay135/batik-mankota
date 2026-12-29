@@ -7,7 +7,7 @@ from django.db.models.deletion import ProtectedError
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from drf_spectacular.types import OpenApiTypes
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import (
@@ -46,6 +46,7 @@ from .serializers import (
     AtributAdminSerializer,
     DaftarKategoriSerializer,
     DaftarMotifSerializer,
+    FilterUlasanSerializer,
     FotoAdminSerializer,
     KategoriAdminSerializer,
     KategoriSerializer,
@@ -57,6 +58,7 @@ from .serializers import (
     ProdukDetailSerializer,
     ProdukDetailTamuSerializer,
     ProdukListSerializer,
+    QrProdukSerializer,
     UlasanAdminSerializer,
     UlasanSerializer,
     UlasanTulisSerializer,
@@ -157,7 +159,7 @@ class ProdukListView(ListAPIView):
         ukuran, warna = p.getlist("ukuran"), p.getlist("warna")
         if ukuran or warna:
             v = available_stocks(ukuran=ukuran, warna=warna).filter(
-                variant__produk=OuterRef("pk")
+                variant__produk=OuterRef("pk"), variant__aktif=True
             )
             qs = qs.filter(Exists(v))
 
@@ -248,6 +250,27 @@ class ProdukDetailView(RetrieveAPIView):
         resp = super().retrieve(request, *args, **kwargs)
         cache.set(kunci, resp.data, CACHE_TAMU_DETIK)
         return resp
+
+
+class QrLookupView(APIView):
+    permission_classes = [AllowAny]
+
+    @extend_schema(responses={200: QrProdukSerializer, 404: GalatSerializer})
+    def get(self, request, token):
+        varian = (
+            Varian.objects.filter(qr_token=token, aktif=True, produk__aktif=True)
+            .select_related("produk")
+            .first()
+        )
+        if varian is None:
+            return Response(
+                {
+                    "code": "QR_TIDAK_DITEMUKAN",
+                    "message": "QR tidak ditemukan atau produk sudah tidak tersedia.",
+                },
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        return Response(QrProdukSerializer({"slug": varian.produk.slug}).data)
 
 
 class UlasanTulisView(APIView):
@@ -359,6 +382,17 @@ class MotifAdminListCreateView(ListCreateAPIView):
         return super().create(request, *args, **kwargs)
 
 
+@extend_schema(
+    parameters=[
+        OpenApiParameter(
+            name="jenis",
+            type=str,
+            enum=list(AtributProduk.Jenis.values),
+            required=False,
+            description="Filter atribut berdasarkan jenis.",
+        )
+    ]
+)
 class AtributAdminListCreateView(ListCreateAPIView):
     permission_classes = [IsAdmin]
     serializer_class = AtributAdminSerializer
@@ -647,10 +681,39 @@ class LabelCetakView(APIView):
         return response
 
 
+class UlasanPagination(PageNumberPagination):
+    page_size = 25
+    page_size_query_param = "per_halaman"
+    max_page_size = 200
+
+
+@extend_schema(parameters=[FilterUlasanSerializer])
 class UlasanAdminListView(ListAPIView):
     permission_classes = [IsAdmin]
     queryset = Ulasan.objects.select_related("produk", "user")
     serializer_class = UlasanAdminSerializer
+    pagination_class = UlasanPagination
+
+    def get_queryset(self):
+        f = FilterUlasanSerializer(data=self.request.query_params)
+        f.is_valid(raise_exception=True)
+        p = f.validated_data
+        qs = super().get_queryset()
+
+        if q := p.get("q"):
+            qs = qs.filter(
+                Q(user__nama_lengkap__icontains=q)
+                | Q(user__email__icontains=q)
+                | Q(teks__icontains=q)
+                | Q(produk__nama__icontains=q)
+            )
+        if produk := p.get("produk"):
+            qs = qs.filter(produk__slug=produk)
+        if rating := p.get("rating"):
+            qs = qs.filter(rating=rating)
+        if tampil := p.get("tampil"):
+            qs = qs.filter(tampil=tampil == "true")
+        return qs.order_by("-dibuat", "-id")
 
 
 class UlasanAdminDetailView(RetrieveUpdateAPIView):

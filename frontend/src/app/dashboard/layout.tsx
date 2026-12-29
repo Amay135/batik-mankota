@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { MenuDasbor } from "@/components/dasbor/menu-dasbor";
+import { LoncengNotifikasi } from "@/components/fitur/lonceng-notifikasi";
 import { PenyediaQuery } from "@/components/dasbor/penyedia-query";
 import { TombolKeluar } from "@/components/dasbor/tombol-keluar";
 import { requireRole } from "@/lib/api-server";
@@ -20,6 +21,7 @@ export default async function LayoutDasbor({ children }: { children: React.React
           <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between px-6 md:px-8">
             <Link href="/dashboard" className="font-serif text-lg">Mankota</Link>
             <div className="flex items-center gap-3">
+              <LoncengNotifikasi />
               <span className="hidden text-[11.5px] text-dash-text-muted sm:inline">
                 {pengguna.nama_lengkap || pengguna.email}
               </span>

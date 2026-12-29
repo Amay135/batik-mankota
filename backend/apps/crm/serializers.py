@@ -126,6 +126,10 @@ class RingkasanPelangganSerializer(serializers.Serializer):
 
 class FilterPelangganSerializer(serializers.Serializer):
     q = serializers.CharField(required=False, allow_blank=True)
+    # Segmentasi perilaku berbasis data nyata: sudah / belum pernah bertransaksi.
+    segmentasi = serializers.ChoiceField(
+        choices=["bertransaksi", "belum"], required=False, allow_blank=True
+    )
     sortir = serializers.ChoiceField(
         choices=list(SORTIR), required=False, default="nama"
     )

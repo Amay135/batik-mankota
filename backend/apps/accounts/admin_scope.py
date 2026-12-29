@@ -283,10 +283,16 @@ def _laporan(path, rujukan):
 
 
 ADMIN_CAPABILITIES += [
-    _laporan("penjualan/", "PRD F-FIN-05 (laporan penjualan)"),
+    _laporan("penjualan/", "PRD F-FIN-05 (laporan penjualan online)"),
+    _laporan(
+        "penjualan-gabungan/",
+        "PRD F-FIN-05 (laporan penjualan POS + online, HPP & laba kotor)",
+    ),
     _laporan("produk-terlaris/", "PRD F-FIN-05 (produk terlaris)"),
     _laporan("nilai-stok/", "PRD F-FIN-05 (nilai persediaan)"),
     _laporan("stok-menipis/", "PRD F-FIN-05 (stok menipis)"),
+    _laporan("shift/", "PRD F-FIN-03; F-POS-04 (rekonsiliasi shift kasir)"),
+    _laporan("shift/<int:pk>/", "PRD F-FIN-03; F-POS-04 (detail rekonsiliasi shift)"),
     _laporan("<str:nama>/ekspor/", "PRD F-FIN-06 (ekspor laporan)"),
 ]
 
@@ -356,8 +362,21 @@ ADMIN_CAPABILITIES += [
     _karyawan("karyawan/", "POST", roles=("admin",)),
     _karyawan("karyawan/<int:pk>/", "PATCH", roles=("admin",)),
     _karyawan("absensi/", "GET", roles=("admin", "kasir")),
+    _karyawan("absensi/saya/", "GET", roles=("admin", "kasir")),
     _karyawan("absensi/masuk/", "POST", roles=("admin", "kasir")),
     _karyawan("absensi/pulang/", "POST", roles=("admin", "kasir")),
+    # Manajemen karyawan & monitoring absensi khusus admin (dashboard).
+    _karyawan("kelola/karyawan/", "GET", roles=("admin",)),
+    _karyawan("kelola/karyawan/", "POST", roles=("admin",)),
+    _karyawan("kelola/karyawan/jabatan/", "GET", roles=("admin",)),
+    _karyawan("kelola/karyawan/<int:pk>/", "GET", roles=("admin",)),
+    _karyawan("kelola/karyawan/<int:pk>/", "PATCH", roles=("admin",)),
+    _karyawan("kelola/absensi/", "GET", roles=("admin",)),
+    _karyawan("kelola/absensi/", "POST", roles=("admin",)),
+    _karyawan("kelola/absensi/ringkasan/", "GET", roles=("admin",)),
+    _karyawan("kelola/absensi/rekap/", "GET", roles=("admin",)),
+    _karyawan("kelola/absensi/<int:pk>/", "GET", roles=("admin",)),
+    _karyawan("kelola/absensi/<int:pk>/", "PATCH", roles=("admin",)),
 ]
 
 
@@ -374,7 +393,25 @@ def _shift(path, method):
     }
 
 
+def _transaksi_pos(path, method):
+    # ADM-20: transaksi POS (PRD F-POS-01, F-POS-02, F-POS-03, F-POS-06).
+    return {
+        "id": "ADM-20",
+        "rujukan": "PRD F-POS-01; F-POS-02; F-POS-03; F-POS-06",
+        "fase": 2,
+        "method": method,
+        "path": f"/api/v1/kasir/{path}",
+        "roles": ("admin", "kasir"),
+        "requires_2fa": True,
+    }
+
+
 ADMIN_CAPABILITIES += [
+    _transaksi_pos("produk/", "GET"),
+    _transaksi_pos("transaksi/", "GET"),
+    _transaksi_pos("transaksi/", "POST"),
+    _transaksi_pos("transaksi/<str:nomor>/", "GET"),
+    _transaksi_pos("transaksi/<str:nomor>/struk/", "GET"),
     _shift("shift/", "GET"),
     _shift("shift/", "POST"),
     _shift("shift/<int:pk>/", "PATCH"),
@@ -478,4 +515,26 @@ ADMIN_CAPABILITIES += [
         "roles": ("admin", "kasir"),
         "requires_2fa": True,
     }
+]
+
+
+def _pesanan_admin(path, method):
+    # ADM-33: dashboard pesanan marketplace (daftar, detail, ringkasan, proses).
+    return {
+        "id": "ADM-33",
+        "rujukan": "PRD F-EC-05; dashboard pesanan marketplace",
+        "fase": 2,
+        "method": method,
+        "path": f"/api/v1/admin/pesanan/{path}",
+        "roles": ("admin",),
+        "requires_2fa": True,
+    }
+
+
+ADMIN_CAPABILITIES += [
+    _pesanan_admin("", "GET"),
+    _pesanan_admin("ringkasan/", "GET"),
+    _pesanan_admin("<str:nomor>/", "GET"),
+    _pesanan_admin("<str:nomor>/proses/", "POST"),
+    _pesanan_admin("<str:nomor>/refund/", "POST"),
 ]

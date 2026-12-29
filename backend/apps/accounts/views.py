@@ -1,8 +1,9 @@
 from django.contrib.auth import logout
-from django.middleware.csrf import get_token
+from django.middleware.csrf import get_token, rotate_token
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework import status
+from rest_framework.authentication import SessionAuthentication
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
@@ -31,6 +32,19 @@ from .serializers import (
 from .throttling import AuthRateThrottle, IpScopedRateThrottle
 
 
+class CsrfWajib(SessionAuthentication):
+    """CSRF wajib untuk endpoint anonim (masuk/daftar).
+
+    `SessionAuthentication` melewati pemeriksaan CSRF bila belum ada user login, dan
+    `authentication_classes = []` melewatinya sepenuhnya. Kelas ini selalu memeriksa
+    token + Origin tanpa mengautentikasi sesi yang mungkin masih menempel.
+    """
+
+    def authenticate(self, request):
+        self.enforce_csrf(request)
+        return None
+
+
 class CsrfView(APIView):
     """Memasang cookie csrftoken; dipanggil frontend sebelum request POST pertama."""
 
@@ -39,12 +53,14 @@ class CsrfView(APIView):
 
     @extend_schema(responses=CsrfSerializer)
     def get(self, request):
+        # Selalu terbitkan token baru agar klien yang tokennya basi (403 CSRF) bisa pulih.
+        rotate_token(request)
         return Response({"csrf": get_token(request)})
 
 
 class RegisterView(APIView):
     permission_classes = [AllowAny]
-    authentication_classes = []
+    authentication_classes = [CsrfWajib]
     throttle_classes = [AuthRateThrottle]
     throttle_scope = "auth"
 
@@ -62,7 +78,7 @@ class RegisterView(APIView):
 
 class LoginView(APIView):
     permission_classes = [AllowAny]
-    authentication_classes = []
+    authentication_classes = [CsrfWajib]
     throttle_classes = [AuthRateThrottle]
     throttle_scope = "auth"
 
@@ -153,7 +169,12 @@ class ResetPasswordView(APIView):
         akun = _akun_staff(pk)
         s = ResetPasswordSerializer(data=request.data, context={"user": akun})
         s.is_valid(raise_exception=True)
-        services.reset_password(akun, s.validated_data["password"])
+        services.reset_password(
+            akun,
+            s.validated_data["password"],
+            actor=request.user,
+            ip=services.client_ip(request),
+        )
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

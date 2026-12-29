@@ -359,6 +359,206 @@ def test_panduan_ukuran_dikelola_admin_dan_beraudit(admin, kategori):
     ]
 
 
+def _produk_lain(kategori, motif):
+    return Produk.objects.create(
+        nama="Selendang Kawung",
+        slug="selendang-kawung",
+        kategori=kategori,
+        teknik="cap",
+        motif=motif,
+        bentuk="selendang",
+        warna_utama="soga",
+        harga=200_000,
+    )
+
+
+def test_admin_list_dan_detail_memuat_nama_pelanggan_dan_produk(admin_client, produk):
+    user = _pelanggan("nama@mankota.test", "Siti Aminah")
+    ulasan = Ulasan.objects.create(
+        produk=produk, user=user, rating=4, teks="Enak dipakai"
+    )
+    url = "/api/v1/katalog/kelola/ulasan/"
+
+    body = admin_client.get(url).json()
+    assert body["count"] == 1
+    item = body["results"][0]
+    assert item["produk"] == produk.slug
+    assert item["nama_produk"] == "Kemeja Parang"
+    assert item["pengguna"] == "nama@mankota.test"
+    assert item["nama_pengguna"] == "Siti Aminah"
+    assert item["diperbarui"]
+
+    detail = admin_client.get(f"{url}{ulasan.pk}/").json()
+    assert detail["nama_pengguna"] == "Siti Aminah"
+    assert detail["nama_produk"] == "Kemeja Parang"
+
+
+def test_nama_pelanggan_kosong_diganti_pelanggan(admin_client, produk):
+    user = _pelanggan("kosong@mankota.test", "")
+    Ulasan.objects.create(produk=produk, user=user, rating=5)
+
+    item = admin_client.get("/api/v1/katalog/kelola/ulasan/").json()["results"][0]
+    assert item["nama_pengguna"] == "Pelanggan"
+
+
+@pytest.fixture
+def dua_ulasan(produk, kategori, motif):
+    lain = _produk_lain(kategori, motif)
+    satu = Ulasan.objects.create(
+        produk=produk,
+        user=_pelanggan("rina@mankota.test", "Rina Wulandari"),
+        rating=5,
+        teks="Jahitan rapi",
+        tampil=True,
+    )
+    dua = Ulasan.objects.create(
+        produk=lain,
+        user=_pelanggan("budi@mankota.test", "Budi Santoso"),
+        rating=3,
+        teks="Warna pudar",
+        tampil=False,
+    )
+    return satu, dua
+
+
+def test_filter_q_mencari_nama_email_teks_dan_produk(admin_client, dua_ulasan):
+    satu, dua = dua_ulasan
+    url = "/api/v1/katalog/kelola/ulasan/"
+
+    for q, harapan in (
+        ("rina", [satu.pk]),
+        ("budi@mankota", [dua.pk]),
+        ("jahitan", [satu.pk]),
+        ("selendang", [dua.pk]),
+        ("tidak-ada", []),
+    ):
+        body = admin_client.get(url, {"q": q}).json()
+        assert [u["id"] for u in body["results"]] == harapan, q
+
+
+def test_filter_produk_rating_dan_tampil(admin_client, dua_ulasan):
+    satu, dua = dua_ulasan
+    url = "/api/v1/katalog/kelola/ulasan/"
+
+    for params, harapan in (
+        ({"produk": "selendang-kawung"}, [dua.pk]),
+        ({"rating": "5"}, [satu.pk]),
+        ({"rating": "3"}, [dua.pk]),
+        ({"tampil": "true"}, [satu.pk]),
+        ({"tampil": "false"}, [dua.pk]),
+    ):
+        body = admin_client.get(url, params).json()
+        assert [u["id"] for u in body["results"]] == harapan, params
+
+    assert admin_client.get(url, {"rating": "9"}).status_code == 400
+    assert admin_client.get(url, {"tampil": "ya"}).status_code == 400
+
+
+def test_pagination_ulasan_admin(admin_client, produk):
+    jumlah = 205
+    User.objects.bulk_create(
+        [
+            User(email=f"pembeli{i}@mankota.test", nama_lengkap=f"Pembeli {i}")
+            for i in range(jumlah)
+        ]
+    )
+    users = list(User.objects.filter(email__startswith="pembeli").order_by("id"))
+    Ulasan.objects.bulk_create(
+        [Ulasan(produk=produk, user=user, rating=5) for user in users]
+    )
+    url = "/api/v1/katalog/kelola/ulasan/"
+    urutan = list(
+        Ulasan.objects.order_by("-dibuat", "-id").values_list("id", flat=True)
+    )
+
+    halaman1 = admin_client.get(url).json()
+    assert halaman1["count"] == jumlah
+    assert [u["id"] for u in halaman1["results"]] == urutan[:25]
+    assert halaman1["next"] is not None
+    assert halaman1["previous"] is None
+
+    halaman2 = admin_client.get(url, {"page": 2}).json()
+    assert [u["id"] for u in halaman2["results"]] == urutan[25:50]
+    assert halaman2["previous"] is not None
+    assert halaman2["next"] is not None
+
+    per_lima = admin_client.get(url, {"per_halaman": 5}).json()
+    assert len(per_lima["results"]) == 5
+
+    maks = admin_client.get(url, {"per_halaman": 500}).json()
+    assert len(maks["results"]) == 200
+    assert maks["next"] is not None
+
+
+def test_akses_kelola_ulasan_per_role(admin, kasir_client, produk):
+    ulasan = Ulasan.objects.create(
+        produk=produk, user=_pelanggan("akses@mankota.test"), rating=5
+    )
+    list_url = "/api/v1/katalog/kelola/ulasan/"
+    detail_url = f"{list_url}{ulasan.pk}/"
+
+    tamu = APIClient()
+    assert tamu.get(list_url).status_code == 401
+    assert tamu.get(detail_url).status_code == 401
+
+    for client in (_masuk(_pelanggan("biasa@mankota.test")), kasir_client):
+        assert client.get(list_url).status_code == 403
+        assert client.get(detail_url).status_code == 403
+
+    belum_2fa = _masuk(admin)
+    assert belum_2fa.get(list_url).status_code == 403
+    assert belum_2fa.get(detail_url).status_code == 403
+
+    terverifikasi = _verified(admin)
+    assert terverifikasi.get(list_url).status_code == 200
+    assert terverifikasi.get(detail_url).status_code == 200
+
+
+def test_admin_tidak_bisa_mengubah_rating_atau_teks(admin_client, produk):
+    ulasan = Ulasan.objects.create(
+        produk=produk,
+        user=_pelanggan("readonly@mankota.test"),
+        rating=4,
+        teks="Asli",
+    )
+    url = f"/api/v1/katalog/kelola/ulasan/{ulasan.pk}/"
+    data = {"rating": 1, "teks": "Diubah", "tampil": True}
+
+    for method in ("patch", "put"):
+        response = getattr(admin_client, method)(url, data, format="json")
+        assert response.status_code == 200
+        assert response.json()["rating"] == 4
+        assert response.json()["teks"] == "Asli"
+
+    ulasan.refresh_from_db()
+    assert ulasan.rating == 4
+    assert ulasan.teks == "Asli"
+
+
+def test_moderasi_nilai_sama_tidak_duplikat_dan_hitung_ulang(admin_client, produk):
+    ulasan = Ulasan.objects.create(
+        produk=produk, user=_pelanggan("modul@mankota.test"), rating=5
+    )
+    url = f"/api/v1/katalog/kelola/ulasan/{ulasan.pk}/"
+    aksi = AuditLog.Action.REVIEW_MODERATE
+
+    assert admin_client.patch(url, {"tampil": True}, format="json").status_code == 200
+    assert not AuditLog.objects.filter(action=aksi).exists()
+
+    assert admin_client.patch(url, {"tampil": False}, format="json").status_code == 200
+    assert admin_client.patch(url, {"tampil": False}, format="json").status_code == 200
+    assert AuditLog.objects.filter(action=aksi).count() == 1
+    produk.refresh_from_db()
+    assert produk.jumlah_ulasan == 0
+    assert produk.rating == Decimal("0.0")
+
+    assert admin_client.patch(url, {"tampil": True}, format="json").status_code == 200
+    assert AuditLog.objects.filter(action=aksi).count() == 2
+    produk.refresh_from_db()
+    assert produk.jumlah_ulasan == 1
+    assert produk.rating == Decimal("5.0")
+
+
 def test_cache_katalog_naik_saat_ulasan_dan_panduan_berubah(produk, kategori):
     versi = services.versi_katalog()
     Ulasan.objects.create(

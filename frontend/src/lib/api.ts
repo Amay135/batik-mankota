@@ -21,7 +21,7 @@ export function galatPerField(err: unknown): Record<string, string> {
   if (!(err instanceof ApiError)) return {};
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(err.data)) {
-    if (k === "detail" || k === "non_field_errors") continue;
+    if (["detail", "non_field_errors", "code", "message", "details"].includes(k)) continue;
     out[k] = Array.isArray(v) ? String(v[0]) : String(v);
   }
   return out;
@@ -43,28 +43,45 @@ function baca(nama: string) {
   return document.cookie.split("; ").find((c) => c.startsWith(nama + "="))?.split("=")[1];
 }
 
-async function csrf() {
-  let t = baca("csrftoken");
+async function csrf(paksa = false) {
+  let t = paksa ? undefined : baca("csrftoken");
   if (!t) {
+    // Backend merotasi token di endpoint ini sehingga cookie basi ikut diperbarui.
     await fetch("/api/v1/auth/csrf/", { credentials: "same-origin" });
     t = baca("csrftoken");
   }
   return t ?? "";
 }
 
-export async function api<T>(path: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {
+function galatCsrf(data: unknown) {
+  const detail = (data as { detail?: unknown } | null)?.detail;
+  return typeof detail === "string" && /csrf/i.test(detail);
+}
+
+export async function api<T>(path: string, opts: { method?: string; body?: unknown; headers?: Record<string, string> } = {}): Promise<T> {
   const method = opts.method ?? "GET";
-  const headers: Record<string, string> = { Accept: "application/json" };
   // FormData mengatur Content-Type (termasuk boundary) sendiri.
   const multipart = opts.body instanceof FormData;
-  if (opts.body !== undefined && !multipart) headers["Content-Type"] = "application/json";
-  if (method !== "GET") headers["X-CSRFToken"] = await csrf();
-  const res = await fetch(`/api/v1${path}`, {
-    method,
-    headers,
-    credentials: "same-origin",
-    body: opts.body === undefined ? undefined : multipart ? (opts.body as FormData) : JSON.stringify(opts.body),
-  });
+  const kirim = (token: string) => {
+    const headers: Record<string, string> = { Accept: "application/json" };
+    if (opts.body !== undefined && !multipart) headers["Content-Type"] = "application/json";
+    if (method !== "GET") headers["X-CSRFToken"] = token;
+    Object.assign(headers, opts.headers);
+    return fetch(`/api/v1${path}`, {
+      method,
+      headers,
+      credentials: "same-origin",
+      body: opts.body === undefined ? undefined : multipart ? (opts.body as FormData) : JSON.stringify(opts.body),
+    });
+  };
+  let res = await kirim(method !== "GET" ? await csrf() : "");
+  if (method !== "GET" && res.status === 403) {
+    const cek = await res.clone().json().catch(() => ({}));
+    if (galatCsrf(cek)) {
+      // Token basi: segarkan sekali saja, jangan pernah retry berulang.
+      res = await kirim(await csrf(true));
+    }
+  }
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {

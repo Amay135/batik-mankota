@@ -108,14 +108,14 @@ Test stok dan konkurensi wajib berjalan di PostgreSQL, bukan SQLite.
 
 ```bash
 cd frontend
-npm run lint
-npm run typecheck
-npm test
+npm run typecheck       # lint juga alias tsc --noEmit (ESLint belum terpasang)
+npm test                # Vitest
+npm run build           # build produksi Next.js
 ```
 
 Alur end-to-end (opsional sebelum rilis): `npm run e2e`.
 
-Kedua sisi harus hijau sebelum PR diminta review.
+Kedua sisi harus hijau sebelum PR diminta review. Sinkronisasi tipe API dicek otomatis oleh job CI `api-contract` (membandingkan hasil generate di file sementara dengan `frontend/src/types/api.d.ts`); jalankan `cd frontend && npm run gen:api` setiap kali API berubah. Job CI juga menjalankan PostgreSQL service, `manage.py check`, `ruff check`, `makemigrations --check --dry-run`, `pytest`, `npm ci`, typecheck, Vitest, dan production build. Pemeriksaan yang belum berjalan di CI: Playwright E2E, `bandit`, `npm audit`, `ruff format --check`, dan uji layanan nyata Midtrans/Biteship/SMTP (tetap manual; lihat `docs/DEPLOYMENT.md`).
 
 ## Aturan migrasi Django
 

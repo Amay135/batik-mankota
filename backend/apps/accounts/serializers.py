@@ -29,6 +29,15 @@ class UserSerializer(serializers.ModelSerializer):
         request = self.context.get("request")
         return bool(request and request.session.get(ADMIN_2FA_SESSION_KEY) == obj.pk)
 
+    def validate_email(self, value):
+        value = value.strip().lower()
+        qs = User.objects.filter(email__iexact=value)
+        if self.instance is not None:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError("Email ini sudah terdaftar.")
+        return value
+
 
 class AkunAdminSerializer(serializers.ModelSerializer):
     class Meta:
@@ -102,6 +111,9 @@ class RegisterSerializer(serializers.Serializer):
         if User.objects.filter(email=value).exists():
             raise serializers.ValidationError("Email ini sudah terdaftar.")
         return value
+
+    def validate_whatsapp(self, value):
+        return _cek_whatsapp(value)
 
     def validate(self, attrs):
         password_validation.validate_password(attrs["password"])

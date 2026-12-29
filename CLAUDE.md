@@ -12,7 +12,7 @@ Bahasa UI/produk: **Bahasa Indonesia**. Kode, nama variabel, commit: **bahasa In
 
 ## Stack
 
-- **Backend (`backend/`)**: Python 3.12 · Django 5 · Django REST Framework · drf-spectacular · auth sesi Django + CSRF · PostgreSQL 16 · Celery + Redis · pytest-django.
+- **Backend (`backend/`)**: Python 3.12 · Django 5 · Django REST Framework · drf-spectacular · auth sesi Django + CSRF · PostgreSQL 16 · Redis (cache/throttle) · pytest-django.
 - **Frontend (`frontend/`)**: Next.js 15 (App Router) · TypeScript · React 19 · Tailwind CSS · shadcn/ui · TanStack Query · React Hook Form + Zod · openapi-typescript · Vitest · Playwright.
 - **Infra**: Docker Compose · Nginx/Caddy · Cloudflare · GitHub Actions.
 
@@ -20,7 +20,7 @@ Bahasa UI/produk: **Bahasa Indonesia**. Kode, nama variabel, commit: **bahasa In
 
 ```
 backend/
-  config/              settings (base/dev/prod), urls, celery
+  config/              settings (base/dev/prod), urls, cache (Redis aman saat Redis mati)
   apps/accounts/       User kustom, role, auth cookie, 2FA
   apps/catalog/        Product, Variant (SKU, barcode, qr_token lama)
   apps/inventory/      Stock, StockMovement, reservasi, opname   ← INTI STOK
@@ -31,11 +31,12 @@ backend/
   apps/crm/            customer, member, poin, voucher
   apps/reports/        laporan & ekspor
   apps/audit/          audit log
+  apps/notifications/  notifikasi internal (idempoten, email opsional via SMTP)
 frontend/src/
   app/(publik)/        landing, katalog, produk/[slug], q/[token]
   app/(auth)/          masuk, daftar, verifikasi-2fa
   app/(akun)/          koleksi, produk/[slug], checkout, pesanan   [user]
-  app/kasir/           POS (belum dibangun)                          [kasir, admin]
+  app/kasir/           POS terintegrasi backend (katalog, transaksi, struk, shift) [kasir, admin]
   app/dashboard/       akun, audit, stok, pengadaan, keuangan, laporan, pelanggan  [admin]
   components/ lib/ types/api.d.ts (DIGENERATE, jangan diedit)
 docs/                  PRD.md, ARSITEKTUR.md
@@ -59,8 +60,7 @@ cp .env.example .env
 python manage.py migrate
 python manage.py buat_admin
 python manage.py runserver                 # http://localhost:8000
-celery -A config worker -l info            # worker
-celery -A config beat -l info              # jadwal (kadaluarsa reservasi)
+python manage.py batalkan_pesanan_kedaluwarsa --ulangi --interval 300  # job kadaluarsa reservasi (cron/Task Scheduler menggantikan Celery beat)
 ruff check . && ruff format .
 pytest                                     # semua test
 pytest apps/inventory -k concurrency       # test konkurensi stok
@@ -107,11 +107,14 @@ npm run e2e            # Playwright (alur kasir & checkout)
 
 - Rupiah = **integer** (`BigIntegerField`/`Decimal` 0 desimal). Jangan `float` (backend maupun frontend).
 - Snapshot `unit_price` dan `unit_cost` di `OrderItem` saat transaksi.
-- Endpoint pembuat order/pembayaran wajib header `Idempotency-Key` (unik).
+- Endpoint pembuat order/pembayaran wajib header `Idempotency-Key` (unik). Checkout online (`POST /pesanan/`) dan POS memakai `Pesanan.idempotency_key` yang sama dengan hash payload + channel berbeda: key sama + payload sama mengembalikan pesanan yang sama, payload berbeda = 409 `IDEMPOTENCY_KEY_KONFLIK`.
+- Pengiriman Biteship idempoten lewat penanda `biteship_order_id = "menunggu_biteship"` yang di-commit sebelum panggilan jaringan; hasil ambigu (timeout/5xx) mempertahankan penanda agar retry tidak membuat shipment kedua.
 - Webhook payment: verifikasi signature, idempoten, cek ulang status ke gateway.
 - Transaksi tidak di-hard-delete; pakai status `VOID`/`CANCELLED`.
 - Zona waktu `Asia/Jakarta`, simpan UTC di DB (`USE_TZ = True`).
 - Total, diskon, dan pajak **dihitung di backend**; angka di frontend hanya tampilan.
+- Laporan penjualan gabungan memakai satu sumber `orders.Pesanan` (POS + online). Omzet = `SUM(total)` transaksi lunas (`dibayar`/`diproses`/`dikirim`/`selesai`); belum dibayar/dibatalkan bukan omzet. Omzet produk = `Σ harga × jumlah` snapshot; HPP = `Σ unit_cost × jumlah` snapshot; laba kotor = omzet produk − HPP; ongkir tidak masuk pendapatan produk. Pembayaran online (Midtrans) selalu dipisah dari metode POS.
+- Rekonsiliasi shift POS: kas seharusnya = modal awal + tunai − `CashExpense`; selisih = `counted_cash` − kas seharusnya. QRIS/transfer bukan uang tunai; transaksi online tidak masuk shift. Shift tertutup tidak boleh diubah/ditambah transaksi. Rekap shift wajib satu sumber (`apps/pos/selectors.py:rekap_shift_batch`) untuk kasir, laporan admin, dan respons tutup; frontend tidak menghitung ulang total. Kasir hanya boleh mengelola shift miliknya (`opened_by`/`employee.user`), admin terverifikasi boleh semua; tutup shift hanya menerima `uang_aktual` non-negatif.
 
 ## Aturan Wajib: Gating Katalog
 
@@ -134,7 +137,8 @@ npm run e2e            # Playwright (alur kasir & checkout)
 - Auth = **sesi Django**, bukan JWT. Cookie `sessionid` `HttpOnly; Secure; SameSite=Lax` (domain `.mankota.id` lewat `COOKIE_DOMAIN`). Tidak ada access/refresh token; token **tidak** boleh di `localStorage`/`sessionStorage`.
 - **CSRF wajib** untuk metode non-GET: `GET /api/v1/auth/csrf/` memasang cookie `csrftoken`, frontend mengirim header `X-CSRFToken`. Fetch dari browser memakai `credentials: "include"`. `CSRF_TRUSTED_ORIGINS` dibaca dari env; produksi wajib mengisi origin https.
 - 2FA admin memakai TOTP sendiri (`backend/apps/accounts/totp.py`): 6 digit, langkah 30 detik. Verifikasi terikat sesi dan **diulang setiap login**; batas 12 jam. Jangan memakai `django-otp`/`django-axes`.
-- Throttle DRF (cache) 10/menit untuk login, daftar, reset password; 5/menit untuk 2FA; lockout 5 kode salah → kunci 15 menit. Redis **wajib** di produksi agar efektif lintas worker.
+- Throttle DRF (cache) 10/menit untuk login, daftar, reset password; 5/menit untuk 2FA; lockout 5 kode salah → kunci 15 menit; endpoint provider eksternal (ongkir/keranjang/checkout/snap/sinkron/pembatalan/lacak/pengiriman) dibatasi per pengguna/IP, webhook tidak di-throttle. Redis **wajib** di produksi (`config.settings.prod` menolak `REDIS_URL` kosong). Jika Redis mati: cache publik fail-open, tetapi login/daftar/reset password/2FA/lockout/throttle provider eksternal fail-closed `503 CACHE_KEAMANAN_TIDAK_TERSEDIA`; saat Redis pulih otomatis aktif kembali. `config.settings.prod` juga menolak `DATABASE_URL` non-PostgreSQL, `ALLOWED_HOSTS` kosong/`*`, `CSRF_TRUSTED_ORIGINS`/`CORS_ALLOWED_ORIGINS` tidak https/`*`, dan `SITE_URL` bukan https publik. Log memakai `LOG_LEVEL` + header `X-Request-ID`; jangan catat secret, token, kartu, atau email/PII berlebihan. Reset password admin mencabut semua sesi akun target.
+- `TRUST_PROXY_HEADERS=False` default; set `True` hanya di belakang reverse proxy tepercaya agar `X-Forwarded-For` dipakai untuk throttle dan IP audit.
 - CORS: hanya origin frontend dengan credentials; jangan `*`.
 - Server Components meneruskan cookie ke API lewat `cookies()`; halaman terautentikasi `cache: "no-store"`.
 - `NEXT_PUBLIC_*` terlihat publik: **jangan isi rahasia**. Rahasia hanya di backend/`.env`.
@@ -143,6 +147,11 @@ npm run e2e            # Playwright (alur kasir & checkout)
 - Upload foto: whitelist tipe & ukuran, proses ulang dengan Pillow.
 - Jangan log password, token, atau data kartu. Jangan commit `.env`, kunci API, data pelanggan asli.
 - Tindakan sensitif (ubah harga, penyesuaian stok, void/retur, ubah role) → `audit_log`.
+
+## Aturan Wajib: Notifikasi & Ekspor
+- Notifikasi dibuat hanya dari service backend, idempoten per `(user, key)`, lewat `apps/notifications/services.py`; kegagalannya tidak boleh membatalkan transaksi (savepoint + try/except). Email hanya bila `EMAIL_HOST` terisi dan dikirim `on_commit`; jangan klaim WhatsApp/SMS/push aktif.
+- Ekspor laporan memakai `/laporan/{nama}/ekspor/?format=csv|xlsx|pdf` dengan selector laporan yang sama dengan dashboard; jangan menghitung ulang rumus di frontend. `?format=` aman karena `URL_FORMAT_OVERRIDE` DRF dinonaktifkan.
+- Katalog kasir memakai `GET /kasir/produk/` (produk & varian aktif, stok tersedia); frontend POS tidak boleh memakai data produk/total statis atau localStorage sebagai sumber transaksi.
 
 ## Barcode Code 128 & QR Lama
 
@@ -164,7 +173,7 @@ npm run e2e            # Playwright (alur kasir & checkout)
 ## Konvensi Frontend
 
 - TypeScript `strict`. Tanpa `any` kecuali dengan alasan di komentar.
-- Halaman publik/SEO: Server Components dengan ISR (`revalidate` + tag `catalog`). Interaksi dinamis (kasir, keranjang, dashboard): Client Components + TanStack Query.
+- Halaman publik/SEO: Server Components (`cache: "no-store"` meneruskan cookie); cache 60 detik untuk tamu ada di backend (versi katalog, invalidasi lewat signal). Interaksi dinamis (kasir, keranjang, dashboard): Client Components dengan state lokal/fetch; `QueryClientProvider` tersedia di dashboard (hook query belum dipakai). Validasi utama di backend (Zod belum dipakai di komponen).
 - Komponen UI dari shadcn/ui di `components/ui`; komponen fitur di `components/fitur`. Style dengan Tailwind, tanpa CSS inline acak.
 - Format Rupiah lewat satu helper (`lib/format.ts`), tanpa float.
 - Layar kasir: besar, ramah sentuh, pintasan keyboard, fokus input otomatis untuk scanner.
@@ -192,7 +201,7 @@ npm run e2e            # Playwright (alur kasir & checkout)
 4. Fitur lintas lapisan: kerjakan backend (model → service → serializer → view → test) lebih dulu, `gen:api`, lalu frontend.
 5. Jalankan `ruff`/`pytest` (backend) dan `lint`/`typecheck`/`test` (frontend) pada bagian yang diubah sebelum menyatakan selesai.
 6. Jika persyaratan tidak jelas atau bertentangan dengan PRD, tanyakan; jangan menebak aturan bisnis.
-7. Perbarui `docs/PRD.md`/`docs/ARSITEKTUR.md` bila keputusan berubah.
+7. Perbarui `docs/PRD.md`/`docs/ARSITEKTUR.md` bila keputusan berubah. Panduan deployment/environment/rollback ada di `docs/DEPLOYMENT.md`; SOP backup/restore di `docs/BACKUP_RESTORE.md`.
 8. Pengguna adalah developer pemula: beri penjelasan singkat mengapa, bukan hanya apa; pilih solusi sederhana dan mudah dirawat.
 
 ## Jangan Dilakukan
@@ -206,7 +215,7 @@ npm run e2e            # Playwright (alur kasir & checkout)
 - Hard delete transaksi, ledger stok, atau audit log.
 - Mengedit `frontend/src/types/api.d.ts` manual.
 - Menambah stok dari Purchase Order tanpa penerimaan yang valid.
-- Menghitung laba kotor/arus kas dari data yang belum tersedia; tampilkan status belum tersedia.
+- Mengarang HPP/laba kotor: laba kotor hanya dari snapshot `ItemPesanan.unit_cost`; snapshot 0 ditandai belum lengkap dan tidak diganti `Varian.harga_beli` saat ini. Arus kas tetap belum tersedia.
 - Membuat ulang atau mengubah `Variant.barcode` yang sudah ada.
 - Menambah dependensi besar tanpa alasan jelas.
 

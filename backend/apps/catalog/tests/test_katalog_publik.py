@@ -4,7 +4,14 @@ from rest_framework.test import APIClient
 
 from apps.accounts.models import User
 from apps.catalog import services
-from apps.catalog.models import Kategori, Motif, Produk, Varian
+from apps.catalog.models import (
+    AtributProduk,
+    Kategori,
+    Motif,
+    Produk,
+    Ulasan,
+    Varian,
+)
 from apps.catalog.views import KatalogPagination
 from apps.inventory.services import add_stock
 
@@ -17,6 +24,12 @@ TERLARANG_TAMU = (
     "jumlah_ulasan",
     "bahan_detail",
     "perawatan",
+    "cerita_judul",
+    "cerita_isi",
+    "panduan_ukuran",
+    "ulasan",
+    "terkait",
+    "tersedia",
 )
 
 
@@ -239,6 +252,130 @@ def test_endpoint_motif_publik(tamu, kategori, motif, produk):
     assert body["total"] == 1
     item = next(m for m in body["motif"] if m["slug"] == motif.slug)
     assert item["jumlah"] == 1
+
+
+def test_ulasan_tersembunyi_tidak_muncul_di_detail(tamu, produk, varian):
+    Ulasan.objects.create(
+        produk=produk,
+        user=_pelanggan("tampil@mankota.test"),
+        rating=5,
+        teks="Tampil",
+        tampil=True,
+    )
+    Ulasan.objects.create(
+        produk=produk,
+        user=_pelanggan("sembunyi@mankota.test"),
+        rating=1,
+        teks="Sembunyi",
+        tampil=False,
+    )
+    assert "ulasan" not in tamu.get(f"/api/v1/katalog/produk/{produk.slug}/").json()
+    data = (
+        _masuk(_pelanggan("lihat@mankota.test"))
+        .get(f"/api/v1/katalog/produk/{produk.slug}/")
+        .json()
+    )
+    assert [u["teks"] for u in data["ulasan"]] == ["Tampil"]
+
+
+def test_tamu_melihat_deskripsi_dan_foto_tanpa_data_sensitif(tamu, produk, varian):
+    detail = tamu.get(f"/api/v1/katalog/produk/{produk.slug}/").json()
+    assert detail["deskripsi"]
+    assert set(detail) == {
+        "id",
+        "slug",
+        "nama",
+        "kategori",
+        "teknik",
+        "teknik_label",
+        "label",
+        "deskripsi_singkat",
+        "harga",
+        "unggulan",
+        "motif",
+        "bentuk",
+        "warna_utama",
+        "foto_utama",
+        "deskripsi",
+        "foto",
+    }
+
+
+def test_filter_ukuran_warna_mengabaikan_varian_nonaktif(tamu, produk, varian):
+    add_stock(varian.pk, 5)
+    assert tamu.get("/api/v1/katalog/produk/?warna=indigo").json()["jumlah"] == 1
+
+    varian.aktif = False
+    varian.save(update_fields=["aktif"])
+
+    assert tamu.get("/api/v1/katalog/produk/?warna=indigo").json()["jumlah"] == 0
+    assert tamu.get("/api/v1/katalog/produk/?ukuran=L").json()["jumlah"] == 0
+
+
+def test_teknik_kustom_memakai_nama_master_di_katalog_publik(tamu, kategori, motif):
+    AtributProduk.objects.create(
+        jenis=AtributProduk.Jenis.TEKNIK,
+        nama="Batik Printing",
+        slug="batik-printing",
+    )
+    produk = _produk(kategori, motif, slug="kemeja-printing", nama="Kemeja Printing")
+    produk.teknik = "batik-printing"
+    produk.save(update_fields=["teknik"])
+
+    kartu = tamu.get("/api/v1/katalog/produk/").json()["hasil"][0]
+    assert kartu["teknik_label"] == "Batik Printing"
+    assert kartu["label"].endswith("Batik Printing")
+
+    detail = tamu.get(f"/api/v1/katalog/produk/{produk.slug}/").json()
+    assert detail["teknik_label"] == "Batik Printing"
+
+
+def test_produk_non_batik_tidak_menampilkan_atribut_batik(tamu, kategori, motif):
+    produk = _produk(kategori, motif, slug="kemeja-katun", nama="Kemeja Katun")
+    produk.jenis = Produk.Jenis.NON_BATIK
+    produk.motif = None
+    produk.teknik = ""
+    produk.save(update_fields=["jenis", "motif", "teknik"])
+
+    detail = tamu.get(f"/api/v1/katalog/produk/{produk.slug}/").json()
+    assert detail["teknik_label"] == "Non-batik"
+    assert detail["label"].endswith("Non-batik")
+    assert detail["motif"] is None
+
+
+def test_qr_publik_mengembalikan_slug(tamu, produk, varian):
+    token = varian.qr_token
+    response = tamu.get(f"/api/v1/katalog/qr/{token}/")
+    assert response.status_code == 200
+    assert response.json() == {"slug": produk.slug}
+    varian.refresh_from_db()
+    assert varian.qr_token == token
+
+
+def test_qr_publik_tanpa_data_internal(produk, varian):
+    token = varian.qr_token
+    for client in (APIClient(), _masuk(_pelanggan())):
+        response = client.get(f"/api/v1/katalog/qr/{token}/")
+        assert response.json() == {"slug": produk.slug}
+        for terlarang in (b"stok", b"sku", b"barcode", b"harga_beli", b"qr_token"):
+            assert terlarang not in response.content
+
+
+def test_qr_publik_varian_nonaktif_atau_produk_nonaktif_404(tamu, produk, varian):
+    token = varian.qr_token
+    produk.aktif = False
+    produk.save(update_fields=["aktif"])
+    assert tamu.get(f"/api/v1/katalog/qr/{token}/").status_code == 404
+
+    produk.aktif = True
+    produk.save(update_fields=["aktif"])
+    varian.aktif = False
+    varian.save(update_fields=["aktif"])
+    assert tamu.get(f"/api/v1/katalog/qr/{token}/").status_code == 404
+
+
+def test_qr_publik_token_tidak_ada_404(tamu, db):
+    assert tamu.get("/api/v1/katalog/qr/tidak-ada/").status_code == 404
 
 
 def test_skema_paginasi_katalog_memakai_kunci_indonesia():

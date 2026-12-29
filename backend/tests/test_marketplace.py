@@ -6,7 +6,7 @@ from apps.accounts import totp
 from apps.accounts.models import User
 from apps.catalog.models import Varian
 from apps.catalog.serializers import status_stok
-from apps.inventory.models import Stock, StockMovement
+from apps.inventory.models import Stock, StockMovement, StockReservation
 from apps.orders import services as order_services
 from apps.orders.models import ItemKeranjang, ItemPesanan, Pesanan
 
@@ -16,6 +16,7 @@ ALAMAT = {
     "kecamatan": "Laweyan", "kode_pos": "57148",
     "kurir_kode": "jne", "layanan_kode": "reg",
 }
+KUNCI = {"Idempotency-Key": "uji-checkout"}
 
 
 def test_marketplace_wajib_login(seeded):
@@ -121,22 +122,24 @@ def test_keranjang_demo_sama_dengan_desain(client_login):
     assert all("stok" not in item["varian"] for item in r["item"])
 
 
-def test_checkout_mengurangi_stok_dan_kosongkan_keranjang(client_login):
+def test_checkout_mereservasi_stok_dan_kosongkan_keranjang(client_login):
     v = Varian.objects.get(sku="KM-001-ID-L")
-    stok = Stock.objects.get(variant=v).qty_on_hand
-    r = client_login.post("/api/v1/pesanan/", ALAMAT, format="json")
+    awal = Stock.objects.get(variant=v)
+    stok, terpesan = awal.qty_on_hand, awal.qty_reserved
+    r = client_login.post("/api/v1/pesanan/", ALAMAT, format="json", headers=KUNCI)
     assert r.status_code == 201, r.content
     d = r.json()
     assert d["status"] == "menunggu_pembayaran" and len(d["item"]) == 2
     # Nomor VA/metode baru terisi setelah pelanggan bayar lewat Midtrans.
     assert d["nomor_va"] == "" and d["kurir"] == "JNE Reguler" and d["ongkir"] == 10000
-    assert Stock.objects.get(variant=v).qty_on_hand == stok - 1
-    assert (
-        StockMovement.objects.filter(
-            variant=v, type=StockMovement.Type.ONLINE_OUT, ref_id=d["nomor"]
-        ).count()
-        == 1
-    )
+    stok_akhir = Stock.objects.get(variant=v)
+    assert stok_akhir.qty_on_hand == stok and stok_akhir.qty_reserved == terpesan + 1
+    assert StockReservation.objects.filter(
+        order_ref=d["nomor"], status=StockReservation.Status.ACTIVE, qty=1
+    ).exists()
+    assert not StockMovement.objects.filter(
+        variant=v, type=StockMovement.Type.ONLINE_OUT, ref_id=d["nomor"]
+    ).exists()
     assert client_login.get("/api/v1/keranjang/").json()["item"] == []
     assert client_login.get(f"/api/v1/pesanan/{d['nomor']}/").status_code == 200
 
@@ -144,7 +147,8 @@ def test_checkout_mengurangi_stok_dan_kosongkan_keranjang(client_login):
 def test_checkout_gagal_di_tengah_rollback_stok_dan_ledger(seeded, monkeypatch):
     user = User.objects.get(email="rina.wulandari@email.com")
     v = Varian.objects.get(sku="KM-001-ID-L")
-    stok_awal = Stock.objects.get(variant=v).qty_on_hand
+    awal = Stock.objects.get(variant=v)
+    stok_awal, terpesan_awal = awal.qty_on_hand, awal.qty_reserved
     gerak_awal = StockMovement.objects.filter(variant=v).count()
     pesanan_awal = Pesanan.objects.count()
     item_awal = ItemKeranjang.objects.filter(keranjang__user=user).count()
@@ -154,16 +158,19 @@ def test_checkout_gagal_di_tengah_rollback_stok_dan_ledger(seeded, monkeypatch):
 
     monkeypatch.setattr(ItemPesanan.objects, "create", gagal)
     with pytest.raises(RuntimeError):
-        order_services.buat_pesanan(user, ALAMAT)
+        order_services.buat_pesanan(user, ALAMAT, idempotency_key="uji-gagal")
 
-    assert Stock.objects.get(variant=v).qty_on_hand == stok_awal
+    akhir = Stock.objects.get(variant=v)
+    assert akhir.qty_on_hand == stok_awal and akhir.qty_reserved == terpesan_awal
     assert StockMovement.objects.filter(variant=v).count() == gerak_awal
     assert Pesanan.objects.count() == pesanan_awal
     assert ItemKeranjang.objects.filter(keranjang__user=user).count() == item_awal
 
 
 def test_pesanan_milik_orang_lain_tidak_bisa_dibuka(client_login):
-    nomor = client_login.post("/api/v1/pesanan/", ALAMAT, format="json").json()["nomor"]
+    nomor = client_login.post(
+        "/api/v1/pesanan/", ALAMAT, format="json", headers=KUNCI
+    ).json()["nomor"]
     c2 = APIClient()
     c2.post("/api/v1/auth/daftar/", {"email": "lain@email.com", "password": "rahasia-kuat-1", "nama_lengkap": "Lain"})
     assert c2.get(f"/api/v1/pesanan/{nomor}/").status_code == 404

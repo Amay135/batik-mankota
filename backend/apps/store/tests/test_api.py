@@ -2,6 +2,7 @@ import time
 from io import BytesIO
 
 import pytest
+from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, transaction
 from django.test import override_settings
@@ -22,6 +23,7 @@ URL = "/api/v1/pengaturan/"
 @pytest.fixture(autouse=True)
 def _media(tmp_path, settings):
     settings.MEDIA_ROOT = tmp_path
+    cache.clear()
 
 
 @pytest.fixture
@@ -132,6 +134,7 @@ def test_patch_parsial_tidak_mengubah_field_lain(admin_client):
         ({"nama_toko": "   "}, "nama_toko"),
         ({"email": "bukan-email"}, "email"),
         ({"telepon": "12ab"}, "telepon"),
+        ({"telepon": "abc"}, "telepon"),
         ({"hari_operasional": ["senin", "senin"]}, "hari_operasional"),
         ({"hari_operasional": ["hari-libur"]}, "hari_operasional"),
         ({"jam_buka": "08:00"}, "jam_buka"),
@@ -333,3 +336,65 @@ def test_public_endpoint_hanya_data_profil(admin_client):
     assert (
         client.post("/api/v1/pengaturan/publik/", {}, format="json").status_code == 405
     )
+
+
+def test_public_default_tanpa_login_saat_tabel_kosong(db):
+    response = APIClient().get("/api/v1/pengaturan/publik/")
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["nama_toko"] == "Batik Mankota"
+    assert data["logo_url"] is None
+    assert data["hari_operasional"] == []
+
+
+def test_public_mencerminkan_perubahan_admin_dan_tidak_mengekspos_internal(
+    admin_client,
+):
+    client = APIClient()
+    assert client.get("/api/v1/pengaturan/publik/").json()["nama_toko"] == (
+        "Batik Mankota"
+    )
+
+    admin_client.patch(
+        URL,
+        {
+            "nama_toko": "Batik Mankota Baru",
+            "deskripsi": "Batik pilihan.",
+            "alamat": "Jl. Baru 2",
+            "kota": "Klaten",
+            "provinsi": "Jawa Tengah",
+            "kode_pos": "57411",
+            "telepon": "081234567890",
+            "email": "baru@mankota.test",
+            "jam_buka": "09:00",
+            "jam_tutup": "17:00",
+            "hari_operasional": ["senin", "rabu"],
+            "pengumuman": "Tutup hari Minggu.",
+        },
+        format="json",
+    )
+
+    response = client.get("/api/v1/pengaturan/publik/")
+    data = response.json()
+    assert data["nama_toko"] == "Batik Mankota Baru"
+    assert data["deskripsi"] == "Batik pilihan."
+    assert data["kota"] == "Klaten"
+    assert data["telepon"] == "081234567890"
+    assert data["email"] == "baru@mankota.test"
+    assert data["jam_buka"] == "09:00:00"
+    assert data["hari_operasional"] == ["senin", "rabu"]
+    assert data["pengumuman"] == "Tutup hari Minggu."
+    # Konfigurasi internal/kredensial tidak ikut keluar.
+    for terlarang in ("pengiriman", "pembayaran", "zona_waktu", "diperbarui"):
+        assert terlarang not in data
+
+
+def test_public_logo_dan_invalidasi_cache(admin_client):
+    admin_client.patch(URL, {"logo": _png()}, format="multipart")
+    client = APIClient()
+    url_logo = client.get("/api/v1/pengaturan/publik/").json()["logo_url"]
+    assert url_logo.startswith("http://testserver/media/toko/")
+
+    admin_client.delete("/api/v1/pengaturan/logo/")
+    assert client.get("/api/v1/pengaturan/publik/").json()["logo_url"] is None

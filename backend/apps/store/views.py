@@ -36,6 +36,7 @@ class PengaturanView(APIView):
                 services.hapus_logo(instance)
             elif logo is not serializers.empty:
                 services.simpan_logo(instance, logo)
+        services.segarkan_publik()
         return Response(
             PengaturanSerializer(instance, context={"request": request}).data
         )
@@ -47,6 +48,7 @@ class PengaturanLogoView(APIView):
     @extend_schema(request=None, responses={204: None})
     def delete(self, request):
         services.hapus_logo(services.pengaturan_toko())
+        services.segarkan_publik()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -55,7 +57,7 @@ class PengaturanPublikView(APIView):
 
     @extend_schema(responses=PengaturanPublikSerializer)
     def get(self, request):
-        instance = services.pengaturan_toko()
-        return Response(
-            PengaturanPublikSerializer(instance, context={"request": request}).data
-        )
+        data = services.data_publik()
+        logo_path = data.pop("logo_path")
+        data["logo_url"] = request.build_absolute_uri(logo_path) if logo_path else None
+        return Response(PengaturanPublikSerializer(data).data)

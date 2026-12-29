@@ -131,6 +131,14 @@ def test_buat_pelanggan_menormalkan_telepon(admin_client):
     assert Pelanggan.objects.get(pk=data["id"]).catatan == "Suka motif parang"
 
 
+def test_telepon_huruf_ditolak_tidak_dianggap_kosong(admin_client):
+    response = admin_client.post(
+        "/api/v1/pelanggan/", {"nama": "Budi", "telepon": "abc"}, format="json"
+    )
+    assert response.status_code == 400
+    assert "telepon" in response.json()
+
+
 def test_nama_wajib_dan_email_valid(admin_client):
     kosong = admin_client.post("/api/v1/pelanggan/", {"nama": "   "}, format="json")
     assert kosong.status_code == 400
@@ -382,7 +390,7 @@ def test_checkout_menautkan_pelanggan_dari_nomor_telepon(user, varian):
         keranjang=keranjang_user(user), varian=varian, jumlah=1
     )
 
-    pesanan = buat_pesanan(
+    pesanan, _ = buat_pesanan(
         user,
         {
             "nama_lengkap": "Rina Wulandari",
@@ -398,6 +406,7 @@ def test_checkout_menautkan_pelanggan_dari_nomor_telepon(user, varian):
             "metode_bayar": "transfer_bank",
             "bank": "bca",
         },
+        idempotency_key="uji-crm",
     )
 
     assert pesanan.pelanggan is not None
@@ -428,3 +437,14 @@ def varian(db):
     return Varian.objects.create(
         produk=produk, warna="indigo", ukuran="L", sku="KM-001-ID-L"
     )
+
+
+def test_filter_segmentasi_bertransaksi_dan_belum(admin_client, user, pelanggan):
+    Pelanggan.objects.create(nama="Belum Belanja")
+    _pesanan(user, pelanggan, nomor="MK-SEG-1")
+
+    a = admin_client.get("/api/v1/pelanggan/?segmentasi=bertransaksi").json()
+    assert [p["nama"] for p in a["results"]] == [pelanggan.nama]
+    b = admin_client.get("/api/v1/pelanggan/?segmentasi=belum").json()
+    assert [p["nama"] for p in b["results"]] == ["Belum Belanja"]
+    assert admin_client.get("/api/v1/pelanggan/?segmentasi=lain").status_code == 400

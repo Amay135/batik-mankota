@@ -19,6 +19,7 @@ const LABEL_AKSI: Record<BarisAudit["action"], string> = {
   min_stock_change: "Ubah stok minimum",
   void_return: "Void/retur",
   role_change: "Ubah role",
+  password_reset: "Reset password",
   admin_login: "Login admin",
   otp_reset: "Reset 2FA",
   review_moderate: "Moderasi ulasan",
@@ -26,6 +27,10 @@ const LABEL_AKSI: Record<BarisAudit["action"], string> = {
   purchase_order_change: "Ubah pengadaan",
   goods_received: "Penerimaan barang",
   expense_change: "Ubah pengeluaran",
+  attendance_change: "Koreksi absensi",
+  pos_transaction: "Transaksi kasir",
+  order_process: "Proses pesanan",
+  manual_refund: "Refund manual",
 };
 
 // Sama dengan AuditPagination.page_size di backend.

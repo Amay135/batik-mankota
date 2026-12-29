@@ -48,6 +48,10 @@ class PelangganListCreateView(ListCreateAPIView):
             qs = qs.filter(
                 Q(nama__icontains=q) | Q(telepon__icontains=q) | Q(email__icontains=q)
             )
+        if p.get("segmentasi") == "bertransaksi":
+            qs = qs.filter(jumlah_transaksi__gt=0)
+        elif p.get("segmentasi") == "belum":
+            qs = qs.filter(jumlah_transaksi=0)
         arah = "-" if p["arah"] == "desc" else ""
         return qs.order_by(f"{arah}{SORTIR[p['sortir']]}", "id")
 

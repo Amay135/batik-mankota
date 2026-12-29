@@ -206,7 +206,12 @@ def test_ringkasan_keuangan_hanya_sumber_aktual(verified, admin, pelanggan, baha
     assert data["pengeluaran_operasional"] == 30_000
     assert data["pemasukan_tercatat"] == 150_000
     assert data["pengeluaran_tercatat"] == 30_000
-    assert data["laba_kotor"] is None
+    # Contoh ini tidak membuat ItemPesanan, sehingga omzet produk dan HPP 0.
+    assert data["omzet_produk"] == 0
+    assert data["total_hpp"] == 0
+    assert data["laba_kotor"] == 0
+    assert data["margin_persen"] is None
+    assert data["hpp_lengkap"] is True
     assert data["arus_kas"] is None
     assert any("Laba kotor" in c for c in data["catatan"])
     assert sum(b["penjualan"] for b in data["grafik"]) == 150_000

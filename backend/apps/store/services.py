@@ -1,4 +1,5 @@
 from django.conf import settings as django_settings
+from django.core.cache import cache
 from django.db import transaction
 
 from apps.catalog.services import proses_gambar
@@ -7,11 +8,42 @@ from apps.orders.models import Pesanan
 from .models import StoreSettings
 
 SISI_MAKS_LOGO = 800
+KUNCI_PUBLIK = "pengaturan_publik:v1"
+BATAS_CACHE_PUBLIK = 60  # detik; invalidasi eksplisit saat admin menyimpan
+BIDANG_PUBLIK = (
+    "nama_toko",
+    "deskripsi",
+    "alamat",
+    "kota",
+    "provinsi",
+    "kode_pos",
+    "telepon",
+    "email",
+    "jam_buka",
+    "jam_tutup",
+    "hari_operasional",
+    "pengumuman",
+)
 
 
 def pengaturan_toko() -> StoreSettings:
     """Baris tunggal; dibuat otomatis agar GET selalu mengembalikan default."""
     return StoreSettings.objects.get_or_create(pk=1)[0]
+
+
+def data_publik() -> dict:
+    """Data profil toko untuk storefront; di-cache singkat dan diinvalidasi saat admin mengubah."""
+    data = cache.get(KUNCI_PUBLIK)
+    if data is None:
+        toko = pengaturan_toko()
+        data = {bidang: getattr(toko, bidang) for bidang in BIDANG_PUBLIK}
+        data["logo_path"] = toko.logo.url if toko.logo else None
+        cache.set(KUNCI_PUBLIK, data, BATAS_CACHE_PUBLIK)
+    return dict(data)
+
+
+def segarkan_publik() -> None:
+    cache.delete(KUNCI_PUBLIK)
 
 
 def _hapus_berkas(berkas):
@@ -62,5 +94,9 @@ def info_pengiriman() -> dict:
 
 
 def info_pembayaran() -> list[dict]:
-    # Metode yang diterima checkout; kredensial gateway tetap di environment server.
-    return [{"kode": kode, "label": label} for kode, label in Pesanan.Metode.choices]
+    # Metode yang diterima checkout online; tunai hanya untuk POS.
+    return [
+        {"kode": kode, "label": label}
+        for kode, label in Pesanan.Metode.choices
+        if kode != Pesanan.Metode.TUNAI
+    ]

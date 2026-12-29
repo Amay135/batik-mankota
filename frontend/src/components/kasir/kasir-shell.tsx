@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { LoncengNotifikasi } from "@/components/fitur/lonceng-notifikasi";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import {CartIcon, Chevron, Logo, ReceiptIcon } from "./icons";
 import { PenggunaProvider } from "./pengguna-context";
 import ProfilPengguna from "./profil-pengguna";
-import { RiwayatProvider } from "./riwayat-context";
 import TombolKeluar from "./tombol-keluar";
 import WaktuSekarang from "./waktu-sekarang";
 
@@ -24,7 +24,6 @@ export default function KasirShell({ children }: { children: ReactNode }) {
 
   return (
     <PenggunaProvider>
-      <RiwayatProvider>
         <div className="flex min-h-screen bg-[#f5efe3] text-xs text-[#2b2420]">
           <aside className="w-[230px] shrink-0 bg-[#6b2430] px-4 py-[18px] text-[#f3e6d6]">
             <div className="mb-[26px] flex items-center gap-2.5">
@@ -59,6 +58,7 @@ export default function KasirShell({ children }: { children: ReactNode }) {
                 Operasional / <b className="font-medium text-[#2b2420]">{current.label}</b>
               </div>
               <div className="flex items-center gap-[18px]">
+                <LoncengNotifikasi />
                 <ProfilPengguna />
                 <TombolKeluar />
               </div>
@@ -72,7 +72,6 @@ export default function KasirShell({ children }: { children: ReactNode }) {
             </footer>
           </div>
         </div>
-      </RiwayatProvider>
     </PenggunaProvider>
   );
 }

@@ -31,7 +31,7 @@ export function BilahKatalog({ judul, jumlah }: { judul: string; jumlah: number 
 
   return (
     <>
-      <div className="flex gap-3">
+      <div className="flex flex-col gap-2 sm:flex-row sm:gap-3">
         <label className="relative flex-1">
           <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-tinta-lembut" />
           <input value={q} onChange={(e) => cari(e.target.value)} placeholder="Cari motif atau nama produk..."
@@ -40,7 +40,7 @@ export function BilahKatalog({ judul, jumlah }: { judul: string; jumlah: number 
         <label className="relative">
           <select value={urut} onChange={(e) => ubah({ urut: e.target.value === "populer" ? null : e.target.value })}
             aria-label="Urutkan"
-            className="h-[38px] w-[196px] cursor-pointer appearance-none rounded-md border border-transparent bg-white pl-3 pr-8 text-[12px] focus:border-marun focus:outline-none">
+            className="h-[38px] w-full cursor-pointer appearance-none rounded-md border border-transparent bg-white pl-3 pr-8 text-[12px] focus:border-marun focus:outline-none sm:w-[196px]">
             {URUT.map(([v, l]) => <option key={v} value={v}>Urutkan: {l}</option>)}
           </select>
           <ChevronDown size={13} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-tinta-lembut" />

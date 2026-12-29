@@ -23,3 +23,11 @@ export function queryPeriode(
   }
   return params.toString();
 }
+
+/** Persen dari DecimalField backend (string "54.17") ke format Indonesia. */
+export function persenDecimal(nilai: string | null): string {
+  if (nilai === null) return "-";
+  const [bulat, pecahan] = nilai.split(".");
+  const angka = Number(bulat).toLocaleString("id-ID");
+  return pecahan ? `${angka},${pecahan}%` : `${angka}%`;
+}

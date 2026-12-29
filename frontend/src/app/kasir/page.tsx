@@ -1,50 +1,48 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+
 import KartuSaldoAwal from "@/components/kasir/kartu-saldo-awal";
 import PanelKeranjang from "@/components/kasir/panel-keranjang";
 import PanelProduk from "@/components/kasir/panel-produk";
-import { PRODUCTS, type CartLine, type Product } from "@/components/kasir/data";
-import type { VarianScan } from "@/types/skema";
+import type { BarisKeranjang, VarianJual } from "@/lib/kasir";
 
 export default function KasirPage() {
-  const [cart, setCart] = useState<CartLine[]>([
-    { id: 1, qty: 1 },
-    { id: 2, qty: 1 },
-  ]);
+  const [cart, setCart] = useState<BarisKeranjang[]>([]);
+  const [segarkan, setSegarkan] = useState(0);
 
-  function addProduk(produk: Product) {
-    setCart((c) =>
-      c.some((i) => i.id === produk.id)
-        ? c.map((i) => (i.id === produk.id ? { ...i, qty: i.qty + 1 } : i))
-        : [...c, { id: produk.id, qty: 1, produk }]
-    );
+  const diKeranjang = useMemo(
+    () => Object.fromEntries(cart.map((i) => [i.varianId, i.qty])),
+    [cart],
+  );
+
+  function tambah(v: VarianJual) {
+    setCart((c) => {
+      const ada = c.find((i) => i.varianId === v.varianId);
+      if (ada) {
+        return c.map((i) =>
+          i.varianId === v.varianId
+            ? {
+                ...i,
+                ...v,
+                qty: Math.max(1, Math.min(i.qty + 1, v.stok)),
+              }
+            : i,
+        );
+      }
+      return [...c, { ...v, qty: 1 }];
+    });
   }
 
-  const addItem = (id: number) => {
-    const produk = PRODUCTS.find((p) => p.id === id);
-    if (produk) addProduk(produk);
-  };
-
-  const tambahVarian = (varian: VarianScan) =>
-    addProduk({
-      // Beda namespace dari produk contoh agar tidak bertabrakan.
-      id: 1_000_000 + varian.id,
-      name: varian.nama,
-      price: varian.harga,
-      stock: varian.stok,
-      cat: "",
-      type: "Varian",
-      size: varian.ukuran,
-      tone: "#e8dfcf",
-      img: "",
-      warna: varian.warna,
-    });
-  const changeQty = (id: number, d: number) =>
+  function ubahQty(varianId: number, qty: number) {
     setCart((c) =>
-      c.map((i) => (i.id === id ? { ...i, qty: i.qty + d } : i)).filter((i) => i.qty > 0)
+      c.flatMap((i) => {
+        if (i.varianId !== varianId) return [i];
+        if (qty <= 0) return [];
+        return [{ ...i, qty: Math.min(qty, i.stok) }];
+      }),
     );
-  const removeItem = (id: number) => setCart((c) => c.filter((i) => i.id !== id));
+  }
 
   return (
     <main className="flex-1 px-8 pb-3 pt-6">
@@ -56,12 +54,17 @@ export default function KasirPage() {
       <KartuSaldoAwal />
 
       <div className="grid grid-cols-1 items-start gap-[22px] min-[1101px]:grid-cols-[minmax(0,1fr)_320px]">
-        <PanelProduk onAdd={addItem} onScan={tambahVarian} />
+        <PanelProduk
+          onTambah={tambah}
+          diKeranjang={diKeranjang}
+          segarkan={segarkan}
+        />
         <PanelKeranjang
           cart={cart}
-          onChangeQty={changeQty}
-          onRemove={removeItem}
+          onChangeQty={ubahQty}
+          onRemove={(id) => setCart((c) => c.filter((i) => i.varianId !== id))}
           onClear={() => setCart([])}
+          onSegarkan={() => setSegarkan((n) => n + 1)}
         />
       </div>
     </main>

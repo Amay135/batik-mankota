@@ -1,8 +1,8 @@
 
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
-import { apiServer } from "@/lib/api-server";
+import { apiServer, penggunaSaatIni } from "@/lib/api-server";
 import type { ProdukDetail } from "@/types/katalog";
 
 type UlasanProduk = {
@@ -23,6 +23,10 @@ type Props = {
 
 export default async function HalamanUlasan({ params }: Props) {
   const { slug } = await params;
+
+  if (!(await penggunaSaatIni())) {
+    redirect(`/masuk?next=${encodeURIComponent(`/produk/${slug}/ulasan`)}`);
+  }
 
   const produk = await apiServer<ProdukDenganUlasan | null>(
     `/katalog/produk/${slug}/`

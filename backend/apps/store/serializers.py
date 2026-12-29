@@ -27,35 +27,24 @@ class MetodePembayaranSerializer(serializers.Serializer):
     label = serializers.CharField(read_only=True)
 
 
-class PengaturanPublikSerializer(serializers.ModelSerializer):
+class PengaturanPublikSerializer(serializers.Serializer):
     """Hanya data profil toko yang aman tampil publik (tanpa nilai admin)."""
 
-    logo_url = serializers.SerializerMethodField()
+    nama_toko = serializers.CharField()
+    logo_url = serializers.CharField(allow_null=True)
+    deskripsi = serializers.CharField(allow_blank=True)
+    alamat = serializers.CharField(allow_blank=True)
+    kota = serializers.CharField(allow_blank=True)
+    provinsi = serializers.CharField(allow_blank=True)
+    kode_pos = serializers.CharField(allow_blank=True)
+    telepon = serializers.CharField(allow_blank=True)
+    email = serializers.EmailField(allow_blank=True)
+    jam_buka = serializers.TimeField(allow_null=True)
+    jam_tutup = serializers.TimeField(allow_null=True)
     hari_operasional = serializers.ListField(
-        child=serializers.ChoiceField(choices=HARI), read_only=True
+        child=serializers.ChoiceField(choices=HARI)
     )
-
-    class Meta:
-        model = StoreSettings
-        fields = [
-            "nama_toko",
-            "logo_url",
-            "deskripsi",
-            "alamat",
-            "kota",
-            "provinsi",
-            "kode_pos",
-            "telepon",
-            "email",
-            "jam_buka",
-            "jam_tutup",
-            "hari_operasional",
-            "pengumuman",
-        ]
-
-    @extend_schema_field(serializers.CharField(allow_null=True))
-    def get_logo_url(self, obj) -> str | None:
-        return _logo_url(obj, self.context.get("request"))
+    pengumuman = serializers.CharField(allow_blank=True)
 
 
 class PengaturanSerializer(serializers.ModelSerializer):

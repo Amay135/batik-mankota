@@ -1,5 +1,3 @@
-import type { Transaksi } from "@/components/kasir/riwayat-context";
-
 export type Pengeluaran = {
   id: string;
   waktu: string; // ISO
@@ -7,27 +5,27 @@ export type Pengeluaran = {
   keterangan: string;
 };
 
+/** Rekap shift: semua angka total dihitung backend, frontend hanya menampilkan. */
 export type Shift = {
   id: string;
   pemegang: string;
   saldoAwal: number; // uang kembalian di laci, Rupiah bulat
   dibuka: string; // ISO
   ditutup: string | null; // null = shift masih aktif
-  // Opsional karena shift lama belum menyimpannya.
-  pengeluaran?: Pengeluaran[];
+  pengeluaran: Pengeluaran[];
   uangAktual?: number; // hasil hitung fisik saat tutup shift
+  jumlahTransaksi: number;
+  tunai: number;
+  qris: number;
+  transfer: number;
+  totalPenjualan: number;
+  totalPengeluaran: number;
+  kasSeharusnya: number;
+  selisih: number | null; // null = uang fisik belum dihitung
 };
 
 export type StatusShift = "Aktif" | "Sesuai" | "Lebih" | "Kurang" | "Belum dihitung";
 
 export type BarisPembukuan = Shift & {
-  transaksi: Transaksi[];
-  tunai: number;
-  qris: number;
-  debit: number;
-  totalPenjualan: number;
-  totalPengeluaran: number;
-  saldoSistem: number;
-  selisih: number | null; // null = uang fisik belum dihitung
   status: StatusShift;
 };

@@ -31,7 +31,8 @@ export function KeranjangProvider({
   role,
 }: {
   children: React.ReactNode;
-  role: "admin" | "kasir" | "user";
+  // null = tamu (belum login): jangan panggil /keranjang/ agar tidak memicu redirect login.
+  role: "admin" | "kasir" | "user" | null;
 }) {
   // Hanya pelanggan yang punya keranjang; endpoint /keranjang/ menolak role lain.
   const bolehMuat = role === "user";

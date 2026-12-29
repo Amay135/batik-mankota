@@ -158,19 +158,19 @@ def proses_gambar(berkas, *, sisi_maks, folder, kunci="gambar"):
         with Image.open(berkas) as gambar:
             format_ = gambar.format
             gambar.verify()
-    except (UnidentifiedImageError, OSError):
-        raise ValidationError({kunci: ["Berkas bukan gambar yang valid."]})
-    if format_ not in FORMAT_FOTO:
-        raise ValidationError({kunci: ["Format foto harus JPEG, PNG, atau WEBP."]})
+        if format_ not in FORMAT_FOTO:
+            raise ValidationError({kunci: ["Format foto harus JPEG, PNG, atau WEBP."]})
 
-    berkas.seek(0)
-    with Image.open(berkas) as gambar:
-        gambar.load()
-        gambar.thumbnail((sisi_maks, sisi_maks))
-        if format_ == "JPEG" and gambar.mode != "RGB":
-            gambar = gambar.convert("RGB")
-        buffer = BytesIO()
-        gambar.save(buffer, format=format_)
+        berkas.seek(0)
+        with Image.open(berkas) as gambar:
+            gambar.load()
+            gambar.thumbnail((sisi_maks, sisi_maks))
+            if format_ == "JPEG" and gambar.mode != "RGB":
+                gambar = gambar.convert("RGB")
+            buffer = BytesIO()
+            gambar.save(buffer, format=format_)
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
+        raise ValidationError({kunci: ["Berkas bukan gambar yang valid."]})
 
     nama = f"{folder}/{uuid4().hex}{FORMAT_FOTO[format_]}"
     return ContentFile(buffer.getvalue(), name=nama)

@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -19,7 +20,8 @@ export async function apiServer<T>(path: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export async function penggunaSaatIni(): Promise<Pengguna | null> {
+// cache() React menduplikasi tidak fetch yang sama dalam satu request (layout + halaman).
+export const penggunaSaatIni = cache(async function penggunaSaatIni(): Promise<Pengguna | null> {
   const jar = await cookies();
   if (!jar.get("sessionid")) return null;
   const res = await fetch(`${BASE}/api/v1/auth/saya/`, {
@@ -27,7 +29,7 @@ export async function penggunaSaatIni(): Promise<Pengguna | null> {
     cache: "no-store",
   });
   return res.ok ? ((await res.json()) as Pengguna) : null;
-}
+});
 
 export async function requireRole(role: Role): Promise<Pengguna> {
   const pengguna = await penggunaSaatIni();

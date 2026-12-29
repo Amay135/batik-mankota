@@ -27,6 +27,7 @@ TARIF = [
 @pytest.fixture(autouse=True)
 def _biteship_settings(settings):
     settings.BITESHIP_API_KEY = "biteship_test.kunci"
+    settings.BITESHIP_IS_PRODUCTION = False
     settings.BITESHIP_WEBHOOK_SECRET = "rahasia-webhook"
     settings.TOKO_NAMA = "Batik Mankota"
     settings.TOKO_TELEPON = "081234567890"

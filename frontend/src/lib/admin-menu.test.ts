@@ -29,6 +29,8 @@ const FASE_MENU: Record<string, number> = {
   "ADM-22": 6,
   "ADM-23": 6,
   "ADM-24": 6,
+  "ADM-19": 2,
+  "ADM-33": 2,
 };
 
 const scope = readFileSync(
@@ -70,9 +72,7 @@ describe("ADMIN_MENU", () => {
   });
 
   it("fitur yang belum tersedia tidak punya tautan", () => {
-    expect(SEMUA_ITEM.filter((item) => !item.href).map((item) => item.label)).toEqual([
-      "Pesanan",
-    ]);
+    expect(SEMUA_ITEM.filter((item) => !item.href).map((item) => item.label)).toEqual([]);
   });
 
   it("menautkan ke rute dashboard yang unik", () => {

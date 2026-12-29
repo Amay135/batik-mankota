@@ -25,12 +25,39 @@ export function KartuKpi({
   );
 }
 
-/** Unduh CSV memakai sesi cookie yang sama; backend memvalidasi role + 2FA. */
+function urlFormat(href: string, format: string): string {
+  const [path, query = ""] = href.split("?");
+  const params = new URLSearchParams(query);
+  params.set("format", format);
+  return `${path}?${params.toString()}`;
+}
+
+/** Unduh CSV/Excel/PDF memakai sesi cookie yang sama; backend memvalidasi role + 2FA. */
 export function TombolUnduh({ href }: { href: string }) {
   return (
-    <a href={href} download className="tombol-sekunder h-8 px-3 text-[11.5px]">
-      Unduh CSV
-    </a>
+    <span className="inline-flex flex-wrap gap-1.5">
+      <a
+        href={href}
+        download
+        className="tombol-sekunder h-8 px-2.5 text-[11.5px]"
+      >
+        Unduh CSV
+      </a>
+      <a
+        href={urlFormat(href, "xlsx")}
+        download
+        className="tombol-sekunder h-8 px-2.5 text-[11.5px]"
+      >
+        Unduh Excel
+      </a>
+      <a
+        href={urlFormat(href, "pdf")}
+        download
+        className="tombol-sekunder h-8 px-2.5 text-[11.5px]"
+      >
+        Unduh PDF
+      </a>
+    </span>
   );
 }
 

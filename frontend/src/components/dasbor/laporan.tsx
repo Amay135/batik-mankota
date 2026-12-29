@@ -8,12 +8,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { OPSI_PERIODE, queryPeriode } from "@/lib/laporan";
 
 import { EmptyState } from "./keadaan";
+import { LaporanGabunganTab } from "./laporan-gabungan";
 import { LABEL_FILTER } from "./laporan-shared";
 import { LaporanPenjualanTab } from "./laporan-penjualan";
 import { NilaiStokTab, ProdukTerlarisTab, StokMenipisTab } from "./laporan-tabel";
+import { RekonsiliasiShiftTab } from "./rekonsiliasi-shift";
 
 const LAPORAN_TABS = [
   { nilai: "penjualan", label: "Penjualan" },
+  { nilai: "penjualan-gabungan", label: "POS & Online" },
+  { nilai: "shift", label: "Rekonsiliasi Shift" },
   { nilai: "produk-terlaris", label: "Produk Terlaris" },
   { nilai: "nilai-stok", label: "Nilai Stok" },
   { nilai: "stok-menipis", label: "Stok Menipis" },
@@ -33,8 +37,8 @@ export function LaporanDasbor() {
       <header>
         <h1 className="text-2xl">Laporan</h1>
         <p className="mt-1 text-[12px] text-dash-text-muted">
-          Pantau performa penjualan, produk terlaris, dan kondisi persediaan Batik
-          Mankota.
+          Pantau performa penjualan POS dan online, HPP, metode pembayaran,
+          rekonsiliasi shift, produk terlaris, dan kondisi persediaan Batik Mankota.
         </p>
       </header>
 
@@ -116,6 +120,14 @@ export function LaporanDasbor() {
           ) : (
             <EmptyState pesan="Pilih tanggal awal dan akhir untuk rentang custom." />
           )}
+        </TabsContent>
+
+        <TabsContent value="penjualan-gabungan" className="mt-4">
+          <LaporanGabunganTab />
+        </TabsContent>
+
+        <TabsContent value="shift" className="mt-4">
+          <RekonsiliasiShiftTab />
         </TabsContent>
 
         <TabsContent value="produk-terlaris" className="mt-4">

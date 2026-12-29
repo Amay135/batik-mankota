@@ -3,6 +3,7 @@ import re
 from .models import Pelanggan
 
 NOMOR_VALID = re.compile(r"^0\d{7,14}$")
+MASUKAN_VALID = re.compile(r"^[0-9+\s().-]+$")
 
 
 def normalisasi_telepon(telepon: str) -> str:
@@ -16,7 +17,10 @@ def normalisasi_telepon(telepon: str) -> str:
 
 def validasi_telepon(telepon: str) -> str:
     """Nomor ternormalisasi; ValueError bila bukan nomor yang wajar. Kosong diperbolehkan."""
-    nomor = normalisasi_telepon(telepon)
+    teks = (telepon or "").strip()
+    if teks and not MASUKAN_VALID.fullmatch(teks):
+        raise ValueError("Nomor telepon tidak valid.")
+    nomor = normalisasi_telepon(teks)
     if nomor and not NOMOR_VALID.fullmatch(nomor):
         raise ValueError("Nomor telepon tidak valid.")
     return nomor
