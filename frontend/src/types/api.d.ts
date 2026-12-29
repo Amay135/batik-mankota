@@ -2126,7 +2126,9 @@ export interface components {
             bentuk: string;
             warna: string;
             ukuran: string;
+            /** Format: int64 */
             harga: number;
+            /** Format: int64 */
             jumlah: number;
             readonly subtotal: number;
         };
@@ -2136,6 +2138,7 @@ export interface components {
             readonly dibuat: string;
             nama_lengkap?: string;
             kurir?: string;
+            /** Format: int64 */
             total: number;
             status?: components["schemas"]["Status61aEnum"];
             readonly status_label: string;
@@ -2160,9 +2163,13 @@ export interface components {
             kurir_kode?: string;
             layanan_kode?: string;
             estimasi_kirim?: string;
+            /** Format: int64 */
             subtotal: number;
+            /** Format: int64 */
             ongkir?: number;
+            /** Format: int64 */
             promo_ongkir?: number;
+            /** Format: int64 */
             diskon?: number;
             voucher_kode?: string;
             bank?: string;
@@ -2189,6 +2196,7 @@ export interface components {
             readonly dibuat: string;
             nama_lengkap?: string;
             kurir?: string;
+            /** Format: int64 */
             total: number;
             status?: components["schemas"]["Status61aEnum"];
             readonly status_label: string;
@@ -2262,6 +2270,7 @@ export interface components {
             jenis: components["schemas"]["AtributAdminJenisEnum"];
             nama: string;
             slug?: string;
+            /** Format: int64 */
             urutan?: number;
             aktif?: boolean;
         };
@@ -2503,6 +2512,7 @@ export interface components {
             readonly id: number;
             jenis?: components["schemas"]["JenisFbdEnum"];
             alt?: string;
+            /** Format: int64 */
             urutan?: number;
             readonly url: string | null;
             utama?: boolean;
@@ -2653,6 +2663,7 @@ export interface components {
         };
         ItemKeranjang: {
             readonly id: number;
+            /** Format: int64 */
             jumlah?: number;
             readonly varian: string;
             readonly produk: string;
@@ -2699,7 +2710,9 @@ export interface components {
             warna: string;
             ukuran: string;
             sku: string;
+            /** Format: int64 */
             harga: number;
+            /** Format: int64 */
             jumlah: number;
             readonly subtotal: number;
         };
@@ -2712,7 +2725,9 @@ export interface components {
             sku: string;
             warna: string;
             ukuran: string;
+            /** Format: int64 */
             harga: number;
+            /** Format: int64 */
             jumlah: number;
             readonly subtotal: number;
         };
@@ -2765,6 +2780,7 @@ export interface components {
             slug: string;
             /** @description Dipakai di kartu produk, mis. Pria */
             label_pendek: string;
+            /** Format: int64 */
             urutan?: number;
         };
         Keranjang: {
@@ -2911,7 +2927,9 @@ export interface components {
             readonly produk: string;
             readonly ukuran: string;
             readonly warna: string;
+            /** Format: int64 */
             system_qty: number;
+            /** Format: int64 */
             counted_qty: number;
             readonly selisih: number;
         };
@@ -3142,6 +3160,7 @@ export interface components {
             readonly id?: number;
             jenis?: components["schemas"]["JenisFbdEnum"];
             alt?: string;
+            /** Format: int64 */
             urutan?: number;
             readonly url?: string | null;
             utama?: boolean;
@@ -3175,6 +3194,7 @@ export interface components {
             slug?: string;
             /** @description Dipakai di kartu produk, mis. Pria */
             label_pendek?: string;
+            /** Format: int64 */
             urutan?: number;
         };
         PatchedKoreksiAbsensi: {
@@ -3282,7 +3302,10 @@ export interface components {
             perawatan?: string;
             cerita_judul?: string;
             cerita_isi?: string;
-            /** @description Rupiah, tanpa desimal */
+            /**
+             * Format: int64
+             * @description Rupiah, tanpa desimal
+             */
             harga?: number;
             /** @description Berat satu barang dalam gram (untuk tarif kurir) */
             berat_gram?: number;
@@ -3373,7 +3396,10 @@ export interface components {
             warna?: components["schemas"]["WarnaEnum"];
             ukuran?: components["schemas"]["Ukuran369Enum"];
             sku?: string;
-            /** @description Harga beli/HPP, Rupiah tanpa desimal; hanya untuk admin */
+            /**
+             * Format: int64
+             * @description Harga beli/HPP, Rupiah tanpa desimal; hanya untuk admin
+             */
             harga_beli?: number;
             readonly qr_token?: string;
             readonly barcode?: string;
@@ -3555,10 +3581,15 @@ export interface components {
             kode_pos?: string;
             kurir?: string;
             voucher_kode?: string;
+            /** Format: int64 */
             subtotal: number;
+            /** Format: int64 */
             ongkir?: number;
+            /** Format: int64 */
             promo_ongkir?: number;
+            /** Format: int64 */
             diskon?: number;
+            /** Format: int64 */
             total: number;
             metode_bayar?: components["schemas"]["MetodeBayarE02Enum"] | components["schemas"]["BlankEnum"];
             readonly metode_label: string;
@@ -3610,6 +3641,7 @@ export interface components {
             readonly status_label: string;
             /** Format: date-time */
             readonly dibuat: string;
+            /** Format: int64 */
             total: number;
             metode_bayar?: components["schemas"]["MetodeBayarE02Enum"] | components["schemas"]["BlankEnum"];
             readonly metode_label: string;
@@ -3649,7 +3681,10 @@ export interface components {
             perawatan?: string;
             cerita_judul?: string;
             cerita_isi?: string;
-            /** @description Rupiah, tanpa desimal */
+            /**
+             * Format: int64
+             * @description Rupiah, tanpa desimal
+             */
             harga: number;
             /** @description Berat satu barang dalam gram (untuk tarif kurir) */
             berat_gram?: number;
@@ -3680,7 +3715,10 @@ export interface components {
             readonly teknik_label: string;
             readonly label: string;
             readonly deskripsi_singkat: string;
-            /** @description Rupiah, tanpa desimal */
+            /**
+             * Format: int64
+             * @description Rupiah, tanpa desimal
+             */
             harga: number;
             /** @description Tampil dengan lencana Pilihan Mankota */
             unggulan?: boolean;
@@ -3700,7 +3738,10 @@ export interface components {
             readonly kategori: {
                 [key: string]: unknown;
             };
-            /** @description Rupiah, tanpa desimal */
+            /**
+             * Format: int64
+             * @description Rupiah, tanpa desimal
+             */
             harga: number;
             readonly foto_utama: string | null;
             readonly varian: components["schemas"]["VarianKasir"][];
@@ -3715,7 +3756,10 @@ export interface components {
             readonly teknik_label: string;
             readonly label: string;
             readonly deskripsi_singkat: string;
-            /** @description Rupiah, tanpa desimal */
+            /**
+             * Format: int64
+             * @description Rupiah, tanpa desimal
+             */
             harga: number;
             /** @description Tampil dengan lencana Pilihan Mankota */
             unggulan?: boolean;
@@ -4124,9 +4168,13 @@ export interface components {
                 [key: string]: string;
             } | null;
             readonly item: components["schemas"]["ItemTransaksiPos"][];
+            /** Format: int64 */
             subtotal: number;
+            /** Format: int64 */
             diskon?: number;
+            /** Format: int64 */
             ongkir?: number;
+            /** Format: int64 */
             total: number;
             metode_bayar?: components["schemas"]["MetodeBayarE02Enum"] | components["schemas"]["BlankEnum"];
             readonly metode_label: string;
@@ -4165,6 +4213,7 @@ export interface components {
         Ulasan: {
             readonly id: number;
             readonly nama: string;
+            /** Format: int64 */
             rating: number;
             teks?: string;
             /** Format: date-time */
@@ -4215,7 +4264,10 @@ export interface components {
             warna: components["schemas"]["WarnaEnum"];
             ukuran: components["schemas"]["Ukuran369Enum"];
             sku: string;
-            /** @description Harga beli/HPP, Rupiah tanpa desimal; hanya untuk admin */
+            /**
+             * Format: int64
+             * @description Harga beli/HPP, Rupiah tanpa desimal; hanya untuk admin
+             */
             harga_beli?: number;
             readonly qr_token: string;
             readonly barcode: string;
